@@ -481,8 +481,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Falha quando um endpoint implementado diverge do YAML
-- [ ] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Falha quando um endpoint implementado diverge do YAML
+- [x] Gate passa: `cd apps/ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
