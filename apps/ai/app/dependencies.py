@@ -24,3 +24,7 @@ def _model_from_env(name: str) -> str:
 
 def review_model() -> str:
     return _model_from_env("REVIEW_MODEL")
+
+
+def interview_model() -> str:
+    return _model_from_env("INTERVIEW_MODEL")
