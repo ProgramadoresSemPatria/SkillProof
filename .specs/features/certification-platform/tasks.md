@@ -240,8 +240,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `pnpm install` e `pnpm build` rodam na raiz sem erro
-- [ ] Scripts `build`, `typecheck`, `lint`, `test` na raiz delegam ao Turborepo
+- [x] `pnpm install` e `pnpm build` rodam na raiz sem erro
+- [x] Scripts `build`, `typecheck`, `lint`, `test` na raiz delegam ao Turborepo
 
 **Tests**: none
 **Gate**: build
