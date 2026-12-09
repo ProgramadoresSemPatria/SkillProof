@@ -189,8 +189,8 @@ async def generate_question(
 
 router = APIRouter()
 
-# O contrato desta operação não lista o 413 (só o da revisão lista): declarar só o que ele lista.
-QUESTION_ERROR_RESPONSES = {
+# O contrato das operações da defesa só lista o 413 em `/v1/review`: declarar só o que ele lista.
+DEFENSE_ERROR_RESPONSES = {
     status: response for status, response in ERROR_RESPONSES.items() if status != 413
 }
 
@@ -200,7 +200,7 @@ QUESTION_ERROR_RESPONSES = {
     tags=["defense"],
     operation_id="generateDefenseQuestion",
     response_model=DefenseQuestionResponse,
-    responses=QUESTION_ERROR_RESPONSES,
+    responses=DEFENSE_ERROR_RESPONSES,
 )
 async def post_defense_question(
     body: DefenseQuestionRequest,
