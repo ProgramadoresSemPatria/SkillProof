@@ -7,8 +7,8 @@ export default function HomePage() {
   return (
     <main className="mx-auto max-w-6xl px-16 py-24">
       <Logo className="text-title-3" />
-      <h1 className="mt-16 max-w-3xl font-serif text-display font-light">{t('title')}</h1>
-      <p className="mt-8 max-w-2xl text-fog">{t('lead')}</p>
+      <h1 className="mt-16 max-w-3xl font-title text-display font-bold">{t('title')}</h1>
+      <p className="mt-8 max-w-2xl text-fg-muted">{t('lead')}</p>
     </main>
   );
 }

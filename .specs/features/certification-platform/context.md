@@ -221,6 +221,15 @@ Decisões do Vandilson ao começar o `apps/web`.
 - **A estrutura de pastas segue o plano** (`apps/web`, `apps/api`, `apps/ai`). Trocar os nomes para `frontend` e `backend` foi levantado e descartado. - user: "pode deixar como o plano então"
 - **Clientes gerados com openapi-typescript + openapi-fetch** (T9, e o T10 segue o mesmo). O build gera só os tipos do YAML; o cliente é um `fetch` tipado (`client.GET('/v1/me')`). - user: "openapi-typescript + fetch (Recomendado)". Descartados: `@hey-api/openapi-ts` (uma função por operação, mais código gerado) e `orval` (mais pesado, e os mocks dele duplicariam o Prism).
 
+### Layout do web, T70 (2026-12-09)
+
+Decisões do Vandilson antes do T70. A spec não tem capture vinculante; o design de referência é o redesenho em `design/exports/` (PR do Matheus).
+
+- **O tema do web passa para o do redesenho antes do T70, em commit próprio.** Cores e fontes do Tailwind saem de `design/generator/skp_ui.py` (violeta-escuro, Space Grotesk e Poppins) no lugar do tema antigo (azul-marinho, dourado, Fraunces e Public Sans). - user: "Migrar antes, commit próprio (Recommended)". Descartados: migrar dentro do commit do T70 (menos atômico) e manter o tema antigo (o layout seria refeito).
+- **Menu e barra do topo só com o que a spec cobre.** Menu: Início, Certificações e Meus certificados. Topo: avatar com sair. Ficam fora a busca, o sino de notificações e o item "Histórico" do redesenho, que não têm requisito nem API. - user: "Só o que a spec cobre (Recommended)". Descartado: mostrar esses controles sem ação.
+- **Selo "Modo demo" como pílula fixa no canto inferior direito, em todas as rotas** (DEMO-02). O redesenho não desenhou o selo. Etiqueta âmbar por cima do conteúdo, que não empurra o layout e aparece também nas telas públicas sem barra do topo. - user: "Pílula fixa no canto (Recommended)". Descartados: faixa no topo (empurra todas as telas) e etiqueta dentro de cada cabeçalho.
+- **O web lê o `GET /v1/config` no servidor do Next, com cache de 60 s.** O selo chega pronto no HTML, sem piscar. O endereço vem de `API_URL` (no dev, o mock em `localhost:4010`). Se a API falhar, a página abre sem o selo. - user: "No servidor do Next, com cache (Recommended)". Descartado: buscar no navegador (o selo pisca e cada visita chama a API).
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
