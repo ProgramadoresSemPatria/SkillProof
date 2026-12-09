@@ -70,10 +70,10 @@ Sem handoff ainda.
 ### Matheus
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 2: revisão do contrato api ↔ ai (T8) feita pelo Matheus; o PR desta branch fecha a decisão do T47
-- **Completed**: revisão do `docs/contracts/ai.openapi.yaml`: rubrica da defesa no `apps/ai` (opção A do T47); notas somadas no código, não pelo modelo; limite de 60 mil tokens contado e cortado no `apps/ai` (`allowedPaths` no pedido, `omittedFiles` na resposta, defesa só com os arquivos usados); 413 `PAYLOAD_TOO_LARGE` e 500 `INTERNAL_ERROR`; exemplos com `anchor` coerente com os `files`. Design, tasks e context atualizados (`context.md`, "Revisão do contrato api ↔ ai")
+- **Phase / Task**: Phase 1 e 2 do `apps/ai`: T3 e T12 concluídos na branch `feat/ai-scaffold` (PR para a `develop`); plano aprovado e dependências da fase 2 corrigidas no `tasks.md`
+- **Completed**: T3 (`apps/ai` com uv, FastAPI, pytest, ruff, mypy strict; `GET /healthz`; interface `LLMClient` com prefixo estável `system` + `context` e `prompt` variável; `FakeLLM`; `package.json` para o Turborepo) e T12 (teste de contrato `apps/ai/tests/test_contract.py` contra o `ai.openapi.yaml`). Gate: `cd apps/ai && uv run pytest`, 12 testes passando. Antes, a revisão do contrato api ↔ ai (PR #10)
 - **In-progress** (file:line): none
-- **Next step**: com o T1 do Caio na `develop`, T3 (scaffold do `apps/ai`) e T12 (teste de contrato, que na prática depende só do T3 e do T8); depois T44 a T47. O T10 (`packages/ai-client`) entra quando o monorepo existir. Propor ao time corrigir as dependências da fase 2: T10 e T12 não dependem de T9 e T11
-- **Blockers**: T3 espera o T1 do Caio (só a parte do `package.json`; a parte Python pode começar antes). Falta o Caio revisar o contrato api ↔ ai para marcar o T8, principalmente `allowedPaths` e `omittedFiles`, que mudam o T49
+- **Next step**: T44 (cliente do Claude em `apps/ai/app/llm/claude.py`, com o SDK simulado nos testes), depois T45 a T47. No T45, trocar o 422 padrão do FastAPI pelo `application/problem+json` do contrato: o T12 falha até isso. O T10 (`packages/ai-client`) entra quando o T1 estiver na `develop`
+- **Blockers**: o `**Build**:` da raiz (`pnpm build; pnpm typecheck; pnpm lint`) só fica verde com o T1 do Caio; até lá o `apps/ai` usa só o gate do uv (decisão no `## Handoff` do `tasks.md`). Falta o Caio revisar o contrato api ↔ ai para marcar o T8
 - **Uncommitted files**: none
-- **Branch**: docs/revisao-contrato-ai
+- **Branch**: feat/ai-scaffold
