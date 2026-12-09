@@ -54,7 +54,14 @@
 
 ### Vandilson
 
-Sem handoff ainda.
+- **Feature**: certification-platform (`.specs/features/certification-platform/`)
+- **Phase / Task**: Phase 2 (Contratos) concluída na `develop`: PRD (`docs/prd.md`) e contratos T7 e T8 mergeados pelo PR #5; nomes do time no lugar de Dev A, B e C pelo PR #7
+- **Completed**: T7 e T8 entregues no PR #5, ainda desmarcados no `tasks.md`; marcar quando Caio e Matheus confirmarem que revisaram os contratos (critério de pronto)
+- **In-progress** (file:line): none
+- **Next step**: T4 (scaffold do `apps/web`), que depende do T1 do Caio (monorepo); depois T9 (`packages/api-client` e `pnpm mock:api`). Até o T9, o mock roda com `npx @stoplight/prism-cli mock docs/contracts/api.openapi.yaml -p 4010` e `Prefer: example=<nome do PNG>` (tabela em `docs/contracts/README.md`)
+- **Blockers**: T4 espera o T1 do Caio. Para o Matheus: decisão pendente da rubrica da defesa, registrada no T47 e em `docs/contracts/README.md`, antes de implementar o `/v1/defense/evaluate`
+- **Uncommitted files**: none
+- **Branch**: docs/handoff-na-branch-da-feature (regra nova do handoff no `CLAUDE.md`; `docs/prd-e-contratos` já mergeada)
 
 ### Caio
 
