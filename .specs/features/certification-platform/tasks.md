@@ -362,7 +362,7 @@ T88 → T89
 
 **What**: `docs/contracts/api.openapi.yaml` com todos os endpoints P1 e de admin do design, schemas de erro por código e exemplos nomeados por estado de tela.
 **Where**: `docs/contracts/api.openapi.yaml`
-**Depends on**: T6
+**Depends on**: - (só arquivos YAML; adiantado para antes da fase 1)
 **Reuses**: Components e Error Handling do design; estados das telas em `design/exports/`
 **Requirement**: AD-006
 **Owner**: Dev B (NestJS)

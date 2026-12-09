@@ -216,15 +216,15 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 | `content` | leitura das tabelas de questões e do conteúdo dos desafios | THEO-01, CHAL-07, REV-07 |
 | `jobs` | registro das filas do pg-boss, retry, pausa por falha | REV-06 e a premissa de dependências externas |
 | `config` | tempos normais ou do modo demo, teto de custo | DEMO-01..02 |
-| `webhooks` | `POST /webhooks/github` com verificação de HMAC | CHAL-08, CHAL-11 |
+| `webhooks` | `POST /webhooks/github` com verificação de HMAC; no `workflow_run`, grava também o resultado do último push, só para exibição (`lastPush.pipeline`), sem decidir etapa | CHAL-08, CHAL-11 |
 
-**Interfaces principais (REST, prefixo `/v1`):**
+**Interfaces principais (REST, prefixo `/v1`):** o contrato completo, com schemas e exemplos por estado de tela, está em `docs/contracts/api.openapi.yaml` (AD-006).
 
 - `POST /auth/signup`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`
 - `GET /github/connect`, `GET /github/callback`
 - `GET /me` (usuário, tentativa ativa, carência, certificado), `GET /config` (modo demo e tempos)
 - `POST /attempts {track}`
-- `GET /attempts/current/theory`, `POST /attempts/current/theory/answer {questionIndex, optionId}`
+- `POST /attempts/current/theory/start` (sorteio e timer da 1ª questão; também "Refazer a teoria"), `GET /attempts/current/theory`, `POST /attempts/current/theory/answer {questionIndex, optionId}`
 - `POST /attempts/current/challenge/start {acceptTerms: true}`, `POST /attempts/current/challenge/retry-provision`, `GET /attempts/current/challenge`, `POST /attempts/current/challenge/steps/:n/submit`, `POST /attempts/current/challenge/finish`
 - `GET /attempts/current/analysis`
 - `POST /attempts/current/defense/start`, `GET /attempts/current/defense`, `POST /attempts/current/defense/answer {turnIndex, text}`
