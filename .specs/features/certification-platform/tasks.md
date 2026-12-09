@@ -305,9 +305,9 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste do resolvedor de idioma: `pt-BR` → pt, `en-US` → en, `es` → en
-- [ ] Página inicial renderiza com o tema
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [x] Teste do resolvedor de idioma: `pt-BR` → pt, `en-US` → en, `es` → en
+- [x] Página inicial renderiza com o tema
+- [x] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web

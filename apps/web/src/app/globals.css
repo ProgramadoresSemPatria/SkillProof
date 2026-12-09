@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+/* Tokens de design/generator/sp.py e da página "Design system" de design/skillproof.figcraft */
+@theme {
+  /* App, tema escuro */
+  --color-ink: #0f1626;
+  --color-slate: #172033;
+  --color-raised: #1e2940;
+  --color-rule: #2a3650;
+  --color-paper: #eceff4;
+  --color-fog: #94a0b7;
+  --color-dim: #66728a;
+  --color-brass: #d6a54a;
+  --color-brass-ink: #21180a;
+  --color-brass-soft: #3a3020;
+
+  /* Estados */
+  --color-pass: #5dbb8a;
+  --color-pass-soft: #1c3a2e;
+  --color-fail: #e26a5f;
+  --color-fail-soft: #3d2226;
+
+  /* Documento, tema claro */
+  --color-doc-bg: #fafaf8;
+  --color-doc-ink: #141b2b;
+  --color-doc-muted: #5b6478;
+  --color-doc-rule: #dde1e8;
+  --color-verified: #2f8a5e;
+
+  /* Fontes: Fraunces (títulos), Public Sans (interface), JetBrains Mono (código, SHA, hash) */
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-public-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* Escala tipográfica */
+  --text-display: 3.75rem;
+  --text-display--line-height: 4.25rem;
+  --text-title-1: 2.5rem;
+  --text-title-1--line-height: 2.9375rem;
+  --text-title-2: 2rem;
+  --text-title-2--line-height: 2.375rem;
+  --text-title-3: 1.375rem;
+  --text-title-3--line-height: 1.875rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5625rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.3125rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-code: 0.8125rem;
+  --text-code--line-height: 1.25rem;
+
+  /* Raios */
+  --radius-doc: 4px;
+  --radius-control: 6px;
+  --radius-option: 8px;
+  --radius-card: 10px;
+}
