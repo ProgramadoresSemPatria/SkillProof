@@ -1220,6 +1220,13 @@ T88 → T89
 **Requirement**: DEF-09, DEF-10
 **Owner**: Dev C (IA, conteúdo e templates)
 
+> **Decisão pendente antes de começar (registrada em 2026-12-09):** onde fica a rubrica da defesa (DEF-08: pesos 25/25/20/15/15)?
+> O `design.md` se contradiz. Em "Conteúdo versionado", a rubrica da defesa "fica no `apps/ai`", mas a interface do `/v1/defense/evaluate` recebe `rubric` na entrada, e o `docs/contracts/ai.openapi.yaml` segue a interface (`rubric` obrigatório, 5 critérios com `weight`).
+> - **A) Fica no `apps/ai`:** tirar `rubric` do pedido no `ai.openapi.yaml`. A rubrica é a mesma para as três trilhas, e o `apps/ai` já guarda a base comum da revisão de código.
+> - **B) Vem do `apps/api`:** manter o contrato como está e corrigir a frase do `design.md`. Os pesos ficam num lugar só, junto da nota final, que o `apps/api` calcula.
+>
+> Seja qual for a escolha, o `ai.openapi.yaml` e o `design.md` mudam juntos, antes do código (AD-006). Registrar a decisão no `context.md`.
+
 **Done when**:
 
 - [ ] Um teste por requisito
