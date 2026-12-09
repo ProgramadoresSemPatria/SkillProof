@@ -27,10 +27,16 @@
   --color-doc-rule: #dde1e8;
   --color-verified: #2f8a5e;
 
+  /* Marca, de design/exports/12-logo.png (opção C) */
+  --color-brand-violet: #7c5cff;
+  --color-brand-green: #4ade80;
+
   /* Fontes: Fraunces (títulos), Public Sans (interface), JetBrains Mono (código, SHA, hash) */
   --font-serif: var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-public-sans), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  /* Poppins SemiBold: só no logotipo */
+  --font-brand: var(--font-poppins), system-ui, sans-serif;
 
   /* Escala tipográfica */
   --text-display: 3.75rem;
