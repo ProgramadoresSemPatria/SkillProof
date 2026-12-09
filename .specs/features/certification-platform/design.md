@@ -120,7 +120,10 @@ O `apps/web` não filtra, não ordena e não calcula nada que apareça na tela. 
 
 ## Code Reuse Analysis
 
-O repositório tem só a spec, o contexto e o design visual (`design/`). Não há código para reaproveitar. O que conta como reuso são bibliotecas e contratos gerados.
+O monorepo já contém os três apps, os pacotes compartilhados, os contratos e o
+design visual. Os componentes abaixo descrevem o reuso planejado e o que já
+está disponível no repositório; `content/`, `templates/` e `infra/` são partes
+planejadas que ainda não existem.
 
 ### Existing Components to Leverage
 
@@ -166,12 +169,12 @@ O repositório tem só a spec, o contexto e o design visual (`design/`). Não h�
 │   ├── api-client/     cliente TS gerado de docs/contracts/api.openapi.yaml (usado pelo web)
 │   ├── ai-client/      cliente TS gerado de docs/contracts/ai.openapi.yaml (usado pelo api)
 │   └── config/         tsconfig, eslint, prettier compartilhados
-├── content/
+├── content/            # Planejado; ainda não existe
 │   ├── ai-engineer/    questions.yaml, challenge.yaml, rubric.yaml
 │   ├── full-stack/
 │   └── data-engineer/
-├── templates/          fonte dos repositórios-template de cada trilha (publicados como repos template no GitHub)
-├── infra/              scripts de deploy (az CLI) e docker-compose de dev
+├── templates/          # Planejado; fonte dos repositórios-template
+├── infra/              # Planejado; scripts de deploy e Docker
 ├── pnpm-workspace.yaml, turbo.json
 └── .github/workflows/  ci.yml, deploy.yml
 ```

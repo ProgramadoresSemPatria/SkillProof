@@ -12,7 +12,7 @@
 | --- | --- |
 | **Produto** | Skillproof - plataforma de certificação técnica com IA |
 | **Contexto** | Hackathon de 1 semana, 3 devs |
-| **Status** | Spec e design aprovados em 2026-12-08; implementação não iniciada |
+| **Status** | Spec e design aprovados em 2026-12-08; implementação em andamento |
 | **Contratos** | [`docs/contracts/`](contracts/README.md) |
 
 ---

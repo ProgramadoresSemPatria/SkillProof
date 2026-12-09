@@ -28,9 +28,8 @@ apps/api        NestJS + Prisma + pg-boss: todo o estado e todas as regras
 apps/ai         FastAPI (uv): sem estado e sem banco, chama o Claude
 docs/contracts  api.openapi.yaml e ai.openapi.yaml: fonte da verdade dos contratos
 packages/       api-client e ai-client (gerados dos contratos), config compartilhada
-content/        questões, desafio e rubrica por trilha (YAML versionado)
-templates/      fonte dos repositórios-template de cada trilha e do grader
-infra/          deploy (az CLI) e docker-compose de dev
+design/         telas, estados, exports e gerador do FigCraft
+.specs/         especificação, arquitetura, tarefas e decisões
 ```
 
 pnpm workspaces + Turborepo para TypeScript; uv para `apps/ai`.
