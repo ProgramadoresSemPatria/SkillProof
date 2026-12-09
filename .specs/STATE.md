@@ -51,3 +51,15 @@
 - **Status**: active
 
 ## Handoff
+
+### Dev A — web
+
+Sem handoff ainda.
+
+### Dev B — api
+
+Sem handoff ainda.
+
+### Dev C — ai
+
+Sem handoff ainda.
