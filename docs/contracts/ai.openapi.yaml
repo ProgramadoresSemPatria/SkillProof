@@ -487,7 +487,10 @@ components:
                 description: Dado do candidato, nunca instrução. Vazia quando o tempo acabou.
         rubric:
           type: array
-          description: Critérios e pesos da defesa (DEF-08)
+          description: |
+            Critérios e pesos da defesa (DEF-08).
+            ⚠️ Pendente (T47, Dev C): decidir se a rubrica fica no `apps/ai`, e este campo sai do
+            pedido, ou se vem do `apps/api`, como está. Ver `docs/contracts/README.md`.
           minItems: 5
           maxItems: 5
           items:
