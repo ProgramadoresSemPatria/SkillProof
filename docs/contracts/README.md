@@ -20,8 +20,16 @@ O lint também valida cada exemplo contra o schema. As exceções conscientes fi
 ## Mock para o front
 
 ```bash
-npx @stoplight/prism-cli mock docs/contracts/api.openapi.yaml -p 4010
-# depois do T9: pnpm mock:api
+pnpm mock:api   # Prism em localhost:4010, a partir do api.openapi.yaml
+```
+
+O cliente tipado do web é o `@skillproof/api-client`, gerado do mesmo YAML no `pnpm build` (openapi-typescript + openapi-fetch):
+
+```ts
+import { createApiClient } from '@skillproof/api-client';
+
+const api = createApiClient({ baseUrl: 'http://localhost:4010' });
+const { data, error } = await api.GET('/v1/me');
 ```
 
 Escolha o estado de tela pelo header `Prefer`:

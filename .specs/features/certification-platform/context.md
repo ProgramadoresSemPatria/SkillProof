@@ -219,6 +219,7 @@ Decisões do Vandilson ao começar o `apps/web`.
 - **O Vandilson faz o T1 no lugar do Caio.** O T1 (monorepo) bloqueava o T4 e o T3, e o Caio ainda não tinha começado. - user: "Eu faço o T1 (Recomendado)". O Caio precisa ser avisado antes de começar o T2.
 - **Tailwind CSS para o tema do `apps/web`.** As cores e fontes do `design/` viram os tokens do Tailwind, para montar as telas mais rápido. - user: "Tailwind CSS (Recomendado)". Descartado: CSS Modules com variáveis CSS (mais CSS escrito à mão por tela).
 - **A estrutura de pastas segue o plano** (`apps/web`, `apps/api`, `apps/ai`). Trocar os nomes para `frontend` e `backend` foi levantado e descartado. - user: "pode deixar como o plano então"
+- **Clientes gerados com openapi-typescript + openapi-fetch** (T9, e o T10 segue o mesmo). O build gera só os tipos do YAML; o cliente é um `fetch` tipado (`client.GET('/v1/me')`). - user: "openapi-typescript + fetch (Recomendado)". Descartados: `@hey-api/openapi-ts` (uma função por operação, mais código gerado) e `orval` (mais pesado, e os mocks dele duplicariam o Prism).
 
 ## Specific References
 
