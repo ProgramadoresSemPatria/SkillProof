@@ -283,9 +283,9 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `GET /healthz` testado com o cliente de teste do FastAPI
-- [ ] `FakeLLM` devolve respostas fixas e registra as chamadas
-- [ ] Gate passa: `cd apps/ai && uv run pytest`
+- [x] `GET /healthz` testado com o cliente de teste do FastAPI
+- [x] `FakeLLM` devolve respostas fixas e registra as chamadas
+- [x] Gate passa: `cd apps/ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
@@ -2489,6 +2489,6 @@ Proof: run api-e2e | ✓ CHAL-25
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** none
+**Settled mid-build:** 2026-12-09: as tarefas do `apps/ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd apps/ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"
 **Dispatched:** none
 **Walked:** none
