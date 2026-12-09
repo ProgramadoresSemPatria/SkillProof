@@ -280,6 +280,8 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 11. The system SHALL nunca mostrar sinais de integridade na verificação pública (VER-11)
 12. WHEN o certificado passa da data de validade THEN o sistema SHALL mostrar o status Expirado (VER-12)
 
+> Exceção a VER-05..09 (2026-12-09): com status Revogado ou Assinatura inválida, a página mostra só o cabeçalho com o status, sem evidências (telas `13-estados-21` e `13-estados-23`). Com Válido e Expirado, as evidências aparecem. - user: "pode aplicar todas as correções"
+
 **Independent Test**: Abrir a URL de verificação numa aba anônima e ver status, evidências e assinatura válida.
 
 ---

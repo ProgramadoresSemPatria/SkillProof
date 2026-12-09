@@ -216,15 +216,15 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 | `content` | leitura das tabelas de questões e do conteúdo dos desafios | THEO-01, CHAL-07, REV-07 |
 | `jobs` | registro das filas do pg-boss, retry, pausa por falha | REV-06 e a premissa de dependências externas |
 | `config` | tempos normais ou do modo demo, teto de custo | DEMO-01..02 |
-| `webhooks` | `POST /webhooks/github` com verificação de HMAC | CHAL-08, CHAL-11 |
+| `webhooks` | `POST /webhooks/github` com verificação de HMAC; no `workflow_run`, grava também o resultado do último push, só para exibição (`lastPush.pipeline`), sem decidir etapa | CHAL-08, CHAL-11 |
 
-**Interfaces principais (REST, prefixo `/v1`):**
+**Interfaces principais (REST, prefixo `/v1`, exceto `/.well-known/skillproof-signing-key` e `/webhooks/github`, que ficam na raiz):** o contrato completo, com schemas e exemplos por estado de tela, está em `docs/contracts/api.openapi.yaml` (AD-006).
 
 - `POST /auth/signup`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`
 - `GET /github/connect`, `GET /github/callback`
 - `GET /me` (usuário, tentativa ativa, carência, certificado), `GET /config` (modo demo e tempos)
 - `POST /attempts {track}`
-- `GET /attempts/current/theory`, `POST /attempts/current/theory/answer {questionIndex, optionId}`
+- `POST /attempts/current/theory/start` (sorteio e timer da 1ª questão; também "Refazer a teoria"), `GET /attempts/current/theory`, `POST /attempts/current/theory/answer {questionIndex, optionId}`
 - `POST /attempts/current/challenge/start {acceptTerms: true}`, `POST /attempts/current/challenge/retry-provision`, `GET /attempts/current/challenge`, `POST /attempts/current/challenge/steps/:n/submit`, `POST /attempts/current/challenge/finish`
 - `GET /attempts/current/analysis`
 - `POST /attempts/current/defense/start`, `GET /attempts/current/defense`, `POST /attempts/current/defense/answer {turnIndex, text}`
@@ -284,7 +284,7 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 - **Interfaces** (modelos Pydantic, publicados em OpenAPI):
   - `POST /v1/review` - entrada: `track`, `locale`, `statement`, `rubric`, `seed`, `files[{path, content}]`, `testResults`. Saída: `criteria[{id, score, maxScore, justification, citations[{path, startLine, endLine}]}]`, `score` (0-40), `investigationPoints[{path, startLine, endLine, topic}]`, `usage`.
   - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer}]`, `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `usage`.
-  - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{question, anchor, answer}]`, `rubric`. Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `usage`.
+  - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{question, anchor, answer}]`, `rubric` (pendente: ver nota no T47). Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `usage`.
   - `usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsdMicros`, `model`.
   - `GET /healthz`.
 - **Modelos** (D2-Q5): `claude-haiku-5-5` nas três funções; `effort: high` na revisão e na avaliação, `medium` no entrevistador. O modelo de cada função vem de variável de ambiente (`REVIEW_MODEL`, `INTERVIEW_MODEL`, `EVALUATE_MODEL`), para trocar a revisão para `claude-sonnet-5-5` sem mudar código.
@@ -340,7 +340,7 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 
 - `questions.yaml` por trilha: 40 ou mais questões (THEO-01), cada uma com id estável, enunciado e alternativas em pt e en, alternativa correta e tags.
 - `challenge.yaml`: variantes, as 3 etapas com título, instruções (pt e en), arquivos permitidos e nomes dos testes.
-- `rubric.yaml`: o critério da trilha na revisão de código (REV-07) e a descrição de cada nível; a base comum e a rubrica da defesa ficam no `apps/ai`.
+- `rubric.yaml`: o critério da trilha na revisão de código (REV-07) e a descrição de cada nível; a base comum e a rubrica da defesa ficam no `apps/ai` (pendente: o `/v1/defense/evaluate` recebe `rubric`; ver nota no T47).
 - Um script de seed (`pnpm content:sync`) roda a cada deploy: valida os YAML, calcula um hash por questão e faz upsert na tabela `Question` (conteúdo em JSONB). Uma questão alterada vira uma nova versão; a tentativa guarda id e versão da questão que o candidato viu (D2-Q2).
 
 ### Certificado e verificação

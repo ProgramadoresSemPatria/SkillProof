@@ -173,6 +173,30 @@ Fatos levantados nos docs do Neon (2026-12-08): regiões Azure descontinuadas pa
 - **`/docs` de um integrante do time:** PRD, contratos e arquitetura. A `.specs/` continua a fonte da verdade das regras e do design; os contratos do `/docs` são os próprios arquivos OpenAPI.
 - **Design aprovado.** - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
 
+### Contratos (2026-12-08)
+
+- **PRD enxuto em `docs/prd.md`:** resumo de produto que aponta para os IDs da spec, sem repetir as regras. - user: "A, pode seguir para a próxima pergunta"
+- **T7 e T8 adiantados:** os contratos são escritos antes da fase 1 e validados com `redocly lint`; o T7 deixa de depender do T6. - user: "A, pode seguir para a próxima pergunta"
+- **Convenções:** OpenAPI 3.1; erros RFC 9457 com `code`; cookies; `202` + polling para ações em fila; camelCase; paginação `page`/`pageSize`; `/v1` exceto `/.well-known` e o webhook, que entra no contrato com a tag `internal`. - user: "Aceito, pode seguir para a próxima pergunta"
+- **Exemplos nomeados pelos arquivos de `design/exports/`**, um por estado desenhado. - user: "sim"
+- **Escopo = endpoints do design.** Campos que faltarem entram direto; endpoint novo ou regra nova só com confirmação. - user: "sim"
+- **`POST /attempts/current/theory/start`** para iniciar e refazer a teoria (o design não tinha esse endpoint). - user: "Novo POST theory/start (Recommended)"
+- **Último push com resultado dos testes:** a API lê o `grade.yml` a cada `workflow_run` só para exibir (`lastPush.pipeline`); a decisão continua no envio (CHAL-12). - user: "Ler a cada push (Recommended)"
+- **Revisão:** o usuário revisa sozinho; a branch fica local, sem push e sem PR. - user: "pode, mas devo ver sozinho mesmo isso"
+
+### Revisão dos contratos (2026-12-09)
+
+Correções da revisão contra a spec, todas aceitas. - user: "pode aplicar todas as correções"
+
+- Verificação: evidências com Válido e Expirado; só o cabeçalho com Revogado e Assinatura inválida, seguindo as telas (exceção anotada em VER-05..09).
+- Removido o erro `NO_PUSH_YET`: sem push registrado, o envio usa o SHA da branch padrão via Octokit (CHAL-21).
+- Removido `remainingAttempts` do login: revelaria quais e-mails têm conta.
+- `STAGE_NOT_AVAILABLE` (409) nos GET de etapas ainda não alcançadas.
+- Status do desafio ganha `PASSED`, `RETRY_AVAILABLE` e `FAILED`, como a teoria e a defesa.
+- Em `PAUSED`, os `deadlineAt` vêm `null`; o tempo congelado fica em `/me`.
+- Resposta da defesa até 20.000 caracteres, com contador no web.
+- Exemplos novos para os estados da tabela "Screens" sem PNG.
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.

@@ -1,0 +1,18 @@
+# This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
+# See https://redocly.com/docs/cli/ for more information.
+docs/contracts/ai.openapi.yaml:
+  info-license:
+    - '#/info'
+  operation-4xx-response:
+    - '#/paths/~1healthz/get/responses'
+docs/contracts/api.openapi.yaml:
+  info-license:
+    - '#/info'
+  operation-4xx-response:
+    - '#/paths/~1v1~1health/get/responses'
+    - '#/paths/~1v1~1auth~1logout/post/responses'
+    - '#/paths/~1v1~1config/get/responses'
+    - '#/paths/~1.well-known~1skillproof-signing-key/get/responses'
+  operation-2xx-response:
+    - '#/paths/~1v1~1github~1connect/get/responses'
+    - '#/paths/~1v1~1github~1callback/get/responses'
