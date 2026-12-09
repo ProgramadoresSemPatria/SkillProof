@@ -284,7 +284,7 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 - **Interfaces** (modelos Pydantic, publicados em OpenAPI):
   - `POST /v1/review` - entrada: `track`, `locale`, `statement`, `rubric`, `seed`, `files[{path, content}]`, `testResults`. Saída: `criteria[{id, score, maxScore, justification, citations[{path, startLine, endLine}]}]`, `score` (0-40), `investigationPoints[{path, startLine, endLine, topic}]`, `usage`.
   - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer}]`, `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `usage`.
-  - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{question, anchor, answer}]`, `rubric`. Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `usage`.
+  - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{question, anchor, answer}]`, `rubric` (pendente: ver nota no T47). Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `usage`.
   - `usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsdMicros`, `model`.
   - `GET /healthz`.
 - **Modelos** (D2-Q5): `claude-haiku-5-5` nas três funções; `effort: high` na revisão e na avaliação, `medium` no entrevistador. O modelo de cada função vem de variável de ambiente (`REVIEW_MODEL`, `INTERVIEW_MODEL`, `EVALUATE_MODEL`), para trocar a revisão para `claude-sonnet-5-5` sem mudar código.
@@ -340,7 +340,7 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 
 - `questions.yaml` por trilha: 40 ou mais questões (THEO-01), cada uma com id estável, enunciado e alternativas em pt e en, alternativa correta e tags.
 - `challenge.yaml`: variantes, as 3 etapas com título, instruções (pt e en), arquivos permitidos e nomes dos testes.
-- `rubric.yaml`: o critério da trilha na revisão de código (REV-07) e a descrição de cada nível; a base comum e a rubrica da defesa ficam no `apps/ai`.
+- `rubric.yaml`: o critério da trilha na revisão de código (REV-07) e a descrição de cada nível; a base comum e a rubrica da defesa ficam no `apps/ai` (pendente: o `/v1/defense/evaluate` recebe `rubric`; ver nota no T47).
 - Um script de seed (`pnpm content:sync`) roda a cada deploy: valida os YAML, calcula um hash por questão e faz upsert na tabela `Question` (conteúdo em JSONB). Uma questão alterada vira uma nova versão; a tentativa guarda id e versão da questão que o candidato viu (D2-Q2).
 
 ### Certificado e verificação
