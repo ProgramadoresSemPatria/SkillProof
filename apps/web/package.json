@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@skillproof/api-client": "workspace:*",
     "next": "16.5.1",
     "next-intl": "^4.17.1",
     "react": "^19.3.1",

@@ -1,14 +1,18 @@
 import type { Metadata } from 'next';
-import { Fraunces, JetBrains_Mono, Poppins, Public_Sans } from 'next/font/google';
+import { JetBrains_Mono, Poppins, Space_Grotesk } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { DemoModeBadge } from '@/components/demo-badge';
 import './globals.css';
 
-const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces' });
-const publicSans = Public_Sans({ subsets: ['latin'], variable: '--font-public-sans' });
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' });
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-poppins',
+});
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono' });
-const poppins = Poppins({ subsets: ['latin'], weight: '600', variable: '--font-poppins' });
 
 export const metadata: Metadata = {
   title: 'SkillProof',
@@ -20,10 +24,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html
       lang={locale}
-      className={`${fraunces.variable} ${publicSans.variable} ${jetbrainsMono.variable} ${poppins.variable}`}
+      className={`${spaceGrotesk.variable} ${poppins.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-ink font-sans text-body text-paper antialiased">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      <body className="bg-canvas font-sans text-body text-fg antialiased">
+        <NextIntlClientProvider>
+          {children}
+          <DemoModeBadge />
+        </NextIntlClientProvider>
       </body>
     </html>
   );
