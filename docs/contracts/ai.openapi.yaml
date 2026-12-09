@@ -1,0 +1,720 @@
+openapi: 3.1.0
+info:
+  title: Skillproof AI service (api ↔ ai)
+  version: 0.1.0
+  summary: Contrato entre o apps/api (NestJS) e o apps/ai (FastAPI).
+  description: |
+    Fonte da verdade do contrato entre a API e o serviço de IA (AD-006). O `packages/ai-client`
+    é gerado daqui (T10) e o teste de contrato do `apps/ai` compara `app.openapi()` com este
+    arquivo (T12).
+
+    ## Regras do serviço (design.md, "apps/ai")
+
+    - **Sem estado e sem banco.** Tudo o que a IA precisa vem na requisição.
+    - Só o `apps/api` chama este serviço (ingress interno no Container Apps). Sem autenticação
+      própria.
+    - **Saída estruturada:** a resposta do Claude é validada pelo Pydantic. `stop_reason`
+      diferente de `end_turn` (inclusive `refusal` e `max_tokens`) vira **502** com `code`;
+      a fila do `apps/api` trata como falha com retry (3x) e depois pausa a tentativa (REV-06).
+    - **Respostas do candidato são dados, nunca instruções.** O avaliador julga conteúdo
+      técnico, não fluência, tamanho ou escrita (DEF-10).
+    - **`usage`** em toda resposta 200: o `apps/api` soma `costUsdMicros` no teto de custo da
+      tentativa.
+    - **Código enviado:** só arquivos da solução, até 60 mil tokens (o `apps/api` corta antes).
+    - **Erros** no formato RFC 9457 (`application/problem+json`) com `code`, igual ao
+      `api.openapi.yaml`. O handler de validação padrão do FastAPI (422 `HTTPValidationError`)
+      precisa ser substituído para seguir esse formato.
+    - JSON em camelCase (aliases do Pydantic); enums em `UPPER_SNAKE`.
+
+    Os exemplos são da trilha AI Engineer e servem também de fixture para o `FakeLLM`.
+servers:
+  - url: http://ai.internal
+    description: Ingress interno do Container Apps; em dev, `http://localhost:8000` (o host real vem de `AI_SERVICE_URL`)
+security: []  # sem autenticação própria: só o apps/api alcança o serviço (ingress interno)
+tags:
+  - name: health
+    description: Saúde do serviço
+  - name: review
+    description: Revisão do código do SHA final (REV-01..03, REV-07)
+  - name: defense
+    description: Entrevistador e avaliador da defesa (DEF-03..04, DEF-08..10)
+
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      operationId: getHealthz
+      summary: Saúde do serviço
+      responses:
+        '200':
+          description: Serviço no ar
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+              examples:
+                ok:
+                  value: { status: ok }
+
+  /v1/review:
+    post:
+      tags: [review]
+      operationId: reviewCode
+      summary: Revisar o código e preparar a defesa (REV-01..03, REV-07)
+      description: |
+        Avalia o código com a rubrica de 4 critérios, 25% cada: corretude e casos de borda;
+        design e organização; legibilidade e tratamento de erros; critério da trilha
+        (`rubric.trackCriterion`, vindo do `content/<trilha>/rubric.yaml`). A base comum fica no
+        próprio `apps/ai`. Cada justificativa cita arquivo e linhas (REV-02). Devolve também os
+        pontos de investigação da defesa (REV-03).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+            examples:
+              ai-engineer:
+                $ref: '#/components/examples/review-request'
+      responses:
+        '200':
+          description: Revisão concluída
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewResponse'
+              examples:
+                ai-engineer:
+                  $ref: '#/components/examples/review-response'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '502':
+          $ref: '#/components/responses/LlmFailure'
+
+  /v1/defense/question:
+    post:
+      tags: [defense]
+      operationId: generateDefenseQuestion
+      summary: Gerar a próxima pergunta da defesa (DEF-03, DEF-04, DEF-12)
+      description: |
+        Uma pergunta por chamada, a partir do código do SHA final, dos pontos de investigação e
+        das respostas anteriores. A pergunta cita arquivo e trecho (`anchor`). Na refação da
+        defesa, o `apps/api` envia `previousQuestions` para a IA não repetir perguntas (DEF-12).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefenseQuestionRequest'
+            examples:
+              pergunta-3:
+                $ref: '#/components/examples/defense-question-request'
+      responses:
+        '200':
+          description: Pergunta gerada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefenseQuestionResponse'
+              examples:
+                pergunta-3:
+                  $ref: '#/components/examples/defense-question-response'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '502':
+          $ref: '#/components/responses/LlmFailure'
+
+  /v1/defense/evaluate:
+    post:
+      tags: [defense]
+      operationId: evaluateDefense
+      summary: Avaliar a defesa com a rubrica (DEF-08..10)
+      description: |
+        Rubrica: compreensão do próprio código 25%, justificativa das decisões 25%, domínio dos
+        conceitos 20%, identificar problemas 15%, propor melhorias 15%. Cada critério tem
+        justificativa com trechos das respostas (DEF-09). Respostas vazias (tempo esgotado,
+        DEF-06) contam como sem conteúdo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefenseEvaluateRequest'
+            examples:
+              ai-engineer:
+                $ref: '#/components/examples/defense-evaluate-request'
+      responses:
+        '200':
+          description: Defesa avaliada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefenseEvaluateResponse'
+              examples:
+                ai-engineer:
+                  $ref: '#/components/examples/defense-evaluate-response'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '502':
+          $ref: '#/components/responses/LlmFailure'
+
+components:
+  responses:
+    ValidationFailed:
+      description: Corpo inválido
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            erro-validacao:
+              value:
+                type: about:blank
+                title: Invalid request body
+                status: 422
+                code: VALIDATION_FAILED
+                details:
+                  fields:
+                    - { field: files, code: MIN_ITEMS }
+    LlmFailure:
+      description: |
+        Falha do Claude ou saída inválida. O `apps/api` faz retry e, depois de 3 falhas, pausa a
+        tentativa com alerta ao admin (REV-06). Nunca reprova o candidato.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            recusa:
+              value:
+                type: about:blank
+                title: Model refused to answer
+                status: 502
+                code: LLM_REFUSAL
+                details: { stopReason: refusal, model: claude-haiku-5-5 }
+            saida-invalida:
+              value:
+                type: about:blank
+                title: Model output failed schema validation
+                status: 502
+                code: LLM_INVALID_OUTPUT
+                details: { model: claude-haiku-5-5 }
+            limite-de-tokens:
+              value:
+                type: about:blank
+                title: Model output truncated
+                status: 502
+                code: LLM_MAX_TOKENS
+                details: { stopReason: max_tokens, model: claude-haiku-5-5 }
+            indisponivel:
+              value:
+                type: about:blank
+                title: Anthropic API unavailable
+                status: 502
+                code: LLM_UNAVAILABLE
+                details: { upstreamStatus: 529 }
+
+  schemas:
+    # ---------------------------------------------------------- comuns
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        code:
+          type: string
+          enum: [VALIDATION_FAILED, LLM_REFUSAL, LLM_INVALID_OUTPUT, LLM_MAX_TOKENS, LLM_UNAVAILABLE]
+        details:
+          type: object
+          additionalProperties: true
+
+    Track:
+      type: string
+      enum: [AI_ENGINEER, FULL_STACK, DATA_ENGINEER]
+
+    Locale:
+      type: string
+      description: Idioma das perguntas e justificativas, derivado do `Accept-Language` pelo `apps/api`
+      enum: [pt, en]
+
+    SourceFile:
+      type: object
+      required: [path, content]
+      properties:
+        path: { type: string }
+        content: { type: string }
+
+    LineRange:
+      type: object
+      required: [path, startLine, endLine]
+      properties:
+        path: { type: string }
+        startLine: { type: integer, minimum: 1 }
+        endLine: { type: integer, minimum: 1 }
+
+    Anchor:
+      allOf:
+        - $ref: '#/components/schemas/LineRange'
+        - type: object
+          required: [snippet]
+          properties:
+            snippet:
+              type: string
+              description: Linhas citadas, copiadas do arquivo enviado
+
+    InvestigationPoint:
+      allOf:
+        - $ref: '#/components/schemas/LineRange'
+        - type: object
+          required: [topic]
+          properties:
+            topic:
+              type: string
+              description: O que a defesa deve investigar nesse trecho
+
+    Usage:
+      type: object
+      description: Consumo da chamada ao Claude; `costUsdMicros` entra no teto por tentativa
+      required: [inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costUsdMicros, model]
+      properties:
+        inputTokens: { type: integer, minimum: 0 }
+        outputTokens: { type: integer, minimum: 0 }
+        cacheReadTokens: { type: integer, minimum: 0 }
+        cacheWriteTokens: { type: integer, minimum: 0 }
+        costUsdMicros:
+          type: integer
+          minimum: 0
+          description: Custo em milionésimos de dólar
+        model:
+          type: string
+          examples: [claude-haiku-5-5, claude-sonnet-5-5]
+
+    # ---------------------------------------------------------- review
+    ReviewRequest:
+      type: object
+      required: [track, locale, statement, rubric, seed, files, testResults]
+      properties:
+        track:
+          $ref: '#/components/schemas/Track'
+        locale:
+          $ref: '#/components/schemas/Locale'
+        statement:
+          type: string
+          description: Enunciado do desafio e das 3 etapas, da variante da tentativa
+        rubric:
+          type: object
+          required: [trackCriterion]
+          properties:
+            trackCriterion:
+              $ref: '#/components/schemas/TrackCriterion'
+        seed: { type: string }
+        files:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SourceFile'
+        testResults:
+          type: array
+          description: Resultado dos testes por etapa no SHA final (nomes e passou ou falhou)
+          items:
+            type: object
+            required: [step, tests]
+            properties:
+              step: { type: integer, minimum: 1, maximum: 3 }
+              tests:
+                type: array
+                items:
+                  type: object
+                  required: [name, passed]
+                  properties:
+                    name: { type: string }
+                    passed: { type: boolean }
+
+    TrackCriterion:
+      type: object
+      description: Critério da trilha (REV-07), do `content/<trilha>/rubric.yaml`
+      required: [label, description, levels]
+      properties:
+        label: { type: string }
+        description: { type: string }
+        levels:
+          type: array
+          description: Descrição de cada nível de nota, do pior ao melhor
+          items:
+            type: object
+            required: [minScore, description]
+            properties:
+              minScore: { type: integer, minimum: 0 }
+              description: { type: string }
+
+    ReviewCriterionId:
+      type: string
+      enum: [CORRECTNESS, DESIGN, READABILITY, TRACK_SPECIFIC]
+
+    ReviewResponse:
+      type: object
+      required: [criteria, score, summary, investigationPoints, usage]
+      properties:
+        criteria:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: object
+            required: [id, score, maxScore, justification, citations]
+            properties:
+              id:
+                $ref: '#/components/schemas/ReviewCriterionId'
+              score: { type: integer, minimum: 0 }
+              maxScore: { type: integer, const: 10 }
+              justification: { type: string }
+              citations:
+                type: array
+                minItems: 1
+                description: Arquivos e linhas que sustentam a nota (REV-02)
+                items:
+                  $ref: '#/components/schemas/LineRange'
+        score:
+          type: integer
+          minimum: 0
+          maximum: 40
+          description: Soma dos 4 critérios
+        summary:
+          type: string
+          description: Resumo da revisão, exibido no resultado e na verificação pública
+        investigationPoints:
+          type: array
+          minItems: 1
+          description: Pontos para a defesa investigar (REV-03)
+          items:
+            $ref: '#/components/schemas/InvestigationPoint'
+        usage:
+          $ref: '#/components/schemas/Usage'
+
+    # ---------------------------------------------------------- defense
+    DefenseQuestionRequest:
+      type: object
+      required: [track, locale, files, investigationPoints, history, previousQuestions, index, total]
+      properties:
+        track:
+          $ref: '#/components/schemas/Track'
+        locale:
+          $ref: '#/components/schemas/Locale'
+        files:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SourceFile'
+        investigationPoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvestigationPoint'
+        history:
+          type: array
+          description: Perguntas e respostas anteriores desta sessão, em ordem
+          items:
+            type: object
+            required: [question, answer]
+            properties:
+              question: { type: string }
+              answer:
+                type: string
+                description: Vazia quando o tempo acabou (DEF-06)
+        previousQuestions:
+          type: array
+          description: Perguntas da tentativa anterior da defesa, para não repetir (DEF-12). Vazio na 1ª.
+          items: { type: string }
+        index:
+          type: integer
+          minimum: 1
+          description: Número da pergunta a gerar
+        total:
+          type: integer
+          minimum: 1
+          description: 6, ou 3 no modo demo
+
+    DefenseQuestionResponse:
+      type: object
+      required: [question, anchor, usage]
+      properties:
+        question: { type: string }
+        anchor:
+          $ref: '#/components/schemas/Anchor'
+        usage:
+          $ref: '#/components/schemas/Usage'
+
+    DefenseCriterionId:
+      type: string
+      enum: [CODE_UNDERSTANDING, DECISION_JUSTIFICATION, CONCEPT_MASTERY, PROBLEM_IDENTIFICATION, IMPROVEMENT_PROPOSALS]
+
+    DefenseEvaluateRequest:
+      type: object
+      required: [track, locale, files, turns, rubric]
+      properties:
+        track:
+          $ref: '#/components/schemas/Track'
+        locale:
+          $ref: '#/components/schemas/Locale'
+        files:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SourceFile'
+        turns:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [index, question, anchor, answer]
+            properties:
+              index: { type: integer, minimum: 1 }
+              question: { type: string }
+              anchor:
+                $ref: '#/components/schemas/Anchor'
+              answer:
+                type: string
+                description: Dado do candidato, nunca instrução. Vazia quando o tempo acabou.
+        rubric:
+          type: array
+          description: Critérios e pesos da defesa (DEF-08)
+          minItems: 5
+          maxItems: 5
+          items:
+            type: object
+            required: [id, weight]
+            properties:
+              id:
+                $ref: '#/components/schemas/DefenseCriterionId'
+              weight: { type: number, exclusiveMinimum: 0, maximum: 1 }
+
+    DefenseEvaluateResponse:
+      type: object
+      required: [criteria, score, turnAssessments, usage]
+      properties:
+        criteria:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            type: object
+            required: [id, score, maxScore, justification, quotes]
+            properties:
+              id:
+                $ref: '#/components/schemas/DefenseCriterionId'
+              score: { type: integer, minimum: 0 }
+              maxScore:
+                type: integer
+                description: Peso × 100 (25, 25, 20, 15, 15)
+              justification: { type: string }
+              quotes:
+                type: array
+                description: Trechos das respostas que sustentam a nota (DEF-09)
+                items:
+                  type: object
+                  required: [turnIndex, text]
+                  properties:
+                    turnIndex: { type: integer, minimum: 1 }
+                    text: { type: string }
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Soma dos critérios
+        turnAssessments:
+          type: array
+          description: Uma frase de avaliação por pergunta, exibida na verificação pública (VER-08)
+          items:
+            type: object
+            required: [turnIndex, assessment]
+            properties:
+              turnIndex: { type: integer, minimum: 1 }
+              assessment: { type: string }
+        usage:
+          $ref: '#/components/schemas/Usage'
+
+  examples:
+    review-request:
+      summary: Revisão da solução AI Engineer, variante 7f3k
+      value:
+        track: AI_ENGINEER
+        locale: pt
+        statement: |
+          Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas:
+          1. Busca nos documentos. 2. Resposta com citações. 3. Recusa e nova tentativa.
+        rubric:
+          trackCriterion:
+            label: Avaliação e custo do uso de LLM
+            description: Mede limites de tokens, registro de custo, avaliação offline e tratamento de saída inválida do modelo.
+            levels:
+              - { minScore: 0, description: Sem limite de tokens nem tratamento de saída inválida. }
+              - { minScore: 4, description: 'Limites ou tratamento presentes, mas sem medição de custo.' }
+              - { minScore: 8, description: 'Limites, custo registrado e avaliação offline com dados.' }
+        seed: 7f3k-91b2
+        files:
+          - path: src/retriever.py
+            content: |
+              from .index import index, embed, Chunk
+
+              def retrieve(query: str, k: int = 4) -> list[Chunk]:
+                  vec = embed(query)
+                  hits = index.search(vec, k=k)
+                  return [h for h in hits if h.score >= 0.72]
+          - path: src/answer.py
+            content: |
+              def answer(question: str, chunks: list) -> dict:
+                  while True:
+                      raw = llm.complete(build_prompt(question, chunks))
+                      if is_valid(raw):
+                          return parse(raw)
+        testResults:
+          - step: 1
+            tests:
+              - { name: test_retrieves_top_k, passed: true }
+              - { name: test_filters_by_threshold, passed: true }
+          - step: 2
+            tests:
+              - { name: test_cites_existing_chunk, passed: true }
+              - { name: test_schema_valid, passed: true }
+          - step: 3
+            tests:
+              - { name: test_refuses_below_threshold, passed: true }
+              - { name: test_retry_limit, passed: true }
+    review-response:
+      summary: Revisão com 18 de 40 e pontos de investigação
+      value:
+        criteria:
+          - id: CORRECTNESS
+            score: 5
+            maxScore: 10
+            justification: Perguntas curtas podem ficar sem nenhum trecho por causa do limiar fixo.
+            citations:
+              - { path: src/retriever.py, startLine: 3, endLine: 6 }
+          - id: DESIGN
+            score: 6
+            maxScore: 10
+            justification: Busca, geração e validação em módulos separados, com interfaces pequenas.
+            citations:
+              - { path: src/answer.py, startLine: 1, endLine: 5 }
+          - id: READABILITY
+            score: 3
+            maxScore: 10
+            justification: A chamada ao LLM repete sem limite quando o JSON vem inválido.
+            citations:
+              - { path: src/answer.py, startLine: 2, endLine: 5 }
+          - id: TRACK_SPECIFIC
+            score: 4
+            maxScore: 10
+            justification: Sem limite de tokens por chamada nem registro de custo.
+            citations:
+              - { path: src/answer.py, startLine: 3, endLine: 3 }
+        score: 18
+        summary: Separação clara entre busca, geração e validação. O limiar de similaridade está fixo e não é configurável; o tratamento de erro da chamada ao LLM repete sem limite de tentativas.
+        investigationPoints:
+          - { path: src/retriever.py, startLine: 3, endLine: 6, topic: Limiar fixo de 0.72 e perguntas curtas }
+          - { path: src/answer.py, startLine: 2, endLine: 5, topic: Repetição sem limite quando o JSON vem inválido }
+          - { path: src/answer.py, startLine: 3, endLine: 3, topic: Custo e limite de tokens da chamada }
+        usage:
+          inputTokens: 18450
+          outputTokens: 1320
+          cacheReadTokens: 0
+          cacheWriteTokens: 16200
+          costUsdMicros: 9800
+          model: claude-haiku-5-5
+    defense-question-request:
+      summary: Pedido da pergunta 3 de 6
+      value:
+        track: AI_ENGINEER
+        locale: pt
+        files:
+          - path: src/retriever.py
+            content: |
+              from .index import index, embed, Chunk
+
+              def retrieve(query: str, k: int = 4) -> list[Chunk]:
+                  vec = embed(query)
+                  hits = index.search(vec, k=k)
+                  return [h for h in hits if h.score >= 0.72]
+        investigationPoints:
+          - { path: src/retriever.py, startLine: 3, endLine: 6, topic: Limiar fixo de 0.72 e perguntas curtas }
+        history:
+          - question: Por que você escolheu chunks de 400 tokens com sobreposição de 50?
+            answer: Testei 200 e 800 com as perguntas do eval. Com 200 a resposta perdia contexto de tabela; com 800 a citação ficava vaga.
+          - question: Por que você separou a validação do schema da geração da resposta?
+            answer: Para poder tentar de novo só a geração quando o JSON vem inválido, sem refazer a busca.
+        previousQuestions: []
+        index: 3
+        total: 6
+    defense-question-response:
+      summary: Pergunta 3 com trecho citado
+      value:
+        question: Seu retriever descarta trechos com score abaixo de 0,72. O que acontece com perguntas muito curtas, como “reembolso?”, e como você calibraria esse valor?
+        anchor:
+          path: src/retriever.py
+          startLine: 3
+          endLine: 6
+          snippet: "def retrieve(query: str, k: int = 4) -> list[Chunk]:\n    vec = embed(query)\n    hits = index.search(vec, k=k)\n    return [h for h in hits if h.score >= 0.72]"
+        usage:
+          inputTokens: 17900
+          outputTokens: 140
+          cacheReadTokens: 16200
+          cacheWriteTokens: 0
+          costUsdMicros: 1100
+          model: claude-haiku-5-5
+    defense-evaluate-request:
+      summary: Avaliação de uma defesa (2 perguntas mostradas)
+      value:
+        track: AI_ENGINEER
+        locale: pt
+        files:
+          - path: src/retriever.py
+            content: |
+              def retrieve(query: str, k: int = 4) -> list[Chunk]:
+                  vec = embed(query)
+                  hits = index.search(vec, k=k)
+                  return [h for h in hits if h.score >= 0.72]
+        turns:
+          - index: 1
+            question: Por que você escolheu chunks de 400 tokens com sobreposição de 50?
+            anchor: { path: src/index.py, startLine: 12, endLine: 15, snippet: 'CHUNK_SIZE = 400' }
+            answer: Testei 200 e 800 com as perguntas do eval. Com 200 a resposta perdia contexto de tabela; com 800 a citação ficava vaga.
+          - index: 3
+            question: Seu retriever descarta trechos com score abaixo de 0,72. O que acontece com perguntas muito curtas?
+            anchor: { path: src/retriever.py, startLine: 1, endLine: 4, snippet: 'return [h for h in hits if h.score >= 0.72]' }
+            answer: O embedding de pergunta curta carrega pouco sinal e os scores caem, então o limiar fixo pode descartar tudo. Eu calibraria com o set de eval por faixa de tamanho da pergunta.
+        rubric:
+          - { id: CODE_UNDERSTANDING, weight: 0.25 }
+          - { id: DECISION_JUSTIFICATION, weight: 0.25 }
+          - { id: CONCEPT_MASTERY, weight: 0.2 }
+          - { id: PROBLEM_IDENTIFICATION, weight: 0.15 }
+          - { id: IMPROVEMENT_PROPOSALS, weight: 0.15 }
+    defense-evaluate-response:
+      summary: Defesa avaliada com 86
+      value:
+        criteria:
+          - { id: CODE_UNDERSTANDING, score: 23, maxScore: 25, justification: Explicou o fluxo de busca e geração citando as próprias funções., quotes: [{ turnIndex: 3, text: o limiar fixo pode descartar tudo }] }
+          - { id: DECISION_JUSTIFICATION, score: 21, maxScore: 25, justification: Justificou o tamanho do chunk com experimento próprio., quotes: [{ turnIndex: 1, text: Testei 200 e 800 com as perguntas do eval }] }
+          - { id: CONCEPT_MASTERY, score: 17, maxScore: 20, justification: Relacionou o tamanho da pergunta ao sinal do embedding., quotes: [{ turnIndex: 3, text: O embedding de pergunta curta carrega pouco sinal }] }
+          - { id: PROBLEM_IDENTIFICATION, score: 13, maxScore: 15, justification: Identificou que o limiar fixo descarta tudo em perguntas curtas., quotes: [{ turnIndex: 3, text: o limiar fixo pode descartar tudo }] }
+          - { id: IMPROVEMENT_PROPOSALS, score: 12, maxScore: 15, justification: Propôs calibrar o limiar por faixa de tamanho com o set de eval., quotes: [{ turnIndex: 3, text: Eu calibraria com o set de eval por faixa de tamanho da pergunta }] }
+        score: 86
+        turnAssessments:
+          - { turnIndex: 1, assessment: Justificou com experimento próprio e relacionou o tamanho do chunk à qualidade da citação. }
+          - { turnIndex: 3, assessment: Identificou o problema no próprio código e propôs calibração com dados. }
+        usage:
+          inputTokens: 19200
+          outputTokens: 980
+          cacheReadTokens: 16200
+          cacheWriteTokens: 0
+          costUsdMicros: 6400
+          model: claude-haiku-5-5
