@@ -1,9 +1,11 @@
 """T44: cliente do Claude, com o SDK simulado. Nenhum teste chama a API real."""
 
+from types import SimpleNamespace
 from typing import Any
 
+import httpx2
 import pytest
-from anthropic import transform_schema
+from anthropic import APIConnectionError, APIStatusError, transform_schema
 from anthropic.types import Message, TextBlock, Usage
 from pydantic import BaseModel, Field
 
@@ -17,18 +19,29 @@ class Verdict(BaseModel):
 
 
 class FakeMessages:
-    def __init__(self, response: Message) -> None:
+    def __init__(self, response: Message, error: Exception | None = None, counted: int = 0) -> None:
         self._response = response
+        self._error = error
+        self._counted = counted
         self.calls: list[dict[str, Any]] = []
+        self.count_calls: list[dict[str, Any]] = []
 
     async def create(self, **kwargs: Any) -> Message:
         self.calls.append(kwargs)
+        if self._error:
+            raise self._error
         return self._response
+
+    async def count_tokens(self, **kwargs: Any) -> Any:
+        self.count_calls.append(kwargs)
+        if self._error:
+            raise self._error
+        return SimpleNamespace(input_tokens=self._counted)
 
 
 class FakeAnthropic:
-    def __init__(self, response: Message) -> None:
-        self.messages = FakeMessages(response)
+    def __init__(self, response: Message, error: Exception | None = None, counted: int = 0) -> None:
+        self.messages = FakeMessages(response, error, counted)
 
 
 def message(
@@ -174,3 +187,89 @@ async def test_modelo_sem_preco_na_tabela_e_erro_e_nunca_custo_zero() -> None:
 
     with pytest.raises(LLMUpstreamError, match="claude-desconhecido"):
         await ClaudeLLM(sdk).complete(request("claude-desconhecido"), Verdict)  # type: ignore[arg-type]
+
+
+# --- códigos e detalhes do `Problem` do contrato (consumidos pelo handler 502 do T45)
+
+
+@pytest.mark.parametrize(
+    ("stop_reason", "code"), [("refusal", "LLM_REFUSAL"), ("max_tokens", "LLM_MAX_TOKENS")]
+)
+async def test_o_erro_de_stop_reason_leva_o_codigo_e_os_detalhes_do_contrato(
+    stop_reason: str, code: str
+) -> None:
+    sdk = FakeAnthropic(message(text="", stop_reason=stop_reason))
+
+    with pytest.raises(LLMUpstreamError) as error:
+        await ClaudeLLM(sdk).complete(request(), Verdict)  # type: ignore[arg-type]
+
+    assert error.value.code == code
+    assert error.value.details == {"stopReason": stop_reason, "model": "claude-haiku-5-5"}
+
+
+async def test_resposta_fora_do_schema_leva_o_codigo_llm_invalid_output() -> None:
+    sdk = FakeAnthropic(message(text='{"score": 99, "summary": "ok"}'))
+
+    with pytest.raises(LLMUpstreamError) as error:
+        await ClaudeLLM(sdk).complete(request(), Verdict)  # type: ignore[arg-type]
+
+    assert error.value.code == "LLM_INVALID_OUTPUT"
+
+
+async def test_api_da_anthropic_fora_do_ar_vira_502_llm_unavailable_com_o_status() -> None:
+    response = httpx2.Response(529, request=httpx2.Request("POST", "https://api.anthropic.com"))
+    sdk = FakeAnthropic(message(), error=APIStatusError("overloaded", response=response, body=None))
+
+    with pytest.raises(LLMUpstreamError) as error:
+        await ClaudeLLM(sdk).complete(request(), Verdict)  # type: ignore[arg-type]
+
+    assert error.value.status_code == 502
+    assert error.value.code == "LLM_UNAVAILABLE"
+    assert error.value.details == {"upstreamStatus": 529}
+
+
+async def test_falha_de_conexao_vira_502_llm_unavailable_sem_status() -> None:
+    connection = APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com"))
+    sdk = FakeAnthropic(message(), error=connection)
+
+    with pytest.raises(LLMUpstreamError) as error:
+        await ClaudeLLM(sdk).complete(request(), Verdict)  # type: ignore[arg-type]
+
+    assert error.value.code == "LLM_UNAVAILABLE"
+    assert error.value.details is None
+
+
+async def test_count_tokens_conta_o_pedido_e_devolve_os_tokens_de_entrada() -> None:
+    sdk = FakeAnthropic(message(), counted=12_345)
+
+    counted = await ClaudeLLM(sdk).count_tokens(  # type: ignore[arg-type]
+        model="claude-haiku-5-5", system="Instruções.", content="Conteúdo."
+    )
+
+    assert counted == 12_345
+    assert sdk.messages.count_calls == [
+        {
+            "model": "claude-haiku-5-5",
+            "system": [{"type": "text", "text": "Instruções."}],
+            "messages": [{"role": "user", "content": "Conteúdo."}],
+        }
+    ]
+
+
+async def test_count_tokens_sem_system_nao_envia_o_campo() -> None:
+    sdk = FakeAnthropic(message(), counted=7)
+
+    await ClaudeLLM(sdk).count_tokens(model="claude-haiku-5-5", system="", content="Só isto.")  # type: ignore[arg-type]
+
+    assert "system" not in sdk.messages.count_calls[0]
+
+
+async def test_count_tokens_com_a_api_fora_do_ar_vira_llm_unavailable() -> None:
+    response = httpx2.Response(503, request=httpx2.Request("POST", "https://api.anthropic.com"))
+    sdk = FakeAnthropic(message(), error=APIStatusError("down", response=response, body=None))
+
+    with pytest.raises(LLMUpstreamError) as error:
+        await ClaudeLLM(sdk).count_tokens(model="claude-haiku-5-5", system="", content="x")  # type: ignore[arg-type]
+
+    assert error.value.code == "LLM_UNAVAILABLE"
+    assert error.value.details == {"upstreamStatus": 503}

@@ -1184,8 +1184,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Um teste por requisito; critério da trilha muda com a trilha; código enviado como dado delimitado
-- [ ] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Um teste por requisito; critério da trilha muda com a trilha; código enviado como dado delimitado
+- [x] Gate passa: `cd apps/ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
