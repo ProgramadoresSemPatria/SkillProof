@@ -1,0 +1,13 @@
+import { useTranslations } from 'next-intl';
+
+export default function HomePage() {
+  const t = useTranslations('Home');
+
+  return (
+    <main className="mx-auto max-w-6xl px-16 py-24">
+      <p className="font-serif text-title-3">Skillproof</p>
+      <h1 className="mt-16 max-w-3xl font-serif text-display font-light">{t('title')}</h1>
+      <p className="mt-8 max-w-2xl text-fog">{t('lead')}</p>
+    </main>
+  );
+}

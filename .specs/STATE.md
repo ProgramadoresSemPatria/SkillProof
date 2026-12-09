@@ -55,13 +55,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 1: T1 (monorepo) feito pelo Vandilson no lugar do Caio, no PR da `chore/monorepo-pnpm-turborepo`; T4 (scaffold do `apps/web`) em andamento na `feat/web-scaffold`
-- **Completed**: T1: `package.json` da raiz com `build`, `typecheck`, `lint` e `test` via Turborepo; `pnpm-workspace.yaml` (`apps/*`, `packages/*`); `turbo.json`; `packages/config` (tsconfig base estrito, ESLint com typescript-eslint, Prettier). TypeScript fixado em `~6.0.3`: o typescript-eslint ainda não aceita o 7. Gate `pnpm build && pnpm typecheck && pnpm lint && pnpm test` verde na raiz, com os 12 testes do `apps/ai`. Decisões no `context.md`, "Início do web": T1 com o Vandilson, Tailwind CSS no web, pastas como no plano. T7 e T8 continuam desmarcados até o Caio revisar os contratos
-- **In-progress** (file:line): T4 na `feat/web-scaffold`: testes escritos (`apps/web/src/i18n/locale.test.ts`, `apps/web/src/app/page.test.tsx`), app ainda não
-- **Next step**: terminar o T4; depois T9 (`packages/api-client` e `pnpm mock:api`). Com o T1 na `develop`, o T2 do Caio e o T10 do Matheus ficam liberados
-- **Blockers**: none. O build da raiz exige o `uv` instalado, porque o build do `apps/ai` roda `uv sync` (`brew install uv`)
-- **Uncommitted files**: none nesta branch
-- **Branch**: `chore/monorepo-pnpm-turborepo` (T1); `feat/web-scaffold` (T4, sai desta)
+- **Phase / Task**: Phase 1: T1 (monorepo, PR #12, feito no lugar do Caio) e T4 (scaffold do `apps/web`, PR da `feat/web-scaffold`) concluídos
+- **Completed**: T1: raiz com Turborepo, `pnpm-workspace.yaml` e `packages/config` (TypeScript `~6.0.3` e ESLint 9: o typescript-eslint e o eslint-config-next não aceitam o TypeScript 7 nem o ESLint 10). T4: `apps/web` com Next.js 16 (App Router), next-intl sem prefixo na URL (`resolveLocale` em `apps/web/src/i18n/locale.ts`: idioma de maior `q` que começa com `pt` → pt, senão en), tema Tailwind com os tokens do `design/` em `apps/web/src/app/globals.css`, fontes Fraunces, Public Sans e JetBrains Mono, página inicial mínima e Vitest com Testing Library (9 testes I18N-01 e I18N-02). Gate da raiz verde. Decisões no `context.md`, "Início do web"
+- **In-progress** (file:line): none
+- **Next step**: T9 (`packages/api-client` gerado do `api.openapi.yaml` e `pnpm mock:api` com Prism); depois T70 em diante. A logo correta entra depois, pelo Vandilson (hoje "Skillproof" é texto em `apps/web/src/app/page.tsx`)
+- **Blockers**: none. Em aberto para o time: nenhuma tarefa monta a landing completa (`/`, `design/exports/01-landing.png`); o T70 só cobre layout e selo do modo demo. T7 e T8 seguem desmarcados até o Caio revisar os contratos
+- **Uncommitted files**: none
+- **Branch**: `feat/web-scaffold` (sai da `chore/monorepo-pnpm-turborepo`; entra depois do PR #12)
 
 ### Caio
 
