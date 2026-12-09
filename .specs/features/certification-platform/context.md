@@ -128,7 +128,50 @@ Plataforma que certifica um profissional em UMA de três roles (Full Stack Engin
   - **1. "2 tentativas ativas" = 2 tentativas por etapa.** Uma certificação em andamento por vez. Reprovar com todas as etapas ≥60 e final <70 encerra direto (RES-03).
   - **2. Rubrica do code review = base comum + critério da role, 25% cada.** Corretude e casos de borda; design e organização; legibilidade e tratamento de erros; critério da role (AI Engineer: avaliação e custo do uso de LLM; Data Engineer: qualidade dos dados e reprocessamento sem duplicar; Full Stack: contrato da API e validação de entrada). REV-07.
   - **3. Defesa não iniciada em 24h = reprovação da etapa.** A 2ª tentativa ganha nova janela de 24h (DEF-14). Prazos congelados em `PAUSED` (ATT-10).
-  - **4. Testes visíveis/isolados: pendente.** O usuário vai validar com o time. Opções apresentadas: A visíveis + seed + containers separados (default atual); B visíveis + suíte oculta no fim, rodada pela plataforma (muda AD-003); C tudo oculto; D visíveis sem isolamento.
+  - **4. Testes visíveis/isolados: decidido em 2026-12-08, opção A** (ver "Ponto 4" abaixo). Era: O usuário vai validar com o time. Opções apresentadas: A visíveis + seed + containers separados (default atual); B visíveis + suíte oculta no fim, rodada pela plataforma (muda AD-003); C tudo oculto; D visíveis sem isolamento.
+
+### Design - Rodada D1 (2026-12-08)
+
+- **D1-Q1 Orquestração e banco.** - user: "A gente vai ter somente um banco, que vai ser o PostgreSQL, e a gente vai utilizar o JSON-B para armazenamento de documentos, no caso das questões e respostas." Um único PostgreSQL; questões e respostas como documentos em colunas JSONB. A escolha entre A (NestJS orquestra, Python sem estado) e B (Python também worker) ainda não foi respondida: perguntado de novo na rodada D2.
+- **D1-Q2 Deploy: Azure.** - user: "Azure, pois temos créditos la". Serviços específicos da Azure: rodada D2.
+- **D1-Q3 Custo de LLM: centavos de dólar por tentativa.** - user: "temos que diminuir bastante esse custo, para centavos de dólar, utilizar o Haiku ou Sonnet talvez." A proposta de Opus 5.5 nas três funções com teto de US$ 3 foi recusada. Modelo e teto: rodada D2.
+
+### Design - Rodada D2 (2026-12-08)
+
+- **D2-Q1 NestJS é o único serviço que grava no Postgres (opção A).** pg-boss no próprio Postgres; o serviço Python não tem banco nem estado e devolve JSON validado. - user: "Q1 e Q2 vamos nas suas recomendações"
+- **D2-Q2 JSONB para documentos, colunas para o que é filtrado ou entra em regra.** Banco de questões continua versionado no repositório e é copiado por seed, a cada deploy, para uma tabela com conteúdo JSONB e hash de versão; a tentativa aponta para a versão exata da questão. JSONB: respostas da teoria, perguntas e respostas da defesa, justificativas da IA por critério, resultado dos testes por etapa. Colunas: usuário, trilha, status, etapa, prazos, notas, presença de sinais de integridade. - user: "Q1 e Q2 vamos nas suas recomendações"
+- **D2-Q3 Azure, com Neon no banco.** Azure Container Apps (Next.js, NestJS, serviço Python sem ingress externo), Azure Container Registry, Azure Key Vault (chave Ed25519 e segredos), deploy por GitHub Actions a cada push na `main`. O banco é Postgres no **Neon**, não o Azure Database for PostgreSQL. - user: "Sim, porém Neon para DB (Postgres)"
+- **D2-Q4 Claude direto pela API da Anthropic, sem Microsoft Foundry.** - user: "Direto pela API do Claude, sem microsoft"
+- **D2-Q5 Claude Haiku 5.5 nas três funções.** Revisão de código e avaliação da defesa com esforço `high`, entrevistador com `medium`. Teto de US$ 0,15 por tentativa; ao atingir, `PAUSED` com alerta ao admin. Antes da demo, as duas funções que dão nota rodam sobre ~10 soluções de exemplo; se o Haiku errar a ordem, a revisão de código passa para o Claude Sonnet 5.5. Estimativa: ~US$ 0,02-0,03 por tentativa (até ~US$ 0,12 com Sonnet na revisão). - user: "vamos na sua recomendação"
+
+### Design - Rodada D3 (2026-12-08)
+
+Fatos levantados nos docs do Neon (2026-12-08): regiões Azure descontinuadas para projetos novos (o Neon roda na AWS); Free = 100 CU-horas/projeto/mês, pausa de 5 min fixa, 10 branches/projeto, compute suspenso ao esgotar a cota; pooler em PgBouncer modo transação (migrations e sessão longa usam a conexão direta).
+
+- **D3-Q1 Região: sem definição.** - user: "Vamos de Neon gratuito e Azure iremos utilizar créditos que já temos, não precisa definir região. É apenas um projeto para Hackaton." Usa o padrão de cada serviço.
+- **D3-Q2 Neon no plano Free.** - user: "Plano free." O risco de esgotar as 100 CU-horas vai para Risks & Concerns do design, com mitigação.
+- **D3-Q3 Um único ambiente na Azure, `demo`, com `DEMO_MODE=true` e a branch `demo` do Neon.** Produção com tempos reais fica para depois do hackathon. - user: "Vou na sua recomendação"
+- **D3-Q4 Dev local com branch própria do Neon por dev e Cloudflare Tunnel para o webhook (`PUBLIC_API_URL`).** - user: "Sim, só lembrando que vai ser Neon 100% free." As branches de dev contam na mesma cota de 100 CU-horas do projeto.
+- **D3-Q5 Monorepo com pnpm workspaces + Turborepo; serviço Python com FastAPI, Pydantic, SDK `anthropic` e uv; clientes gerados a partir do OpenAPI** (Python → cliente TS do NestJS; NestJS → cliente do Next.js). - user: "Sim"
+
+### Ponto 4 - decisão (2026-12-08)
+
+- **Opção A: testes visíveis, valores por seed, código do candidato e testes em containers separados, tudo no `grade.yml` do repositório do candidato.** AD-003 continua valendo. - user: "Vamos de A, pode seguir para o design.md"
+- Reforço incluído na recomendação apresentada junto com a opção A: os testes geram parte dos dados na hora da execução, a partir da seed da tentativa e do id do run, gravado no artefato. Fica no design (grader), sem requisito novo na spec.
+
+### Evidências e uso de IA (2026-12-08)
+
+- **Sem histórico de commits na verificação.** A proposta de VER-14 foi recusada; a linha do tempo continua como em VER-09. - user: "Na verdade não quero colocar histórico de commits."
+- **PDF de uma página com a nota de cada etapa e o SHA final.** As evidências completas ficam na página de verificação. CERT-04 alterado. - user: "Sim"
+- **IA na teoria: manter como está (opção A).** Sem reduzir o tempo por questão; a troca de aba segue como sinal. - user: "Opção A. Obs: Além da troca de aba como um sinal, tem mais algum mecanismo que a gente pode utilizar para tentar bloquear essa parte da IA na avaliação teórica? Exemplo: bloquear o usuário de copiar e colar." Mecanismos extras: rodada seguinte.
+- Confirmado pelo usuário: a IA não é bloqueada no processo; a defesa decide. - user: "Sobre a questão do Candidato utilizar IA no processo, nosso intuito não é bloquear. Na defesa técnica, vamos pegar essa situação, se ele sabe explicar o que ele fez ou não. Se ele não souber, ele vai ficar reprovado."
+
+### Integridade na teoria e contratos (2026-12-08)
+
+- **INT-05 e INT-06 adicionados à spec.** Bloquear copiar, selecionar e o menu de contexto na teoria e na defesa, com cada tentativa de copiar registrada como sinal; sinal quando a resposta da teoria é confirmada até 10 s depois de voltar à aba. Nenhum altera nota (INT-03). - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
+- **Contrato primeiro.** `docs/contracts/api.openapi.yaml` e `docs/contracts/ai.openapi.yaml` escritos no dia 1, revisados pelos três devs, são a fonte da verdade dos contratos; o front usa o cliente gerado e um mock (Prism); o CI compara o OpenAPI gerado pelo código com esses arquivos. Substitui a direção de D3-Q5 (AD-006). - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
+- **`/docs` de um integrante do time:** PRD, contratos e arquitetura. A `.specs/` continua a fonte da verdade das regras e do design; os contratos do `/docs` são os próprios arquivos OpenAPI.
+- **Design aprovado.** - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
 
 ## Specific References
 
