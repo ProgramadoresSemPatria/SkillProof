@@ -418,8 +418,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `pnpm build` gera o cliente a partir do YAML
-- [ ] `pnpm mock:api` responde aos exemplos nomeados via `Prefer: example=`
+- [x] `pnpm build` gera o cliente a partir do YAML
+- [x] `pnpm mock:api` responde aos exemplos nomeados via `Prefer: example=`
 
 **Tests**: none
 **Gate**: build

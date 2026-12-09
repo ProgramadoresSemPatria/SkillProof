@@ -3,4 +3,9 @@ packages:
   - packages/*
 allowBuilds:
   '@parcel/watcher': false
+  '@scarf/scarf': false
   '@swc/core': false
+peerDependencyRules:
+  # openapi-typescript 7 declara só TypeScript 5, mas gera o cliente certo com o 6.0 do monorepo.
+  allowedVersions:
+    openapi-typescript>typescript: '6'
