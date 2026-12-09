@@ -9,8 +9,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/certification-platform/design.md`
-**Status**: Draft
-**Approved**: _(pendente - escrito quando o usuário aprovar)_
+**Status**: Approved
+**Approved**: 2026-12-09 - user: "ok, pode ajustar as dependências e eu aprovo o plano"
 **Build**: `pnpm build; pnpm typecheck; pnpm lint`
 **Run api-unit**: `pnpm --filter @skillproof/api exec vitest run --project unit --reporter=verbose`
 **Run api-e2e**: `pnpm --filter @skillproof/api exec vitest run --project e2e --reporter=verbose`
@@ -75,10 +75,13 @@ Contrato primeiro (AD-006). Revisado pelos três devs antes de seguir; depois di
 ```
 T7 → T8
 T8 → T9
-T9 → T10
+T8 → T10
 T10 → T11
-T11 → T12
+T3 → T12
+T8 → T12
 ```
+
+O T10 também precisa do T1 (monorepo). O T12 compara o FastAPI com o `ai.openapi.yaml`, então depende do scaffold do `apps/ai` e do contrato, não do T11. A fase 3 depende do T11, o teste de contrato do próprio `apps/api`.
 
 ### Phase 3: Domínio puro da API
 
@@ -137,6 +140,7 @@ T42 → T43
 Matheus, em paralelo com o back depois dos contratos. Todos os testes com `FakeLLM`.
 
 ```
+T12 → T44
 T44 → T45
 T45 → T46
 T46 → T47
@@ -272,7 +276,7 @@ T88 → T89
 
 **What**: FastAPI gerenciado com uv, pytest, ruff e mypy, `GET /healthz`, a interface `LLMClient` e o `FakeLLM` dos testes. Um `package.json` com scripts que chamam o uv, para o Turborepo incluir o app no build, lint e test.
 **Where**: `apps/ai/`
-**Depends on**: T1
+**Depends on**: T1 (só o `package.json` que liga o app ao Turborepo; a parte Python começa antes)
 **Reuses**: -
 **Requirement**: AD-006
 **Owner**: Matheus (IA, conteúdo e templates)
@@ -428,7 +432,7 @@ T88 → T89
 
 **What**: `packages/ai-client` gerado do `ai.openapi.yaml`, usado pelo `apps/api`.
 **Where**: `packages/ai-client/`
-**Depends on**: T9
+**Depends on**: T1, T8
 **Reuses**: `docs/contracts/ai.openapi.yaml`
 **Requirement**: AD-006
 **Owner**: Matheus (IA, conteúdo e templates)
@@ -470,7 +474,7 @@ T88 → T89
 
 **What**: Teste pytest que compara `app.openapi()` do FastAPI com `ai.openapi.yaml`.
 **Where**: `apps/ai/tests/test_contract.py`
-**Depends on**: T11
+**Depends on**: T3, T8
 **Reuses**: -
 **Requirement**: AD-006
 **Owner**: Matheus (IA, conteúdo e templates)
@@ -493,7 +497,7 @@ T88 → T89
 
 **What**: `transition(state, event)` com as transições de ATT-08 e `PAUSED` a partir dos estados assíncronos.
 **Where**: `apps/api/src/attempts/domain/attempt-state.ts`
-**Depends on**: T12
+**Depends on**: T11
 **Reuses**: -
 **Requirement**: ATT-08
 **Owner**: Caio (NestJS)
@@ -577,7 +581,7 @@ T88 → T89
 
 **What**: `drawQuestions` (15 do banco, nova seleção na refação), embaralhamento das alternativas por candidato e `scoreTheory`.
 **Where**: `apps/api/src/theory/domain/theory.ts`
-**Depends on**: T12
+**Depends on**: T11
 **Reuses**: -
 **Requirement**: THEO-01, THEO-02, THEO-07, THEO-08, THEO-10
 **Owner**: Caio (NestJS)
@@ -598,7 +602,7 @@ T88 → T89
 
 **What**: `judgeSubmission`: arquivos permitidos, run e artefato válidos, 100% dos testes, push dentro do prazo.
 **Where**: `apps/api/src/challenge/domain/submission.ts`
-**Depends on**: T12
+**Depends on**: T11
 **Reuses**: -
 **Requirement**: CHAL-10, CHAL-12, CHAL-13, CHAL-14, CHAL-15, CHAL-16, CHAL-25
 **Owner**: Caio (NestJS)
@@ -619,7 +623,7 @@ T88 → T89
 
 **What**: `challengeScore`, `defenseScore`, `finalScore` e a decisão de aprovação.
 **Where**: `apps/api/src/results/domain/scores.ts`
-**Depends on**: T12
+**Depends on**: T11
 **Reuses**: -
 **Requirement**: CHAL-18, REV-04, REV-05, DEF-08, RES-01, RES-02
 **Owner**: Caio (NestJS)
@@ -640,7 +644,7 @@ T88 → T89
 
 **What**: Código `SKP-XXXX-XXXX`, payload canônico (JCS), hash SHA-256 e assinatura/verificação Ed25519.
 **Where**: `apps/api/src/certificates/domain/signing.ts`
-**Depends on**: T12
+**Depends on**: T11
 **Reuses**: `node:crypto`
 **Requirement**: CERT-01, CERT-02, VER-02
 **Owner**: Caio (NestJS)
@@ -682,7 +686,7 @@ T88 → T89
 
 **What**: `timing(demoMode)` com os valores de DEMO-01.
 **Where**: `apps/api/src/config/timing.ts`
-**Depends on**: T12
+**Depends on**: T11
 **Reuses**: -
 **Requirement**: DEMO-01
 **Owner**: Caio (NestJS)
