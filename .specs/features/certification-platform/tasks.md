@@ -1205,8 +1205,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: anchor aponta para arquivo e linhas existentes; histórico entra no pedido
-- [ ] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Teste: anchor aponta para arquivo e linhas existentes; histórico entra no pedido
+- [x] Gate passa: `cd apps/ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
