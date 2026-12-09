@@ -236,7 +236,7 @@ T88 → T89
 **Depends on**: None
 **Reuses**: -
 **Requirement**: AD-001
-**Owner**: Caio (NestJS)
+**Owner**: Vandilson (Next.js), no lugar do Caio (`context.md`, "Início do web")
 
 **Done when**:
 
@@ -296,7 +296,7 @@ T88 → T89
 
 #### T4: Scaffold do apps/web
 
-**What**: Next.js (App Router), next-intl com idioma pelo `Accept-Language` (`pt*` → pt, resto → en), tema escuro com os tokens do `design/` e Vitest + Testing Library.
+**What**: Next.js (App Router), next-intl com idioma pelo `Accept-Language` (`pt*` → pt, resto → en), tema escuro com os tokens do `design/` em Tailwind CSS e Vitest + Testing Library.
 **Where**: `apps/web/`
 **Depends on**: T1
 **Reuses**: tokens de `design/skillproof.figcraft`

@@ -134,6 +134,7 @@ O repositório tem só a spec, o contexto e o design visual (`design/`). Não h�
 | `node:crypto` | runtime do `apps/api` | Ed25519 (assinar e verificar) e AES-256-GCM (token do GitHub) |
 | `argon2` | dependência do `apps/api` | Hash de senha argon2id (AUTH-04) |
 | next-intl | dependência do `apps/web` | Idioma pelo `Accept-Language` (I18N-01, I18N-02) |
+| Tailwind CSS | dependência do `apps/web` | Tema escuro: cores e tipografia do `design/` viram tokens do Tailwind |
 | `pdfkit` + `qrcode` | dependência do `apps/api` | PDF do certificado com QR code (CERT-04) |
 
 ### Integration Points
@@ -191,7 +192,7 @@ O repositório tem só a spec, o contexto e o design visual (`design/`). Não h�
   - `/verify/[code]` é renderizada no servidor e devolve 404 quando a API responde 404 (VER-04).
   - Captura de eventos de integridade: `visibilitychange`/`blur` na teoria e na defesa (INT-01) e `paste` bloqueado no campo de resposta da defesa (DEF-07), enviados para a API.
 - Bloqueio de copiar, selecionar e menu de contexto na tela da teoria e da defesa (INT-05), com cada tentativa de copiar enviada como sinal.
-- **Dependencies**: `packages/api-client`, next-intl.
+- **Dependencies**: `packages/api-client`, next-intl, Tailwind CSS.
 - **Reuses**: tokens e telas do `design/`.
 
 ### apps/api (NestJS)

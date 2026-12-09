@@ -212,6 +212,14 @@ Revisão do Matheus no `ai.openapi.yaml` (T8). - user: "sobre as outras opções
   - Corpo acima de 2 MB: 413 `PAYLOAD_TOO_LARGE`; o `apps/api` pausa a tentativa com alerta, sem reprovar.
   - Descartadas: estimar tokens pelo tamanho do texto no `apps/api` (a regra de token ficaria no NestJS) e um endpoint `/v1/tokens/count` (salto HTTP a mais).
 
+### Início do web (2026-12-09)
+
+Decisões do Vandilson ao começar o `apps/web`.
+
+- **O Vandilson faz o T1 no lugar do Caio.** O T1 (monorepo) bloqueava o T4 e o T3, e o Caio ainda não tinha começado. - user: "Eu faço o T1 (Recomendado)". O Caio precisa ser avisado antes de começar o T2.
+- **Tailwind CSS para o tema do `apps/web`.** As cores e fontes do `design/` viram os tokens do Tailwind, para montar as telas mais rápido. - user: "Tailwind CSS (Recomendado)". Descartado: CSS Modules com variáveis CSS (mais CSS escrito à mão por tela).
+- **A estrutura de pastas segue o plano** (`apps/web`, `apps/api`, `apps/ai`). Trocar os nomes para `frontend` e `backend` foi levantado e descartado. - user: "pode deixar como o plano então"
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
