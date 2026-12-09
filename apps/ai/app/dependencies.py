@@ -28,3 +28,7 @@ def review_model() -> str:
 
 def interview_model() -> str:
     return _model_from_env("INTERVIEW_MODEL")
+
+
+def evaluate_model() -> str:
+    return _model_from_env("EVALUATE_MODEL")
