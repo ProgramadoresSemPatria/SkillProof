@@ -9,6 +9,25 @@ Fonte da verdade dos contratos HTTP entre os apps (AD-006, `.specs/STATE.md`).
 
 **Mudou o contrato? Comece pelo YAML.** O CI compara o OpenAPI gerado pelo código com estes arquivos e mostra quem ficou para trás.
 
+## ⚠️ Decisão pendente para o Dev C (T47)
+
+**Onde fica a rubrica da defesa** (DEF-08: compreensão do código 25%, justificativa 25%, conceitos 20%, problemas 15%, melhorias 15%)? Decidir antes de implementar o `/v1/defense/evaluate`.
+
+O `design.md` se contradiz. Em "Conteúdo versionado", a rubrica da defesa "fica no `apps/ai`", mas a interface do `/v1/defense/evaluate` recebe `rubric`. O `ai.openapi.yaml` segue a interface: `rubric` é obrigatório no pedido, com os 5 critérios e o `weight` de cada um.
+
+| Opção | O que muda | A favor |
+| --- | --- | --- |
+| **A) A rubrica fica no `apps/ai`** | Tirar `rubric` do `DefenseEvaluateRequest` no `ai.openapi.yaml` | É a mesma nas três trilhas; o `apps/ai` já guarda a base comum da revisão de código |
+| **B) A rubrica vem do `apps/api`** | Manter o contrato; corrigir a frase do `design.md` | Os pesos ficam num lugar só, junto da nota final que o `apps/api` calcula |
+
+Seja qual for a escolha:
+
+1. o `ai.openapi.yaml` e o `design.md` mudam juntos, antes do código (AD-006);
+2. a decisão é registrada no `context.md`;
+3. esta seção sai do README, e a marcação "pendente: ver nota no T47" sai do `design.md`.
+
+Detalhes na nota do **T47** em `.specs/features/certification-platform/tasks.md`.
+
 ## Validar
 
 ```bash
