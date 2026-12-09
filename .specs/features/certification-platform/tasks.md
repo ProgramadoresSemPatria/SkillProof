@@ -1715,8 +1715,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: selo aparece com modo demo e some sem
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [x] Teste: selo aparece com modo demo e some sem
+- [x] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web

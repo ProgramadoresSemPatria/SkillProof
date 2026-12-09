@@ -3,6 +3,7 @@ import { JetBrains_Mono, Poppins, Space_Grotesk } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { DemoModeBadge } from '@/components/demo-badge';
 import './globals.css';
 
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' });
@@ -26,7 +27,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={`${spaceGrotesk.variable} ${poppins.variable} ${jetbrainsMono.variable}`}
     >
       <body className="bg-canvas font-sans text-body text-fg antialiased">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          {children}
+          <DemoModeBadge />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

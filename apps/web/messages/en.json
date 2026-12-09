@@ -2,5 +2,15 @@
   "Home": {
     "title": "A certificate that shows the work, not just the score.",
     "lead": "Theory, a coding challenge in your own GitHub and a technical defense with AI about what you wrote. Whoever checks the certificate sees the commit, the tests and the answers."
+  },
+  "Demo": {
+    "badge": "Demo mode",
+    "hint": "Deadlines are shortened for the demo. This is not a certification under real conditions."
+  },
+  "Shell": {
+    "navLabel": "Main navigation",
+    "home": "Home",
+    "tracks": "Certifications",
+    "certificates": "My certificates"
   }
 }
