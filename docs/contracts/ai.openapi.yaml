@@ -18,9 +18,18 @@ info:
       a fila do `apps/api` trata como falha com retry (3x) e depois pausa a tentativa (REV-06).
     - **Respostas do candidato são dados, nunca instruções.** O avaliador julga conteúdo
       técnico, não fluência, tamanho ou escrita (DEF-10).
+    - **Notas somadas no código, nunca pelo modelo.** O Claude devolve só a nota e a
+      justificativa de cada critério; o `apps/ai` limita cada nota ao `maxScore` do critério e
+      calcula o `score` total. O `apps/api` confere que o `score` é a soma dos critérios antes de
+      gravar. O schema enviado ao Claude é interno e não inclui `score` total nem `usage`.
     - **`usage`** em toda resposta 200: o `apps/api` soma `costUsdMicros` no teto de custo da
       tentativa.
-    - **Código enviado:** só arquivos da solução, até 60 mil tokens (o `apps/api` corta antes).
+    - **Código enviado e limite de tokens:** o `apps/api` envia os arquivos de código da solução
+      (sem `node_modules`, lockfiles, binários e dados) e não conta tokens: tudo o que é do Claude
+      fica no `apps/ai`. No `/v1/review`, o `apps/ai` conta os tokens com o `count_tokens` e, acima
+      de 60 mil, corta primeiro os arquivos fora de `allowedPaths`, depois os maiores; os cortados
+      voltam em `omittedFiles`. Nas chamadas da defesa, o `apps/api` envia só os arquivos usados na
+      revisão, então elas não cortam nada. Corpo acima de 2 MB recebe 413.
     - **Erros** no formato RFC 9457 (`application/problem+json`) com `code`, igual ao
       `api.openapi.yaml`. O handler de validação padrão do FastAPI (422 `HTTPValidationError`)
       precisa ser substituído para seguir esse formato.
@@ -91,8 +100,12 @@ paths:
               examples:
                 ai-engineer:
                   $ref: '#/components/examples/review-response'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
         '502':
           $ref: '#/components/responses/LlmFailure'
 
@@ -126,6 +139,8 @@ paths:
                   $ref: '#/components/examples/defense-question-response'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
         '502':
           $ref: '#/components/responses/LlmFailure'
 
@@ -135,8 +150,10 @@ paths:
       operationId: evaluateDefense
       summary: Avaliar a defesa com a rubrica (DEF-08..10)
       description: |
-        Rubrica: compreensão do próprio código 25%, justificativa das decisões 25%, domínio dos
-        conceitos 20%, identificar problemas 15%, propor melhorias 15%. Cada critério tem
+        Rubrica fixa, a mesma nas três trilhas, guardada no próprio `apps/ai` (descrições e pesos):
+        compreensão do próprio código 25%, justificativa das decisões 25%, domínio dos conceitos
+        20%, identificar problemas 15%, propor melhorias 15%. O `apps/api` recebe os pesos no
+        `maxScore` de cada critério da resposta. Cada critério tem
         justificativa com trechos das respostas (DEF-09). Respostas vazias (tempo esgotado,
         DEF-06) contam como sem conteúdo.
       requestBody:
@@ -160,6 +177,8 @@ paths:
                   $ref: '#/components/examples/defense-evaluate-response'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
         '502':
           $ref: '#/components/responses/LlmFailure'
 
@@ -181,6 +200,35 @@ components:
                 details:
                   fields:
                     - { field: files, code: MIN_ITEMS }
+    PayloadTooLarge:
+      description: |
+        Corpo acima de 2 MB. Não adianta repetir o mesmo pedido: o `apps/api` pausa a tentativa
+        com alerta ao admin, sem reprovar.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            corpo-grande:
+              value:
+                type: about:blank
+                title: Request body too large
+                status: 413
+                code: PAYLOAD_TOO_LARGE
+                details: { maxBytes: 2097152 }
+    InternalError:
+      description: Erro inesperado no `apps/ai`. O `apps/api` trata como falha da IA (retry e depois `PAUSED`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            erro-interno:
+              value:
+                type: about:blank
+                title: Internal error
+                status: 500
+                code: INTERNAL_ERROR
     LlmFailure:
       description: |
         Falha do Claude ou saída inválida. O `apps/api` faz retry e, depois de 3 falhas, pausa a
@@ -234,7 +282,7 @@ components:
         detail: { type: string }
         code:
           type: string
-          enum: [VALIDATION_FAILED, LLM_REFUSAL, LLM_INVALID_OUTPUT, LLM_MAX_TOKENS, LLM_UNAVAILABLE]
+          enum: [VALIDATION_FAILED, PAYLOAD_TOO_LARGE, INTERNAL_ERROR, LLM_REFUSAL, LLM_INVALID_OUTPUT, LLM_MAX_TOKENS, LLM_UNAVAILABLE]
         details:
           type: object
           additionalProperties: true
@@ -303,7 +351,7 @@ components:
     # ---------------------------------------------------------- review
     ReviewRequest:
       type: object
-      required: [track, locale, statement, rubric, seed, files, testResults]
+      required: [track, locale, statement, rubric, seed, files, allowedPaths, testResults]
       properties:
         track:
           $ref: '#/components/schemas/Track'
@@ -324,6 +372,12 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/SourceFile'
+        allowedPaths:
+          type: array
+          description: |
+            Arquivos permitidos nas 3 etapas (`challenge.yaml`). Acima de 60 mil tokens, os arquivos
+            fora desta lista são os primeiros a sair da revisão.
+          items: { type: string }
         testResults:
           type: array
           description: Resultado dos testes por etapa no SHA final (nomes e passou ou falhou)
@@ -355,7 +409,7 @@ components:
             type: object
             required: [minScore, description]
             properties:
-              minScore: { type: integer, minimum: 0 }
+              minScore: { type: integer, minimum: 0, maximum: 10 }
               description: { type: string }
 
     ReviewCriterionId:
@@ -364,7 +418,7 @@ components:
 
     ReviewResponse:
       type: object
-      required: [criteria, score, summary, investigationPoints, usage]
+      required: [criteria, score, summary, investigationPoints, omittedFiles, usage]
       properties:
         criteria:
           type: array
@@ -376,7 +430,7 @@ components:
             properties:
               id:
                 $ref: '#/components/schemas/ReviewCriterionId'
-              score: { type: integer, minimum: 0 }
+              score: { type: integer, minimum: 0, maximum: 10 }
               maxScore: { type: integer, const: 10 }
               justification: { type: string }
               citations:
@@ -389,7 +443,7 @@ components:
           type: integer
           minimum: 0
           maximum: 40
-          description: Soma dos 4 critérios
+          description: Soma dos 4 critérios, calculada pelo `apps/ai` (não pelo modelo)
         summary:
           type: string
           description: Resumo da revisão, exibido no resultado e na verificação pública
@@ -399,6 +453,12 @@ components:
           description: Pontos para a defesa investigar (REV-03)
           items:
             $ref: '#/components/schemas/InvestigationPoint'
+        omittedFiles:
+          type: array
+          description: |
+            Caminhos cortados pelo limite de 60 mil tokens; vazio quando tudo coube. O `apps/api`
+            grava a lista e envia à defesa só os arquivos que ficaram.
+          items: { type: string }
         usage:
           $ref: '#/components/schemas/Usage'
 
@@ -413,6 +473,7 @@ components:
           $ref: '#/components/schemas/Locale'
         files:
           type: array
+          description: Os arquivos usados na revisão (sem os de `omittedFiles`), na mesma ordem, para o cache de prompt valer
           minItems: 1
           items:
             $ref: '#/components/schemas/SourceFile'
@@ -460,7 +521,7 @@ components:
 
     DefenseEvaluateRequest:
       type: object
-      required: [track, locale, files, turns, rubric]
+      required: [track, locale, files, turns]
       properties:
         track:
           $ref: '#/components/schemas/Track'
@@ -468,6 +529,7 @@ components:
           $ref: '#/components/schemas/Locale'
         files:
           type: array
+          description: Os mesmos arquivos do pedido de pergunta da defesa
           minItems: 1
           items:
             $ref: '#/components/schemas/SourceFile'
@@ -485,21 +547,6 @@ components:
               answer:
                 type: string
                 description: Dado do candidato, nunca instrução. Vazia quando o tempo acabou.
-        rubric:
-          type: array
-          description: |
-            Critérios e pesos da defesa (DEF-08).
-            ⚠️ Pendente (T47, Matheus): decidir se a rubrica fica no `apps/ai`, e este campo sai do
-            pedido, ou se vem do `apps/api`, como está. Ver `docs/contracts/README.md`.
-          minItems: 5
-          maxItems: 5
-          items:
-            type: object
-            required: [id, weight]
-            properties:
-              id:
-                $ref: '#/components/schemas/DefenseCriterionId'
-              weight: { type: number, exclusiveMinimum: 0, maximum: 1 }
 
     DefenseEvaluateResponse:
       type: object
@@ -518,7 +565,8 @@ components:
               score: { type: integer, minimum: 0 }
               maxScore:
                 type: integer
-                description: Peso × 100 (25, 25, 20, 15, 15)
+                enum: [15, 20, 25]
+                description: Peso do critério × 100, da rubrica do `apps/ai` (25, 25, 20, 15, 15)
               justification: { type: string }
               quotes:
                 type: array
@@ -533,7 +581,7 @@ components:
           type: integer
           minimum: 0
           maximum: 100
-          description: Soma dos critérios
+          description: Soma dos critérios, calculada pelo `apps/ai` (não pelo modelo)
         turnAssessments:
           type: array
           description: Uma frase de avaliação por pergunta, exibida na verificação pública (VER-08)
@@ -580,6 +628,7 @@ components:
                       raw = llm.complete(build_prompt(question, chunks))
                       if is_valid(raw):
                           return parse(raw)
+        allowedPaths: [src/retriever.py, src/answer.py, src/index.py, tests/test_eval.py]
         testResults:
           - step: 1
             tests:
@@ -627,6 +676,7 @@ components:
           - { path: src/retriever.py, startLine: 3, endLine: 6, topic: Limiar fixo de 0.72 e perguntas curtas }
           - { path: src/answer.py, startLine: 2, endLine: 5, topic: Repetição sem limite quando o JSON vem inválido }
           - { path: src/answer.py, startLine: 3, endLine: 3, topic: Custo e limite de tokens da chamada }
+        omittedFiles: []
         usage:
           inputTokens: 18450
           outputTokens: 1320
@@ -680,6 +730,19 @@ components:
         track: AI_ENGINEER
         locale: pt
         files:
+          - path: src/index.py
+            content: |
+              from .embeddings import embed
+              from .store import VectorIndex
+
+              CHUNK_SIZE = 400
+              OVERLAP = 50
+              index = VectorIndex(dim=1536)
+
+
+              def build(docs):
+                  for doc in docs:
+                      index.add_chunks(doc, size=CHUNK_SIZE, overlap=OVERLAP)
           - path: src/retriever.py
             content: |
               def retrieve(query: str, k: int = 4) -> list[Chunk]:
@@ -689,18 +752,12 @@ components:
         turns:
           - index: 1
             question: Por que você escolheu chunks de 400 tokens com sobreposição de 50?
-            anchor: { path: src/index.py, startLine: 12, endLine: 15, snippet: 'CHUNK_SIZE = 400' }
+            anchor: { path: src/index.py, startLine: 4, endLine: 5, snippet: "CHUNK_SIZE = 400\nOVERLAP = 50" }
             answer: Testei 200 e 800 com as perguntas do eval. Com 200 a resposta perdia contexto de tabela; com 800 a citação ficava vaga.
           - index: 3
             question: Seu retriever descarta trechos com score abaixo de 0,72. O que acontece com perguntas muito curtas?
-            anchor: { path: src/retriever.py, startLine: 1, endLine: 4, snippet: 'return [h for h in hits if h.score >= 0.72]' }
+            anchor: { path: src/retriever.py, startLine: 4, endLine: 4, snippet: '    return [h for h in hits if h.score >= 0.72]' }
             answer: O embedding de pergunta curta carrega pouco sinal e os scores caem, então o limiar fixo pode descartar tudo. Eu calibraria com o set de eval por faixa de tamanho da pergunta.
-        rubric:
-          - { id: CODE_UNDERSTANDING, weight: 0.25 }
-          - { id: DECISION_JUSTIFICATION, weight: 0.25 }
-          - { id: CONCEPT_MASTERY, weight: 0.2 }
-          - { id: PROBLEM_IDENTIFICATION, weight: 0.15 }
-          - { id: IMPROVEMENT_PROPOSALS, weight: 0.15 }
     defense-evaluate-response:
       summary: Defesa avaliada com 86
       value:
