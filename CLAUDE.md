@@ -60,6 +60,30 @@ pnpm workspaces + Turborepo para TypeScript; uv para `apps/ai`.
   integridade.
 - **Erros da API saem como códigos** (`EMAIL_TAKEN`…); a tradução fica no web.
 
+## Início e fim do trabalho (handoff)
+
+O `## Handoff` do `.specs/STATE.md` é como um dev passa o trabalho para o
+próximo. Use a skill `tlc-spec-driven` para pausar e retomar. Para instalar,
+copie a pasta `packages/skills-catalog/skills/(development)/tlc-spec-driven`
+do repositório `tech-leads-club/agent-skills` para `~/.claude/skills/`.
+
+- **Uma subseção por dev**: `### Vandilson` (web), `### Caio` (api) e
+  `### Matheus` (ai). Cada um reescreve só a própria subseção, nunca a dos
+  colegas nem o `## Decisions`. Isso ajusta a skill, que por padrão reescreve o
+  `## Handoff` inteiro.
+- **Ao começar**: `git fetch origin`, `git pull` na `develop` e atualize a sua
+  branch com ela. Leia as `AD` ativas e o `## Handoff` inteiro, o seu e o dos
+  colegas, e peça à skill "retomar o trabalho". O git vale mais que o handoff:
+  se os dois discordarem, siga o git e avise.
+- **O handoff de um colega só chega na `develop` com o merge do PR dele.** Para
+  ver o mais recente antes disso, leia o `STATE.md` da branch dele:
+  `git show origin/<branch>:.specs/STATE.md` (a branch está no campo
+  **Branch** do handoff anterior, ou no PR aberto).
+- **Ao terminar**: peça à skill "pausar o trabalho" e faça commit do
+  `STATE.md` **na própria branch da feature**, junto com o trabalho:
+  commit `docs(state): atualizar handoff de <nome>` e push. O handoff entra na
+  `develop` junto com o PR da feature. Não abra PR separado para o handoff.
+
 ## Git e pull requests
 
 - **Commits atômicos** em Conventional Commits, com descrição em português e no
