@@ -55,13 +55,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 1: T1 (monorepo, PR #12, feito no lugar do Caio) e T4 (scaffold do `apps/web`, PR da `feat/web-scaffold`) concluídos
-- **Completed**: T1: raiz com Turborepo, `pnpm-workspace.yaml` e `packages/config` (TypeScript `~6.0.3` e ESLint 9: o typescript-eslint e o eslint-config-next não aceitam o TypeScript 7 nem o ESLint 10). T4: `apps/web` com Next.js 16 (App Router), next-intl sem prefixo na URL (`resolveLocale` em `apps/web/src/i18n/locale.ts`: idioma de maior `q` que começa com `pt` → pt, senão en), tema Tailwind com os tokens do `design/` em `apps/web/src/app/globals.css`, fontes Fraunces, Public Sans e JetBrains Mono, página inicial mínima e Vitest com Testing Library (9 testes I18N-01 e I18N-02). Gate da raiz verde. Decisões no `context.md`, "Início do web"
+- **Phase / Task**: Phases 1 e 2 do web concluídas: T1 (monorepo, PR #12, feito no lugar do Caio), T4 (`apps/web`, PR #14) e T9 (`packages/api-client` e `pnpm mock:api`, branch `feat/api-client`). Parado antes do T70: as telas do `design/` estão desatualizadas
+- **Completed**: T1: raiz com Turborepo e `packages/config` (TypeScript `~6.0.3` e ESLint 9). T4: Next.js 16, next-intl pelo `Accept-Language`, tema Tailwind com os tokens do `design/`, 9 testes I18N-01/02. T9: `@skillproof/api-client` gera os tipos do `api.openapi.yaml` no `pnpm build` (openapi-typescript) e expõe `createApiClient` (openapi-fetch, `credentials: 'include'`); `pnpm mock:api` sobe o Prism em `localhost:4010` e responde aos exemplos de `Prefer: example=`. Decisões no `context.md`, "Início do web"
 - **In-progress** (file:line): none
-- **Next step**: T9 (`packages/api-client` gerado do `api.openapi.yaml` e `pnpm mock:api` com Prism); depois T70 em diante. A logo correta entra depois, pelo Vandilson (hoje "Skillproof" é texto em `apps/web/src/app/page.tsx`)
-- **Blockers**: none. Em aberto para o time: nenhuma tarefa monta a landing completa (`/`, `design/exports/01-landing.png`); o T70 só cobre layout e selo do modo demo. T7 e T8 seguem desmarcados até o Caio revisar os contratos
+- **Next step**: atualizar as telas do `design/` antes do T70 (layout e selo do modo demo). A logo correta entra depois, pelo Vandilson (hoje "Skillproof" é texto em `apps/web/src/app/page.tsx`). O T10 do Matheus segue a mesma escolha do T9 (openapi-typescript + openapi-fetch)
+- **Blockers**: telas desatualizadas bloqueiam o T70 em diante. Em aberto para o time: nenhuma tarefa monta a landing completa (`/`, `design/exports/01-landing.png`). T7 e T8 seguem desmarcados até o Caio revisar os contratos
 - **Uncommitted files**: none
-- **Branch**: `feat/web-scaffold` (sai da `chore/monorepo-pnpm-turborepo`; entra depois do PR #12)
+- **Branch**: `feat/api-client` (sai da `feat/web-scaffold`, que sai da `chore/monorepo-pnpm-turborepo`; merge na ordem #12, #14, este)
 
 ### Caio
 
