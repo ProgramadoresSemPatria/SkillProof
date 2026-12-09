@@ -1163,8 +1163,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Testes com o SDK simulado: schema enviado, custo calculado, recusa vira erro
-- [ ] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Testes com o SDK simulado: schema enviado, custo calculado, recusa vira erro
+- [x] Gate passa: `cd apps/ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
