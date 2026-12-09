@@ -218,7 +218,7 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 | `config` | tempos normais ou do modo demo, teto de custo | DEMO-01..02 |
 | `webhooks` | `POST /webhooks/github` com verificação de HMAC; no `workflow_run`, grava também o resultado do último push, só para exibição (`lastPush.pipeline`), sem decidir etapa | CHAL-08, CHAL-11 |
 
-**Interfaces principais (REST, prefixo `/v1`):** o contrato completo, com schemas e exemplos por estado de tela, está em `docs/contracts/api.openapi.yaml` (AD-006).
+**Interfaces principais (REST, prefixo `/v1`, exceto `/.well-known/skillproof-signing-key` e `/webhooks/github`, que ficam na raiz):** o contrato completo, com schemas e exemplos por estado de tela, está em `docs/contracts/api.openapi.yaml` (AD-006).
 
 - `POST /auth/signup`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`
 - `GET /github/connect`, `GET /github/callback`

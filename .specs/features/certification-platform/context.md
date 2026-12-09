@@ -184,6 +184,19 @@ Fatos levantados nos docs do Neon (2026-12-08): regiões Azure descontinuadas pa
 - **Último push com resultado dos testes:** a API lê o `grade.yml` a cada `workflow_run` só para exibir (`lastPush.pipeline`); a decisão continua no envio (CHAL-12). - user: "Ler a cada push (Recommended)"
 - **Revisão:** o usuário revisa sozinho; a branch fica local, sem push e sem PR. - user: "pode, mas devo ver sozinho mesmo isso"
 
+### Revisão dos contratos (2026-12-09)
+
+Correções da revisão contra a spec, todas aceitas. - user: "pode aplicar todas as correções"
+
+- Verificação: evidências com Válido e Expirado; só o cabeçalho com Revogado e Assinatura inválida, seguindo as telas (exceção anotada em VER-05..09).
+- Removido o erro `NO_PUSH_YET`: sem push registrado, o envio usa o SHA da branch padrão via Octokit (CHAL-21).
+- Removido `remainingAttempts` do login: revelaria quais e-mails têm conta.
+- `STAGE_NOT_AVAILABLE` (409) nos GET de etapas ainda não alcançadas.
+- Status do desafio ganha `PASSED`, `RETRY_AVAILABLE` e `FAILED`, como a teoria e a defesa.
+- Em `PAUSED`, os `deadlineAt` vêm `null`; o tempo congelado fica em `/me`.
+- Resposta da defesa até 20.000 caracteres, com contador no web.
+- Exemplos novos para os estados da tabela "Screens" sem PNG.
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
