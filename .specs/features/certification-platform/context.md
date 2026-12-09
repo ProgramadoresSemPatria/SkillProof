@@ -98,6 +98,7 @@ Plataforma que certifica um profissional em UMA de três roles (Full Stack Engin
 - **R2-Q8 Painel admin: aceito.** Lista e filtros de tentativas, detalhe com alertas, revogar certificado com motivo, zerar carência. Banco de questões e desafios versionados no repositório.
 - **R2-Q9 Identidade: aceito.** Nome Skillproof, tema escuro primeiro (com claro), estética técnica e editorial, uma cor de destaque, certificado e página de verificação sóbrios.
 - **R2-Q10 Divisão: aceito.** A = Next.js, B = NestJS, C = serviço de IA em Python + conteúdo AI Engineer. OpenAPI no dia 1.
+  - **Nomes (2026-12-09):** A = Vandilson (web), B = Caio (api), C = Matheus (ai). As tarefas e o handoff usam os nomes. - user: "dev web (tirar o web) Vandilson, o da API é o Caio e da IA o Matheus"
 - **R2-Q11 Demo: aceito.** Trilha AI Engineer ao vivo, modo demo com tempos curtos, push de solução pronta, defesa curta, emissão, QR no celular, tela "IA no desenvolvimento".
 
 ### Rodada 3 (2026-12-07)

@@ -52,21 +52,21 @@
 
 ## Handoff
 
-### Dev A — web
+### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
 - **Phase / Task**: Phase 2 (Contratos) / T7 e T8 escritos e em revisão no PR #5, junto com o PRD (`docs/prd.md`)
 - **Completed**: none marcadas no `tasks.md`; T7 e T8 só viram concluídas depois da revisão dos três devs (critério de pronto)
 - **In-progress** (file:line): none; tudo commitado e no PR #5 (`docs/contracts/api.openapi.yaml`, `docs/contracts/ai.openapi.yaml`, `docs/contracts/README.md`)
-- **Next step**: os três devs revisam o PR #5 e marcam T7 e T8; depois, T4 (scaffold do `apps/web`, depende do T1 do Dev B) e T9 (`packages/api-client` e `pnpm mock:api`). Até o T9, o mock roda com `npx @stoplight/prism-cli mock docs/contracts/api.openapi.yaml -p 4010` e `Prefer: example=<nome do PNG>` (tabela no README dos contratos)
-- **Blockers**: none para o web. Para o Dev C: decisão pendente da rubrica da defesa, registrada no T47, antes de implementar o `/v1/defense/evaluate`
+- **Next step**: os três devs revisam o PR #5 e marcam T7 e T8; depois, T4 (scaffold do `apps/web`, depende do T1 do Caio) e T9 (`packages/api-client` e `pnpm mock:api`). Até o T9, o mock roda com `npx @stoplight/prism-cli mock docs/contracts/api.openapi.yaml -p 4010` e `Prefer: example=<nome do PNG>` (tabela no README dos contratos)
+- **Blockers**: none para o web. Para o Matheus: decisão pendente da rubrica da defesa, registrada no T47, antes de implementar o `/v1/defense/evaluate`
 - **Uncommitted files**: none
 - **Branch**: docs/prd-e-contratos (PR #5 → develop)
 
-### Dev B — api
+### Caio
 
 Sem handoff ainda.
 
-### Dev C — ai
+### Matheus
 
 Sem handoff ainda.
