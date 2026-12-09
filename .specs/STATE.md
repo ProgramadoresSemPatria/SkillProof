@@ -69,4 +69,11 @@ Sem handoff ainda.
 
 ### Matheus
 
-Sem handoff ainda.
+- **Feature**: certification-platform (`.specs/features/certification-platform/`)
+- **Phase / Task**: Phase 2: revisão do contrato api ↔ ai (T8) feita pelo Matheus; o PR desta branch fecha a decisão do T47
+- **Completed**: revisão do `docs/contracts/ai.openapi.yaml`: rubrica da defesa no `apps/ai` (opção A do T47); notas somadas no código, não pelo modelo; limite de 60 mil tokens contado e cortado no `apps/ai` (`allowedPaths` no pedido, `omittedFiles` na resposta, defesa só com os arquivos usados); 413 `PAYLOAD_TOO_LARGE` e 500 `INTERNAL_ERROR`; exemplos com `anchor` coerente com os `files`. Design, tasks e context atualizados (`context.md`, "Revisão do contrato api ↔ ai")
+- **In-progress** (file:line): none
+- **Next step**: com o T1 do Caio na `develop`, T3 (scaffold do `apps/ai`) e T12 (teste de contrato, que na prática depende só do T3 e do T8); depois T44 a T47. O T10 (`packages/ai-client`) entra quando o monorepo existir. Propor ao time corrigir as dependências da fase 2: T10 e T12 não dependem de T9 e T11
+- **Blockers**: T3 espera o T1 do Caio (só a parte do `package.json`; a parte Python pode começar antes). Falta o Caio revisar o contrato api ↔ ai para marcar o T8, principalmente `allowedPaths` e `omittedFiles`, que mudam o T49
+- **Uncommitted files**: none
+- **Branch**: docs/revisao-contrato-ai

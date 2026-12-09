@@ -9,25 +9,6 @@ Fonte da verdade dos contratos HTTP entre os apps (AD-006, `.specs/STATE.md`).
 
 **Mudou o contrato? Comece pelo YAML.** O CI compara o OpenAPI gerado pelo código com estes arquivos e mostra quem ficou para trás.
 
-## ⚠️ Decisão pendente para o Matheus (T47)
-
-**Onde fica a rubrica da defesa** (DEF-08: compreensão do código 25%, justificativa 25%, conceitos 20%, problemas 15%, melhorias 15%)? Decidir antes de implementar o `/v1/defense/evaluate`.
-
-O `design.md` se contradiz. Em "Conteúdo versionado", a rubrica da defesa "fica no `apps/ai`", mas a interface do `/v1/defense/evaluate` recebe `rubric`. O `ai.openapi.yaml` segue a interface: `rubric` é obrigatório no pedido, com os 5 critérios e o `weight` de cada um.
-
-| Opção | O que muda | A favor |
-| --- | --- | --- |
-| **A) A rubrica fica no `apps/ai`** | Tirar `rubric` do `DefenseEvaluateRequest` no `ai.openapi.yaml` | É a mesma nas três trilhas; o `apps/ai` já guarda a base comum da revisão de código |
-| **B) A rubrica vem do `apps/api`** | Manter o contrato; corrigir a frase do `design.md` | Os pesos ficam num lugar só, junto da nota final que o `apps/api` calcula |
-
-Seja qual for a escolha:
-
-1. o `ai.openapi.yaml` e o `design.md` mudam juntos, antes do código (AD-006);
-2. a decisão é registrada no `context.md`;
-3. esta seção sai do README, e a marcação "pendente: ver nota no T47" sai do `design.md`.
-
-Detalhes na nota do **T47** em `.specs/features/certification-platform/tasks.md`.
-
 ## Validar
 
 ```bash
@@ -133,3 +114,7 @@ Decisões tomadas ao escrever o contrato (registradas em `context.md`, "Contrato
 - **Envio de etapa sem push registrado** não é erro: a API usa o SHA da branch padrão via Octokit (CHAL-21).
 - **Login com credenciais inválidas** devolve a mesma resposta para e-mail inexistente e senha errada (sem contador de tentativas restantes).
 - Campos de modelagem que o design não detalhava: `eligibility` no `/me`, `serverTime`, `StageProgress` da barra lateral, `revertCommand` no envio recusado, `summary` da revisão e `turnAssessments` da avaliação da defesa (a frase "Avaliação" por pergunta na verificação), e `previousQuestions` no pedido de pergunta da defesa (DEF-12).
+- **Rubrica da defesa no `apps/ai`:** o `/v1/defense/evaluate` não recebe `rubric`; os pesos voltam ao `apps/api` no `maxScore` de cada critério.
+- **Notas somadas no código:** o modelo dá a nota de cada critério; o `apps/ai` soma o `score` e o `apps/api` confere a soma.
+- **Erro 500 `INTERNAL_ERROR`** em todas as operações do `apps/ai`, tratado pelo `apps/api` como falha da IA.
+- **Limite de tokens no `apps/ai`:** o `/v1/review` recebe `allowedPaths`, corta acima de 60 mil tokens e devolve `omittedFiles`; a defesa recebe só os arquivos usados na revisão. Corpo acima de 2 MB recebe 413 `PAYLOAD_TOO_LARGE`.
