@@ -2,12 +2,20 @@
 
 As telas de `../skillproof.figcraft` são geradas por script, via o servidor MCP do FigCraft (`figcraft-cli mcp`).
 
-- `sp.py`: tokens (cores, fontes) e componentes (barra superior, trilha da jornada, botões).
-- `screens.py`: as 10 telas. Para gerar todas: `python screens.py`. Para gerar só algumas: `python screens.py 3 4`.
-- `pages.py`: páginas Design system (tokens, tipografia, componentes com variantes) e System design (arquitetura e ciclo de vida da tentativa). Roda sobre o arquivo já gerado: `python pages.py` e depois `python mcpc.py call calls_pages.json`. Rodar duas vezes duplica as páginas.
-- `states.py`: página Estados, com 25 estados das telas (dashboard, pausa, teoria, preparação e espera do desafio, análise, defesa, reprovação, certificado no app, admin e verificação pública). Roda depois de `pages.py`: `python states.py` e depois `python mcpc.py call calls_states.json`. Rodar duas vezes duplica a página. As capturas ficam em `../exports/13-estados-*.png`.
-- `mcpc.py`: cliente MCP mínimo. Uso: `python mcpc.py call calls_all.json`.
+## Telas atuais (redesenho de 08/12)
 
-O FigCraft 0.20 exige `--automation-read-root` e `--automation-write-root`; o `mcpc.py` já passa os dois. O arquivo é gerado do zero: apague `skillproof.figcraft` antes de gerar tudo de novo. Os caminhos no topo de `mcpc.py` e `sp.py` são da máquina do Matheus; ajuste antes de rodar.
+Tema escuro com destaque violeta. Fontes: Space Grotesk (títulos), Poppins (interface), JetBrains Mono (código, SHA e hashes).
 
-Fontes: Fraunces (títulos), Public Sans (interface), JetBrains Mono (só código, SHA e hashes).
+- `skp_ui.py`: tokens (cores, fontes, ícones) e componentes (barra lateral, botões, pills, cards).
+- `skp_screens.py`: as 10 telas (`TELAS`) e os 25 estados (`ESTADOS`), na ordem dos arquivos em `../exports/`.
+- `mcpsession.py`: cliente MCP em sessão, com `call`, `cmd` e `equalize`. Usa `design/` como pasta de trabalho.
+- `redesign.py`: apaga as telas e os estados de `skillproof.figcraft`, recria a partir de `skp_screens.py` e salva. Mantém as páginas Design system e System design. Uso: `python redesign.py`.
+- `export.py`: exporta as telas e os estados para `../exports/` com os nomes atuais. Não altera o arquivo. Uso: `python export.py`.
+
+Para mudar uma tela: edite `skp_screens.py`, rode `python redesign.py` e depois `python export.py`.
+
+## Scripts da primeira versão
+
+`sp.py`, `screens.py`, `pages.py`, `states.py` e `mcpc.py` geraram a primeira versão (tema azul-marinho e dourado). `pages.py` ainda é a fonte das páginas Design system e System design, que não foram redesenhadas: `../exports/11-*` e `../exports/12-*` continuam com o tema antigo.
+
+O caminho do `figcraft-cli.exe` no topo de `mcpsession.py` e `mcpc.py` é o da instalação padrão no Windows; ajuste se for diferente.
