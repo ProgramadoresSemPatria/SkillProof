@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Serviço de IA do Skillproof: revisão de código e defesa técnica, sem estado"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.18.0",
     "fastapi>=0.166.0",
     "pydantic>=2.14.4",
     "uvicorn[standard]>=0.56.0",
