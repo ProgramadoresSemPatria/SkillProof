@@ -1,6 +1,6 @@
 # Skillproof - Plataforma de Certificação com IA - Specification
 
-**Approved**: _(pendente - escrito quando o usuário aprovar)_
+**Approved**: 2026-12-08 - user: "Aprovado, pode seguir para o Design com o ponto 4 pendente"
 
 ## Problem Statement
 
@@ -23,7 +23,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 | Fluxos LGPD (apagar conta, exportar dados) | Fora do escopo do hackathon. O termo de consentimento cobre a publicidade das evidências. |
 | Níveis de certificado (bronze/prata/ouro) | Decidido em R1-Q4: aprovado ou reprovado, sem níveis. |
 | Certificar mais de uma role por usuário | Regra de produto (R3-Q5, R4-Q4). |
-| Escolha de deploy e infraestrutura | Em aberto por decisão do usuário. Resolver no Design ou depois. |
+| Escolha de deploy e infraestrutura | Resolvida no Design: Azure Container Apps + Neon Free (`design.md`, AD-004). |
 | Defesa por voz | P3 / deferido. |
 | Open Badges 3.0 | P3 / deferido. |
 | Pagamento | Não pedido. |
@@ -35,8 +35,8 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
 | "Cada usuário tem 2 tentativas ativas" (R5-Q2) | Lido como a regra já decidida em R2-Q2: **2 tentativas por etapa**. A primeira reprovação permite refazer a etapa; a segunda reprova a tentativa. Ao mesmo tempo, o usuário tem **uma** tentativa de certificação em andamento. | Duas tentativas de certificação em paralelo contradizem a carência por usuário (R5-Q2) e a role única (R4-Q4). Reprovar com todas as etapas ≥60 e nota final <70 encerra a tentativa direto (RES-03), sem refazer etapa. | y - user: "De 1 até 3 pode aceitar" (2026-12-08) |
-| Isolamento dos testes no pipeline | A app do candidato roda num container e os testes caixa-preta rodam em outro container, dentro do workflow `grade.yml` do template. | Impede que o código do candidato altere o test runner. O usuário não se opôs (R4-Q1). | **n - adiado: o usuário vai validar com o time** |
-| Testes públicos parametrizados por seed | O repo é público (R2-Q4), então os testes ficam visíveis. Os valores esperados derivam da seed de cada candidato. | Com o repo público, não existe teste oculto. A seed, o code review e a defesa cobrem o hardcode. Alternativas em análise: suíte oculta extra no fim, rodada pela plataforma; tudo oculto; sem isolamento. | **n - adiado: o usuário vai validar com o time** |
+| Isolamento dos testes no pipeline | A app do candidato roda num container e os testes caixa-preta rodam em outro container, dentro do workflow `grade.yml` do template. | Impede que o código do candidato altere o test runner. O usuário não se opôs (R4-Q1). | y - user: "Vamos de A, pode seguir para o design.md" (2026-12-08) |
+| Testes públicos parametrizados por seed | O repo é público (R2-Q4), então os testes ficam visíveis. Os valores esperados derivam da seed de cada candidato. | Com o repo público, não existe teste oculto. A seed, o code review e a defesa cobrem o hardcode. Alternativas em análise: suíte oculta extra no fim, rodada pela plataforma; tudo oculto; sem isolamento. | y - user: "Vamos de A, pode seguir para o design.md" (2026-12-08) |
 | Pesos das etapas do desafio | 3 etapas de peso igual (20 pontos cada na parte de testes). | Tabela aceita em R5-Q1. | y |
 | Rubrica do code review da IA (40% do desafio) | Base comum + 1 critério da role, 25% cada: corretude e casos de borda; design e organização; legibilidade e tratamento de erros; critério da role (REV-07). | Diferencia as roles sem manter três rubricas independentes. O PDF não define essa rubrica. Fica no conteúdo versionado de cada role. | y - user: "De 1 até 3 pode aceitar" (2026-12-08) |
 | Defesa não iniciada em 24h | Conta como reprovação da etapa de defesa (uma das 2 tentativas). A 2ª tentativa da defesa ganha nova janela de 24h (DEF-14). Os prazos ficam congelados em `PAUSED` (ATT-10). | R2-Q7 definiu o prazo, mas não a consequência. Sem consequência, o prazo não existe. | y - user: "De 1 até 3 pode aceitar" (2026-12-08) |
@@ -52,9 +52,9 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Decididos (2026-12-08):** os três primeiros, com as opções recomendadas: 2 tentativas por etapa; rubrica base comum + critério da role; defesa não iniciada em 24h conta como reprovação da etapa. - user: "De 1 até 3 pode aceitar, a 4 ainda tenho que validar com meu time, de qualquer forma, deixe esse ponto pendente para ser analisado depois."
 
-**Ainda adiado:** testes visíveis/isolados (as duas linhas marcadas "adiado" na tabela). O default da tabela vale até a decisão do time.
+**Decidido (2026-12-08):** testes visíveis com seed e containers separados (opção A do ponto 4). - user: "Vamos de A, pode seguir para o design.md"
 
-**Open questions:** none - all resolved or logged above (testes visíveis/isolados aguardam validação do time do usuário, ver acima).
+**Open questions:** none - all resolved.
 
 ---
 
@@ -252,7 +252,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 1. WHEN a tentativa entra em `APPROVED` THEN o sistema SHALL emitir um certificado com código único não sequencial, válido por 2 anos (CERT-01)
 2. The system SHALL assinar com Ed25519 o payload canônico do certificado: código, nome, role, notas, datas, URL do repositório e SHA final (CERT-02)
 3. The system SHALL publicar a chave pública de verificação em uma URL pública fixa (CERT-03)
-4. WHEN o candidato usa "Baixar PDF" THEN o sistema SHALL gerar o PDF com nome, role, data, validade, nota final, código e um QR code que aponta para `/verify/<código>` (CERT-04)
+4. WHEN o candidato usa "Baixar PDF" THEN o sistema SHALL gerar um PDF de uma página com nome, role, data, validade, nota final, nota de cada etapa, SHA final avaliado, código e um QR code que aponta para `/verify/<código>` (CERT-04)
 5. WHEN um certificado é emitido THEN o sistema SHALL travar a role do usuário, impedindo a certificação em outra role (CERT-05)
 
 **Independent Test**: Ser aprovado, baixar o PDF e escanear o QR code.
@@ -311,6 +311,8 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 2. WHEN o desafio é encerrado THEN o sistema SHALL registrar um sinal se um único commit concentra mais de 80% das linhas alteradas do diff final (INT-02)
 3. The system SHALL nunca alterar notas nem o resultado por causa de sinais de integridade (INT-03)
 4. The system SHALL mostrar os sinais de integridade apenas para usuários admin (INT-04)
+5. WHILE o candidato está na teoria ou na defesa o sistema SHALL bloquear copiar e selecionar o texto da questão ou da pergunta e o menu de contexto, e registrar cada tentativa de copiar como sinal de integridade (INT-05)
+6. WHEN uma resposta da teoria é confirmada até 10 segundos depois de o candidato voltar à aba THEN o sistema SHALL registrar um sinal de integridade (INT-06)
 
 **Independent Test**: Trocar de aba durante a teoria e ver o sinal no detalhe da tentativa como admin.
 
