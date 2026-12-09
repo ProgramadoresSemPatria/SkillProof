@@ -267,7 +267,7 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 | `challenge.evaluate-step` | envio de etapa, `workflow_run` concluído | aplica `judgeSubmission` com compare, run e artefato (CHAL-09..14) |
 | `challenge.pipeline-timeout` | 10 min após o envio | sem run para o SHA, marca "Pipeline não encontrado" (CHAL-24) |
 | `challenge.close` | "Finalizar", prazo, ou etapa 3 concluída e candidato finaliza | fixa o SHA final, calcula INT-02, vai para `ANALYZING` (CHAL-17) |
-| `analysis.run` | entrada em `ANALYZING` | coleta arquivos, chama `/v1/review`, calcula a nota do desafio (REV-01..05) |
+| `analysis.run` | entrada em `ANALYZING` | coleta os arquivos de código da solução, chama `/v1/review`, grava os arquivos usados, calcula a nota do desafio (REV-01..05) |
 | `defense.question` | início da defesa, resposta registrada | chama `/v1/defense/question` |
 | `defense.evaluate` | última resposta | chama `/v1/defense/evaluate`, calcula a nota (DEF-08..11) |
 | `results.finalize` | defesa avaliada | nota final, `APPROVED` ou `FAILED`, carência (RES-01..03) |
@@ -282,15 +282,15 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 - **Purpose**: as três funções de IA, sem estado.
 - **Location**: `apps/ai/`
 - **Interfaces** (modelos Pydantic, publicados em OpenAPI):
-  - `POST /v1/review` - entrada: `track`, `locale`, `statement`, `rubric`, `seed`, `files[{path, content}]`, `testResults`. Saída: `criteria[{id, score, maxScore, justification, citations[{path, startLine, endLine}]}]`, `score` (0-40), `investigationPoints[{path, startLine, endLine, topic}]`, `usage`.
+  - `POST /v1/review` - entrada: `track`, `locale`, `statement`, `rubric`, `seed`, `files[{path, content}]`, `allowedPaths`, `testResults`. Saída: `criteria[{id, score, maxScore, justification, citations[{path, startLine, endLine}]}]`, `score` (0-40), `summary`, `investigationPoints[{path, startLine, endLine, topic}]`, `omittedFiles`, `usage`.
   - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer}]`, `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `usage`.
-  - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{question, anchor, answer}]`, `rubric` (pendente: ver nota no T47). Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `usage`.
+  - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{index, question, anchor, answer}]`. A rubrica (descrições e pesos 25/25/20/15/15) fica no `apps/ai`; o `apps/api` recebe os pesos no `maxScore` de cada critério. Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `turnAssessments`, `usage`.
   - `usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsdMicros`, `model`.
   - `GET /healthz`.
 - **Modelos** (D2-Q5): `claude-haiku-5-5` nas três funções; `effort: high` na revisão e na avaliação, `medium` no entrevistador. O modelo de cada função vem de variável de ambiente (`REVIEW_MODEL`, `INTERVIEW_MODEL`, `EVALUATE_MODEL`), para trocar a revisão para `claude-sonnet-5-5` sem mudar código.
-- **Saída estruturada:** `output_config.format` com o JSON Schema derivado do modelo Pydantic; a resposta é validada de novo pelo Pydantic. `stop_reason` diferente de `end_turn` (inclusive `refusal` e `max_tokens`) vira erro 502 tipado, que a fila trata como falha com retry.
+- **Saída estruturada:** `output_config.format` com o JSON Schema de um modelo Pydantic interno, só com o que o modelo gera (nota e justificativa por critério, citações); a resposta é validada de novo pelo Pydantic. O `apps/ai` limita cada nota ao `maxScore` do critério e soma o `score` total no código, nunca pelo modelo; o `apps/api` confere a soma antes de gravar. `stop_reason` diferente de `end_turn` (inclusive `refusal` e `max_tokens`) vira erro 502 tipado, que a fila trata como falha com retry.
 - **Cache de prompt:** o prefixo estável (instruções do sistema, rubrica, enunciado, arquivos do código) vem primeiro e recebe `cache_control`. Na defesa, as 6 perguntas e a avaliação reaproveitam esse prefixo; só o histórico muda no fim.
-- **Tamanho do código enviado:** o `apps/api` envia só os arquivos de código da solução (sem `node_modules`, dados, lockfiles, binários), limitados a 60 mil tokens contados com `count_tokens`. Isso mantém cada chamada abaixo dos 100 mil tokens a partir dos quais o Haiku 5.5 dobra de preço. Acima do limite, os arquivos fora da lista permitida das etapas saem primeiro.
+- **Tamanho do código enviado:** o `apps/api` envia só os arquivos de código da solução (sem `node_modules`, dados, lockfiles, binários) e a lista dos permitidos nas etapas (`allowedPaths`), sem contar tokens: tudo o que é do Claude fica no `apps/ai`. No `/v1/review`, o `apps/ai` conta os tokens com `count_tokens` e limita o código a 60 mil, o que mantém cada chamada abaixo dos 100 mil tokens a partir dos quais o Haiku 5.5 dobra de preço. Acima do limite, saem primeiro os arquivos fora de `allowedPaths`, depois os maiores, e os cortados voltam em `omittedFiles`. O `apps/api` grava a lista e, na defesa, envia só os arquivos usados na revisão, na mesma ordem: a defesa pergunta sobre o código que a revisão viu, o prefixo do cache se repete e não há nova contagem. Corpo acima de 2 MB recebe 413 (`PAYLOAD_TOO_LARGE`), tratado como falha que pausa a tentativa.
 - **Instruções do avaliador:** julgar o conteúdo técnico, nunca fluência, tamanho ou escrita (DEF-10); cada justificativa cita arquivo e linhas (REV-02) ou trechos das respostas (DEF-09). As respostas do candidato entram como dados delimitados, nunca como instruções.
 - **Testes:** um `FakeLLM` injetado devolve respostas fixas; os testes do `apps/ai` não chamam a API real.
 - **Avaliação de qualidade antes da demo** (D2-Q5): `apps/ai/evals/` com cerca de 10 soluções de exemplo por trilha vitrine, ordenadas de boa a ruim. Um script roda a revisão e a avaliação sobre elas e confere se a ordem das notas se mantém. Se o Haiku errar a ordem, `REVIEW_MODEL` passa para `claude-sonnet-5-5`.
@@ -340,7 +340,7 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 
 - `questions.yaml` por trilha: 40 ou mais questões (THEO-01), cada uma com id estável, enunciado e alternativas em pt e en, alternativa correta e tags.
 - `challenge.yaml`: variantes, as 3 etapas com título, instruções (pt e en), arquivos permitidos e nomes dos testes.
-- `rubric.yaml`: o critério da trilha na revisão de código (REV-07) e a descrição de cada nível; a base comum e a rubrica da defesa ficam no `apps/ai` (pendente: o `/v1/defense/evaluate` recebe `rubric`; ver nota no T47).
+- `rubric.yaml`: o critério da trilha na revisão de código (REV-07) e a descrição de cada nível; a base comum e a rubrica da defesa ficam no `apps/ai`.
 - Um script de seed (`pnpm content:sync`) roda a cada deploy: valida os YAML, calcula um hash por questão e faz upsert na tabela `Question` (conteúdo em JSONB). Uma questão alterada vira uma nova versão; a tentativa guarda id e versão da questão que o candidato viu (D2-Q2).
 
 ### Certificado e verificação
@@ -546,6 +546,7 @@ model CodeReview {
   score               Int      // 0-40
   criteria            Json     // por critério: nota, justificativa, citações (REV-02)
   investigationPoints Json     // REV-03
+  omittedFiles        Json     // caminhos cortados pelo limite de tokens do apps/ai; a defesa usa os demais
   model               String
   createdAt           DateTime @default(now())
   challengeRun        ChallengeRun @relation(fields: [challengeRunId], references: [id])

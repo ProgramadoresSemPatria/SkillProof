@@ -198,6 +198,20 @@ Correções da revisão contra a spec, todas aceitas. - user: "pode aplicar toda
 - Resposta da defesa até 20.000 caracteres, com contador no web.
 - Exemplos novos para os estados da tabela "Screens" sem PNG.
 
+### Revisão do contrato api ↔ ai (2026-12-09)
+
+Revisão do Matheus no `ai.openapi.yaml` (T8). - user: "sobre as outras opções, irei seguir suas recomendações"
+
+- **Rubrica da defesa fica no `apps/ai` (opção A do T47).** O pedido do `/v1/defense/evaluate` só levaria `id` e `weight`, mas o modelo precisa das descrições dos critérios, que ficariam no `apps/ai` de qualquer jeito. A rubrica é a mesma nas três trilhas, como a base comum da revisão. O `apps/api` recebe os pesos no `maxScore` de cada critério.
+- **Notas somadas no código, nunca pelo modelo.** O Claude devolve nota e justificativa por critério; o `apps/ai` limita cada nota ao `maxScore` e soma o `score`; o `apps/api` confere a soma antes de gravar. O schema enviado ao Claude é um modelo interno, sem `score` total nem `usage`.
+- **Exemplos coerentes com os arquivos enviados:** todo `anchor` e toda citação apontam para arquivo e linhas presentes em `files`, porque os exemplos são fixtures do `FakeLLM`.
+- `maximum: 10` na nota de cada critério da revisão e nos níveis do critério da trilha; resposta 500 com `INTERNAL_ERROR`.
+- **Limite de tokens no `apps/ai` (opção b).** O design mandava o `apps/api` contar os tokens com `count_tokens`, que é uma chamada à API da Anthropic. Regra do time: o NestJS cuida da plataforma; tudo o que é IA fica no Python. - user: "IA será somente com Python" / "quero seguir sua recomendação"
+  - O `apps/api` filtra os arquivos de código da solução (assunto do repositório) e envia `allowedPaths`; o `apps/ai` conta, corta acima de 60 mil tokens (fora de `allowedPaths` primeiro, depois os maiores) e devolve `omittedFiles`.
+  - A defesa recebe só os arquivos usados na revisão: pergunta sobre o mesmo código, reaproveita o cache de prompt e não conta de novo.
+  - Corpo acima de 2 MB: 413 `PAYLOAD_TOO_LARGE`; o `apps/api` pausa a tentativa com alerta, sem reprovar.
+  - Descartadas: estimar tokens pelo tamanho do texto no `apps/api` (a regra de token ficaria no NestJS) e um endpoint `/v1/tokens/count` (salto HTTP a mais).
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
