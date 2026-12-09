@@ -51,3 +51,7 @@ class LLMClient(Protocol):
     ) -> LLMResult[OutputT]:
         """Chama o modelo e devolve a saída validada em `output_type`."""
         ...
+
+    async def count_tokens(self, *, model: str, system: str, content: str) -> int:
+        """Conta os tokens de entrada de um pedido (o corte de código da revisão usa isto)."""
+        ...
