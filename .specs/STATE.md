@@ -70,10 +70,10 @@ Sem handoff ainda.
 ### Matheus
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 1 e 2 do `apps/ai`: T3 e T12 concluídos na branch `feat/ai-scaffold` (PR para a `develop`); plano aprovado e dependências da fase 2 corrigidas no `tasks.md`
-- **Completed**: T3 (`apps/ai` com uv, FastAPI, pytest, ruff, mypy strict; `GET /healthz`; interface `LLMClient` com prefixo estável `system` + `context` e `prompt` variável; `FakeLLM`; `package.json` para o Turborepo) e T12 (teste de contrato `apps/ai/tests/test_contract.py` contra o `ai.openapi.yaml`). Gate: `cd apps/ai && uv run pytest`, 12 testes passando. Antes, a revisão do contrato api ↔ ai (PR #10)
+- **Phase / Task**: Phase 7 do `apps/ai`: T44 concluído na branch `feat/ai-claude-client` (PR para a `develop`); T3 e T12 já estão na `develop` (PR #11)
+- **Completed**: T3, T12 e T44. O T44 é o `ClaudeLLM` em `apps/ai/app/llm/claude.py`: `output_config.format` com o schema do Pydantic via `transform_schema`, `cache_control` no bloco `context` (fecha o prefixo `system` + `context`), custo em micro-US$ a partir do `usage` e `LLMUpstreamError` (`status_code = 502`) para `stop_reason` diferente de `end_turn`, resposta fora do schema e modelo sem preço. Gate: `cd apps/ai && uv run pytest`, 22 testes passando, com `ruff` e `mypy` strict limpos
 - **In-progress** (file:line): none
-- **Next step**: T44 (cliente do Claude em `apps/ai/app/llm/claude.py`, com o SDK simulado nos testes), depois T45 a T47. No T45, trocar o 422 padrão do FastAPI pelo `application/problem+json` do contrato: o T12 falha até isso. O T10 (`packages/ai-client`) entra quando o T1 estiver na `develop`
-- **Blockers**: o `**Build**:` da raiz (`pnpm build; pnpm typecheck; pnpm lint`) só fica verde com o T1 do Caio; até lá o `apps/ai` usa só o gate do uv (decisão no `## Handoff` do `tasks.md`). Falta o Caio revisar o contrato api ↔ ai para marcar o T8
+- **Next step**: T45 (`POST /v1/review` em `apps/ai/app/review.py`): trocar o 422 padrão do FastAPI pelo `application/problem+json` do contrato (o T12 falha até isso) e mapear `LLMUpstreamError` para 502 tipado. Depois T46 e T47. O T10 (`packages/ai-client`) entra quando o T1 estiver na `develop`
+- **Blockers**: o `**Build**:` da raiz só fica verde com o T1 do Caio; até lá o `apps/ai` usa só o gate do uv. A tabela `PRICES` cobre só `claude-haiku-5-5` e `claude-sonnet-5-5` (fonte: página de pricing da Anthropic, conferida em 2026-12-09) e assume cache de 5 minutos. Falta o Caio revisar o contrato api ↔ ai para marcar o T8
 - **Uncommitted files**: none
-- **Branch**: feat/ai-scaffold
+- **Branch**: feat/ai-claude-client
