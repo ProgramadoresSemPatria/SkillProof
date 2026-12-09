@@ -9,7 +9,7 @@ Fonte da verdade dos contratos HTTP entre os apps (AD-006, `.specs/STATE.md`).
 
 **Mudou o contrato? Comece pelo YAML.** O CI compara o OpenAPI gerado pelo código com estes arquivos e mostra quem ficou para trás.
 
-## ⚠️ Decisão pendente para o Dev C (T47)
+## ⚠️ Decisão pendente para o Matheus (T47)
 
 **Onde fica a rubrica da defesa** (DEF-08: compreensão do código 25%, justificativa 25%, conceitos 20%, problemas 15%, melhorias 15%)? Decidir antes de implementar o `/v1/defense/evaluate`.
 

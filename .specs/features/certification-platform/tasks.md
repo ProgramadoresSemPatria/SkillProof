@@ -54,7 +54,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 ## Execution Plan
 
-As fases rodam em ordem para quem executa com a skill. Para o time, a divisão é por app (R2-Q10): depois da fase 2 (contratos), Dev A segue para as fases 12 e 13 com o mock, Dev C para as fases 7, 10 e 11, e Dev B para as fases 3 a 6, 8, 9 e 14. As dependências de cada tarefa são as reais, então cada dev começa assim que as dele estiverem prontas. Cada tarefa indica o dono.
+As fases rodam em ordem para quem executa com a skill. Para o time, a divisão é por app (R2-Q10): depois da fase 2 (contratos), Vandilson segue para as fases 12 e 13 com o mock, Matheus para as fases 7, 10 e 11, e Caio para as fases 3 a 6, 8, 9 e 14. As dependências de cada tarefa são as reais, então cada dev começa assim que as dele estiverem prontas. Cada tarefa indica o dono.
 
 ### Phase 1: Fundação do monorepo
 
@@ -134,7 +134,7 @@ T42 → T43
 
 ### Phase 7: Serviço de IA
 
-Dev C, em paralelo com o back depois dos contratos. Todos os testes com `FakeLLM`.
+Matheus, em paralelo com o back depois dos contratos. Todos os testes com `FakeLLM`.
 
 ```
 T44 → T45
@@ -167,7 +167,7 @@ T59 → T60
 
 ### Phase 10: Template AI Engineer e grader
 
-Dev C. A trilha vitrine primeiro.
+Matheus. A trilha vitrine primeiro.
 
 ```
 T61 → T62
@@ -178,7 +178,7 @@ T61 → T65
 
 ### Phase 11: Trilhas Full Stack e Data Engineer
 
-Dev C, reaproveitando o grade.yml da trilha vitrine.
+Matheus, reaproveitando o grade.yml da trilha vitrine.
 
 ```
 T66 → T67
@@ -187,7 +187,7 @@ T68 → T69
 
 ### Phase 12: Web: base, conta e painel
 
-Dev A, em paralelo com o back desde a fase de contratos, usando `pnpm mock:api`.
+Vandilson, em paralelo com o back desde a fase de contratos, usando `pnpm mock:api`.
 
 ```
 T70 → T71
@@ -232,7 +232,7 @@ T88 → T89
 **Depends on**: None
 **Reuses**: -
 **Requirement**: AD-001
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -253,7 +253,7 @@ T88 → T89
 **Depends on**: T1
 **Reuses**: `packages/config`
 **Requirement**: AD-006
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -275,7 +275,7 @@ T88 → T89
 **Depends on**: T1
 **Reuses**: -
 **Requirement**: AD-006
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -297,7 +297,7 @@ T88 → T89
 **Depends on**: T1
 **Reuses**: tokens de `design/skillproof.figcraft`
 **Requirement**: I18N-01, I18N-02
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -319,7 +319,7 @@ T88 → T89
 **Depends on**: T2
 **Reuses**: Data Models do design
 **Requirement**: ATT-02
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -342,7 +342,7 @@ T88 → T89
 **Depends on**: T5
 **Reuses**: -
 **Requirement**: AD-006
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -365,7 +365,7 @@ T88 → T89
 **Depends on**: - (só arquivos YAML; adiantado para antes da fase 1)
 **Reuses**: Components e Error Handling do design; estados das telas em `design/exports/`
 **Requirement**: AD-006
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -388,13 +388,13 @@ T88 → T89
 **Depends on**: T7
 **Reuses**: apps/ai no design
 **Requirement**: AD-006
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
 - [ ] Schemas batem com o design (critérios, citações, anchor, usage)
 - [ ] `redocly lint` passa
-- [ ] Revisado por Dev B e Dev C
+- [ ] Revisado por Caio e Matheus
 
 **Tests**: none
 **Gate**: build
@@ -410,7 +410,7 @@ T88 → T89
 **Depends on**: T8
 **Reuses**: `docs/contracts/api.openapi.yaml`
 **Requirement**: AD-006
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -431,7 +431,7 @@ T88 → T89
 **Depends on**: T9
 **Reuses**: `docs/contracts/ai.openapi.yaml`
 **Requirement**: AD-006
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -451,7 +451,7 @@ T88 → T89
 **Depends on**: T10
 **Reuses**: `@nestjs/swagger`
 **Requirement**: AD-006
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -473,7 +473,7 @@ T88 → T89
 **Depends on**: T11
 **Reuses**: -
 **Requirement**: AD-006
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -496,7 +496,7 @@ T88 → T89
 **Depends on**: T12
 **Reuses**: -
 **Requirement**: ATT-08
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -517,7 +517,7 @@ T88 → T89
 **Depends on**: T13
 **Reuses**: -
 **Requirement**: ATT-01, ATT-02, ATT-03, ATT-05, CERT-05
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -538,7 +538,7 @@ T88 → T89
 **Depends on**: T14
 **Reuses**: -
 **Requirement**: ATT-04, ATT-06, ATT-07
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -559,7 +559,7 @@ T88 → T89
 **Depends on**: T13
 **Reuses**: -
 **Requirement**: ATT-10
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -580,7 +580,7 @@ T88 → T89
 **Depends on**: T12
 **Reuses**: -
 **Requirement**: THEO-01, THEO-02, THEO-07, THEO-08, THEO-10
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -601,7 +601,7 @@ T88 → T89
 **Depends on**: T12
 **Reuses**: -
 **Requirement**: CHAL-10, CHAL-12, CHAL-13, CHAL-14, CHAL-15, CHAL-16, CHAL-25
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -622,7 +622,7 @@ T88 → T89
 **Depends on**: T12
 **Reuses**: -
 **Requirement**: CHAL-18, REV-04, REV-05, DEF-08, RES-01, RES-02
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -643,7 +643,7 @@ T88 → T89
 **Depends on**: T12
 **Reuses**: `node:crypto`
 **Requirement**: CERT-01, CERT-02, VER-02
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -664,7 +664,7 @@ T88 → T89
 **Depends on**: T20
 **Reuses**: -
 **Requirement**: VER-03, VER-12, ADM-03
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -685,7 +685,7 @@ T88 → T89
 **Depends on**: T12
 **Reuses**: -
 **Requirement**: DEMO-01
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -708,7 +708,7 @@ T88 → T89
 **Depends on**: T22
 **Reuses**: T5
 **Requirement**: AUTH-01, AUTH-02, AUTH-03, AUTH-04
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -729,7 +729,7 @@ T88 → T89
 **Depends on**: T23
 **Reuses**: -
 **Requirement**: AUTH-05, AUTH-06
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -750,7 +750,7 @@ T88 → T89
 **Depends on**: T24
 **Reuses**: -
 **Requirement**: AUTH-07, ADM-05
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -771,7 +771,7 @@ T88 → T89
 **Depends on**: T25
 **Reuses**: -
 **Requirement**: GH-01, GH-02, GH-03, GH-04
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -792,7 +792,7 @@ T88 → T89
 **Depends on**: T26
 **Reuses**: pg-boss, T16
 **Requirement**: REV-06, ATT-09, ATT-10
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -813,7 +813,7 @@ T88 → T89
 **Depends on**: T27
 **Reuses**: T14
 **Requirement**: ATT-01, ATT-02, ATT-03, ATT-05
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -834,7 +834,7 @@ T88 → T89
 **Depends on**: T28
 **Reuses**: T27
 **Requirement**: ATT-09
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -855,7 +855,7 @@ T88 → T89
 **Depends on**: T29
 **Reuses**: T22
 **Requirement**: DEMO-01, DEMO-02
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -876,7 +876,7 @@ T88 → T89
 **Depends on**: T30
 **Reuses**: -
 **Requirement**: THEO-01, CHAL-07
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -899,7 +899,7 @@ T88 → T89
 **Depends on**: T31
 **Reuses**: T17
 **Requirement**: THEO-02, THEO-03, THEO-04, THEO-06, THEO-09, THEO-11
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -920,7 +920,7 @@ T88 → T89
 **Depends on**: T32
 **Reuses**: T27
 **Requirement**: THEO-05, THEO-08
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -941,7 +941,7 @@ T88 → T89
 **Depends on**: T33
 **Reuses**: -
 **Requirement**: INT-01, INT-03, INT-04, INT-05, DEF-07
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -962,7 +962,7 @@ T88 → T89
 **Depends on**: T34
 **Reuses**: T34
 **Requirement**: INT-06
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -985,7 +985,7 @@ T88 → T89
 **Depends on**: T35
 **Reuses**: Octokit
 **Requirement**: CHAL-02, CHAL-04, CHAL-12
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1006,7 +1006,7 @@ T88 → T89
 **Depends on**: T36
 **Reuses**: T36
 **Requirement**: CHAL-01, CHAL-02, CHAL-03, CHAL-04, CHAL-05, CHAL-06
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1027,7 +1027,7 @@ T88 → T89
 **Depends on**: T37
 **Reuses**: `@octokit/webhooks`
 **Requirement**: CHAL-08, CHAL-16, CHAL-22
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1048,7 +1048,7 @@ T88 → T89
 **Depends on**: T38
 **Reuses**: T18, T36
 **Requirement**: CHAL-09, CHAL-10, CHAL-12, CHAL-13, CHAL-14, CHAL-15, CHAL-20, CHAL-21, CHAL-23, CHAL-25
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1069,7 +1069,7 @@ T88 → T89
 **Depends on**: T39
 **Reuses**: T39
 **Requirement**: CHAL-11, CHAL-24
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1090,7 +1090,7 @@ T88 → T89
 **Depends on**: T40
 **Reuses**: T38
 **Requirement**: CHAL-17, INT-02
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1111,7 +1111,7 @@ T88 → T89
 **Depends on**: T41
 **Reuses**: -
 **Requirement**: CHAL-05, CHAL-11, CHAL-13
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1132,7 +1132,7 @@ T88 → T89
 **Depends on**: T42
 **Reuses**: T15, T37
 **Requirement**: CHAL-19
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1155,7 +1155,7 @@ T88 → T89
 **Depends on**: T12
 **Reuses**: SDK `anthropic`
 **Requirement**: REV-06
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1176,7 +1176,7 @@ T88 → T89
 **Depends on**: T44
 **Reuses**: T44
 **Requirement**: REV-02, REV-03, REV-07
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1197,7 +1197,7 @@ T88 → T89
 **Depends on**: T45
 **Reuses**: T44
 **Requirement**: DEF-04
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1218,7 +1218,7 @@ T88 → T89
 **Depends on**: T46
 **Reuses**: T44
 **Requirement**: DEF-09, DEF-10
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 > **Decisão pendente antes de começar (registrada em 2026-12-09):** onde fica a rubrica da defesa (DEF-08: pesos 25/25/20/15/15)?
 > O `design.md` se contradiz. Em "Conteúdo versionado", a rubrica da defesa "fica no `apps/ai`", mas a interface do `/v1/defense/evaluate` recebe `rubric` na entrada, e o `docs/contracts/ai.openapi.yaml` segue a interface (`rubric` obrigatório, 5 critérios com `weight`).
@@ -1246,7 +1246,7 @@ T88 → T89
 **Depends on**: T47
 **Reuses**: T45, T47
 **Requirement**: REV-07
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1268,7 +1268,7 @@ T88 → T89
 **Depends on**: T43, T47
 **Reuses**: T19, T27, `packages/ai-client`
 **Requirement**: REV-01, REV-04, REV-05, REV-06
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1289,7 +1289,7 @@ T88 → T89
 **Depends on**: T49
 **Reuses**: `packages/ai-client`
 **Requirement**: DEF-01, DEF-03, DEF-05, DEF-13
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1310,7 +1310,7 @@ T88 → T89
 **Depends on**: T50
 **Reuses**: T15, T27
 **Requirement**: DEF-02, DEF-06, DEF-14
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1331,7 +1331,7 @@ T88 → T89
 **Depends on**: T51
 **Reuses**: T19
 **Requirement**: DEF-08, DEF-09, DEF-11, DEF-12
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1352,7 +1352,7 @@ T88 → T89
 **Depends on**: T52
 **Reuses**: T19, T15
 **Requirement**: RES-01, RES-02, RES-03, RES-04, INT-03
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1373,7 +1373,7 @@ T88 → T89
 **Depends on**: T53
 **Reuses**: T20
 **Requirement**: CERT-01, CERT-02, CERT-03, CERT-05
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1394,7 +1394,7 @@ T88 → T89
 **Depends on**: T54
 **Reuses**: `pdfkit`, `qrcode`
 **Requirement**: CERT-04, I18N-01, I18N-02
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1415,7 +1415,7 @@ T88 → T89
 **Depends on**: T55
 **Reuses**: T21
 **Requirement**: VER-01, VER-02, VER-03, VER-04, VER-05, VER-06, VER-07, VER-08, VER-09, VER-10, VER-11, VER-12, VER-13
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1438,7 +1438,7 @@ T88 → T89
 **Depends on**: T56
 **Reuses**: T25
 **Requirement**: ADM-01
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1459,7 +1459,7 @@ T88 → T89
 **Depends on**: T57
 **Reuses**: -
 **Requirement**: ADM-02, INT-04
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1480,7 +1480,7 @@ T88 → T89
 **Depends on**: T58
 **Reuses**: T21
 **Requirement**: ADM-03
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1501,7 +1501,7 @@ T88 → T89
 **Depends on**: T59
 **Reuses**: T16
 **Requirement**: ADM-04, ATT-10
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -1524,7 +1524,7 @@ T88 → T89
 **Depends on**: T6
 **Reuses**: tema de R2-Q6
 **Requirement**: CHAL-03, CHAL-07
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1544,7 +1544,7 @@ T88 → T89
 **Depends on**: T61
 **Reuses**: -
 **Requirement**: CHAL-12
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1565,7 +1565,7 @@ T88 → T89
 **Depends on**: T62
 **Reuses**: T62
 **Requirement**: CHAL-07, CHAL-12
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1586,7 +1586,7 @@ T88 → T89
 **Depends on**: T63
 **Reuses**: T63
 **Requirement**: CHAL-11, CHAL-12
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1606,7 +1606,7 @@ T88 → T89
 **Depends on**: T61
 **Reuses**: T31
 **Requirement**: THEO-01, CHAL-07, REV-07
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1628,7 +1628,7 @@ T88 → T89
 **Depends on**: T64
 **Reuses**: T61-T64
 **Requirement**: CHAL-07, CHAL-12
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1649,7 +1649,7 @@ T88 → T89
 **Depends on**: T66
 **Reuses**: T65
 **Requirement**: THEO-01, CHAL-07, REV-07
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1669,7 +1669,7 @@ T88 → T89
 **Depends on**: T64
 **Reuses**: T61-T64
 **Requirement**: CHAL-07, CHAL-12
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1690,7 +1690,7 @@ T88 → T89
 **Depends on**: T68
 **Reuses**: T65
 **Requirement**: THEO-01, CHAL-07, REV-07
-**Owner**: Dev C (IA, conteúdo e templates)
+**Owner**: Matheus (IA, conteúdo e templates)
 
 **Done when**:
 
@@ -1712,7 +1712,7 @@ T88 → T89
 **Depends on**: T9
 **Reuses**: telas de `design/exports/`
 **Requirement**: DEMO-02
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1733,7 +1733,7 @@ T88 → T89
 **Depends on**: T70
 **Reuses**: `packages/api-client`
 **Requirement**: AUTH-07
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1754,7 +1754,7 @@ T88 → T89
 **Depends on**: T71
 **Reuses**: tela 02 do design
 **Requirement**: AUTH-01, AUTH-02, AUTH-03
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1775,7 +1775,7 @@ T88 → T89
 **Depends on**: T72
 **Reuses**: estado 00 do design
 **Requirement**: AUTH-05, AUTH-06
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1796,7 +1796,7 @@ T88 → T89
 **Depends on**: T73
 **Reuses**: estados 01-04 do design
 **Requirement**: ATT-03, ATT-09
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1817,7 +1817,7 @@ T88 → T89
 **Depends on**: T74
 **Reuses**: tela 03 do design
 **Requirement**: ATT-01, GH-03, GH-04, CHAL-01
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1838,7 +1838,7 @@ T88 → T89
 **Depends on**: T75
 **Reuses**: estados 18-20 do design
 **Requirement**: ADM-01, ADM-02, ADM-03, ADM-04
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1861,7 +1861,7 @@ T88 → T89
 **Depends on**: T71
 **Reuses**: -
 **Requirement**: INT-01, INT-05, DEF-07
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1882,7 +1882,7 @@ T88 → T89
 **Depends on**: T77
 **Reuses**: tela 04 v2 e estados 05-07 do design
 **Requirement**: THEO-02, THEO-04, THEO-05, THEO-06
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1903,7 +1903,7 @@ T88 → T89
 **Depends on**: T78
 **Reuses**: telas 05-06 e estados 08-12 do design
 **Requirement**: CHAL-05, CHAL-06, CHAL-10, CHAL-11, CHAL-13, CHAL-24
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1924,7 +1924,7 @@ T88 → T89
 **Depends on**: T79
 **Reuses**: estados 04 e 13 do design
 **Requirement**: ATT-09
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1945,7 +1945,7 @@ T88 → T89
 **Depends on**: T80
 **Reuses**: tela 07 e estados 14-15 do design
 **Requirement**: DEF-01, DEF-07, DEF-13
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1966,7 +1966,7 @@ T88 → T89
 **Depends on**: T81
 **Reuses**: tela 08 e estado 16 do design
 **Requirement**: RES-04
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -1987,7 +1987,7 @@ T88 → T89
 **Depends on**: T82
 **Reuses**: estado 17 do design
 **Requirement**: CERT-04
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -2008,7 +2008,7 @@ T88 → T89
 **Depends on**: T83
 **Reuses**: tela 10 e estados 21-24 do design
 **Requirement**: VER-01, VER-04, I18N-01, I18N-02
-**Owner**: Dev A (Next.js)
+**Owner**: Vandilson (Next.js)
 
 **Done when**:
 
@@ -2031,7 +2031,7 @@ T88 → T89
 **Depends on**: T84
 **Reuses**: -
 **Requirement**: AD-004
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -2051,7 +2051,7 @@ T88 → T89
 **Depends on**: T85
 **Reuses**: -
 **Requirement**: AD-004
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -2071,7 +2071,7 @@ T88 → T89
 **Depends on**: T86
 **Reuses**: T85, T86
 **Requirement**: AD-004
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -2091,7 +2091,7 @@ T88 → T89
 **Depends on**: T87
 **Reuses**: -
 **Requirement**: ADM-05
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 
@@ -2112,7 +2112,7 @@ T88 → T89
 **Depends on**: T88
 **Reuses**: T11
 **Requirement**: AD-006
-**Owner**: Dev B (NestJS)
+**Owner**: Caio (NestJS)
 
 **Done when**:
 

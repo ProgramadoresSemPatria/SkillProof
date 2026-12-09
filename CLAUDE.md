@@ -67,8 +67,8 @@ próximo. Use a skill `tlc-spec-driven` para pausar e retomar. Para instalar,
 copie a pasta `packages/skills-catalog/skills/(development)/tlc-spec-driven`
 do repositório `tech-leads-club/agent-skills` para `~/.claude/skills/`.
 
-- **Uma subseção por dev**: `### Dev A — web`, `### Dev B — api` e
-  `### Dev C — ai`. Cada um reescreve só a própria subseção, nunca a dos
+- **Uma subseção por dev**: `### Vandilson` (web), `### Caio` (api) e
+  `### Matheus` (ai). Cada um reescreve só a própria subseção, nunca a dos
   colegas nem o `## Decisions`. Isso ajusta a skill, que por padrão reescreve o
   `## Handoff` inteiro.
 - **Ao começar**: `git fetch origin`, `git pull` na `develop` e atualize a sua
@@ -78,9 +78,10 @@ do repositório `tech-leads-club/agent-skills` para `~/.claude/skills/`.
 - **Ao terminar**: faça commit e push do que estiver pronto na sua branch e
   peça à skill "pausar o trabalho". A atualização do `STATE.md` vai num PR
   pequeno, separado da feature:
-  1. `git switch -c docs/handoff-<app>-<AAAA-MM-DD> origin/develop`;
+  1. `git switch -c docs/handoff-<nome>-<AAAA-MM-DD> origin/develop`
+     (ex.: `docs/handoff-vandilson-2026-12-09`);
   2. atualize só a sua subseção, com a branch da feature no campo **Branch**;
-  3. commit `docs(state): atualizar handoff do <app>`, push e PR para
+  3. commit `docs(state): atualizar handoff de <nome>`, push e PR para
      `develop`;
   4. volte para a branch da feature.
 - **Aceite logo os PRs de handoff dos colegas**: o resumo só chega no
