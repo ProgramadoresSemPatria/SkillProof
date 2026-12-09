@@ -40,7 +40,7 @@ As rotas autenticadas exigem o cookie `access_token`, mas no mock qualquer valor
 - Sessão em cookies `httpOnly` (`access_token` e `refresh_token`); sem header `Authorization`.
 - Erros no formato RFC 9457 (`application/problem+json`), com `code` estável. O web traduz pelo `code`.
 - Ações que vão para a fila (pg-boss) devolvem `202` com o estado atual; o web acompanha pelo `GET`.
-- Prazos vêm como `deadlineAt` mais `serverTime`; o web calcula o tempo restante sem confiar no relógio local.
+- Prazos vêm como `deadlineAt` mais `serverTime`; o web calcula o tempo restante sem confiar no relógio local. Em `PAUSED`, os `deadlineAt` vêm `null` e o tempo congelado está em `/v1/me` → `activeAttempt.paused.frozenRemainingSeconds` (ATT-10).
 - `/attempts/current/...` é a tentativa ativa ou, se não houver, a última encerrada.
 - Conteúdo (questões, instruções, critérios, perguntas da IA) vem no idioma do `Accept-Language`.
 - `POST /webhooks/github` tem a tag `internal` e `x-internal: true`. O gerador do `api-client` deve ignorá-la.
@@ -88,7 +88,21 @@ Os nomes dos exemplos são os nomes dos arquivos de `design/exports/`, sem o nú
 | `13-estados-23-verificacao-assinatura-invalida` | `GET /v1/verify/{code}` | `verificacao-assinatura-invalida` |
 | `13-estados-24-verificacao-nao-encontrado` | `GET /v1/verify/{code}` → 404 | `verificacao-nao-encontrado` |
 
-Estados da spec sem PNG também têm exemplo: `teoria-nao-iniciada`, `analise-concluida`, `analise-pausada`, `reprovado-na-etapa` (2ª reprovação numa etapa), `tentativa-criada` e os erros `em-carencia`, `tentativa-ativa`, `ja-certificado`, `github-nao-conectado`, `questao-expirada`, `pergunta-expirada`, `etapa-nao-atual` e `sem-push`.
+Estados da tabela "Screens" da spec que não têm PNG também têm exemplo:
+
+| Estado | Endpoint | Exemplo |
+| --- | --- | --- |
+| Etapa recusada por testes falhando (CHAL-13) | `GET .../challenge` | `etapa-recusada-testes` |
+| Pipeline não encontrado (CHAL-24) | `GET .../challenge` | `pipeline-nao-encontrado` |
+| Desafio reprovado pela 1ª vez, pode refazer (ATT-06, CHAL-19) | `GET .../challenge` | `desafio-refazer` |
+| Teoria não iniciada | `GET .../theory` | `teoria-nao-iniciada` |
+| Teoria reprovada pela 2ª vez (ATT-07) | `GET .../theory` | `teoria-reprovada` |
+| Análise concluída ou pausada | `GET .../analysis` | `analise-concluida`, `analise-pausada` |
+| Defesa concluída | `GET .../defense` | `defesa-concluida` |
+| Reprovado duas vezes numa etapa | `GET .../result` | `reprovado-na-etapa` |
+| Tentativa criada | `POST /v1/attempts` | `tentativa-criada` |
+
+Erros com exemplo: `em-carencia`, `tentativa-ativa`, `ja-certificado`, `github-nao-conectado`, `questao-expirada`, `pergunta-expirada`, `etapa-nao-atual`, `etapa-indisponivel` (`STAGE_NOT_AVAILABLE`, GET de uma etapa ainda não alcançada), `credenciais-invalidas`, `transicao-invalida` e `tentativa-pausada`.
 
 ## O que o contrato acrescenta ao design
 
@@ -96,4 +110,7 @@ Decisões tomadas ao escrever o contrato (registradas em `context.md`, "Contrato
 
 - **`POST /v1/attempts/current/theory/start`:** inicia a teoria (sorteio e timer da 1ª questão) e é o "Refazer a teoria". Sem ele, o timer começaria ao criar a tentativa.
 - **`lastPush.pipeline`** no `GET .../challenge` e no `/me`: a API lê o resultado do `grade.yml` a cada `workflow_run`, **só para exibir** ("4 de 7 testes passando"). A decisão da etapa continua no envio (CHAL-12).
+- **Verificação:** evidências presentes com `VALID` e `EXPIRED`; `null` com `REVOKED` e `INVALID_SIGNATURE`, como nas telas 13-estados-21 e 23.
+- **Envio de etapa sem push registrado** não é erro: a API usa o SHA da branch padrão via Octokit (CHAL-21).
+- **Login com credenciais inválidas** devolve a mesma resposta para e-mail inexistente e senha errada (sem contador de tentativas restantes).
 - Campos de modelagem que o design não detalhava: `eligibility` no `/me`, `serverTime`, `StageProgress` da barra lateral, `revertCommand` no envio recusado, `summary` da revisão e `turnAssessments` da avaliação da defesa (a frase "Avaliação" por pergunta na verificação), e `previousQuestions` no pedido de pergunta da defesa (DEF-12).
