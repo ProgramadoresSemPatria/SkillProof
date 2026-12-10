@@ -309,6 +309,15 @@ Decisões do Vandilson antes da T76. As telas de referência são `13-estados-18
 - **Paginação Anterior/Próxima**, com `?page=` na URL junto dos filtros; o design não tem controles de página, mas o contrato pagina. - user: "Anterior/Próxima simples (Recomendado)".
 - **A revogação pede motivo (mínimo 3, máximo 500, como no contrato)** num modal; `ALREADY_REVOKED` fica no modal. Um `403` mostra que a área é só de admin (ADM-05). O web não esconde o painel de quem não é admin; só reage ao `403`.
 
+### Hook de integridade do web, T77 (2026-12-10)
+
+- **Um único `TAB_SWITCH` quando a aba some.** Trocar de aba dispara `blur` e `visibilitychange`; o hook envia só o `TAB_SWITCH` (com `leftAt` e `returnedAt`). `WINDOW_BLUR` sai apenas quando a janela perde o foco com a aba ainda visível. - user: "um único TAB_SWITCH".
+- **`WINDOW_BLUR` vai sem `leftAt` e `returnedAt`**, porque o contrato os descreve só para `TAB_SWITCH`.
+- **Só copiar e colar geram sinal.** Selecionar, arrastar e o menu de contexto são bloqueados sem sinal (INT-05 só pede sinal para copiar).
+- **O hook devolve `questionProps` (texto da questão) e `answerProps` (campo de resposta).** O campo de resposta não leva `user-select: none`, que impediria digitar no Safari. As telas T78 e T81 espalham as props no JSX.
+- **O contrato só tem `ref.questionIndex`.** Na defesa (T81), passar o número do turno como `questionIndex`; o `turnIndex` do exemplo do contrato não existe no schema.
+- **O envio usa `browserApi()`**: um 401 tenta renovar a sessão e, se não der, leva ao login, como no resto do web.
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.

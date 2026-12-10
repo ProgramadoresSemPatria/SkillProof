@@ -71,13 +71,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 12 do web (`frontend/`): T76 (telas do admin) concluída na `feat/web-admin`, com o PR #51 aberto para a `develop` e CI verde. Próxima é a T77 (hook de integridade), na Phase 13
-- **Completed**: T1, T4, T9, T70 a T75 (T75 mesclada na `develop`) e T76: lista em `/admin` (`features/admin/attempts-list.tsx`, filtros e `?page=` na URL em `filters.ts`), detalhe em `/admin/attempts/[id]` (`attempt-detail.tsx`, notas, sinais, alertas, retomar, zerar carência), modal de revogação com motivo (`revoke-dialog.tsx`) e `components/admin-shell.tsx`; 20 testes em `app/admin/`. Vitest 97 de 97, typecheck e lint limpos. Decisões e divergências no `context.md`, "Telas do admin do web, T76"
+- **Phase / Task**: Phase 13 do web (`frontend/`): T77 (hook de integridade) concluída na `feat/web-integrity-hook`, com PR aberto para a `develop`. Próxima é a T78 (tela da teoria)
+- **Completed**: T1, T4, T9, T70 a T76 (todas na `develop`) e T77: `src/hooks/use-integrity.ts` (`useIntegrity` devolve `questionProps` e `answerProps`; um único `TAB_SWITCH` quando a aba some, `WINDOW_BLUR` só com a aba visível, `COPY_ATTEMPT` e `PASTE_ATTEMPT`) e 7 testes. Vitest 104 de 104, typecheck e lint limpos. Decisões no `context.md`, "Hook de integridade do web, T77"
 - **In-progress** (file:line): none
-- **Next step**: depois do merge do PR #51, seguir com a T77. A revisão já rodou (achados corrigidos no `3b58469`); rodar de novo se o PR receber commits de código
+- **Next step**: depois do merge do PR da T77, seguir com a T78 (tela da teoria), que usa `useIntegrity({ stage: 'THEORY', questionIndex })`. A revisão já rodou (sem achados críticos nem altos); rodar de novo se o PR receber commits de código
 - **Blockers**: o web não esconde o painel de quem não é admin; só reage ao 403 da API (decidir se uma task própria cobre isso). Certificados e Alertas técnicos no admin dependem de endpoints de listagem no contrato (Caio). Quando a T78 existir, trocar `DASHBOARD_HREF` em `tracks.tsx` pela teoria. `Dashboard` e `Tracks` repetem a carga do `/v1/me`; um hook `useMe` resolveria, fora do escopo. O `/v1/me` não traz as notas por etapa que o design mostra (mudança de contrato com o Caio). O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
 - **Uncommitted files**: none
-- **Branch**: `feat/web-admin` (sai da `develop`; commits `32be904`, `758a90d` e `3b58469`)
+- **Branch**: `feat/web-integrity-hook` (sai da `develop`)
 
 ### Caio
 

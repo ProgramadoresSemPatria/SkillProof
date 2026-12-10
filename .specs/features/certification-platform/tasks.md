@@ -1869,8 +1869,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: cada evento gera o sinal; copiar e colar são impedidos
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: cada evento gera o sinal; copiar e colar são impedidos
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
