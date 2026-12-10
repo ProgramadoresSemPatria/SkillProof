@@ -96,7 +96,7 @@ describe('escolha da trilha', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /Data Engineer/ }));
     fireEvent.click(screen.getByRole('button', { name: /Começar pela teoria/ }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/attempt/theory'));
     const request = requestAt(1);
     expect(request.method).toBe('POST');
     expect(new URL(request.url).pathname).toBe('/api/v1/attempts');
