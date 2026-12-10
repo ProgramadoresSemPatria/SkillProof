@@ -165,6 +165,7 @@ describe('AUTH-07: safeNext aceita só caminhos internos', () => {
   it.each([
     ['/dashboard/teoria', '/dashboard/teoria'],
     ['/dashboard?q=2', '/dashboard?q=2'],
+    ['/dashboard/teoria?q=2#topo', '/dashboard/teoria?q=2#topo'],
   ])('AUTH-07 mantém %s', (input, expected) => {
     expect(safeNext(input)).toBe(expected);
   });
@@ -173,6 +174,13 @@ describe('AUTH-07: safeNext aceita só caminhos internos', () => {
     ['https://evil.example/x'],
     ['//evil.example/x'],
     ['/\\evil.example'],
+    ['/\t/evil.example'],
+    ['/\n/evil.example'],
+    ['/\r/evil.example'],
+    ['/\u0000/evil.example'],
+    ['/\t\\evil.example'],
+    ['/dashboard\\..\\evil'],
+    ['\t//evil.example'],
     ['javascript:alert(1)'],
     ['dashboard'],
     [''],
