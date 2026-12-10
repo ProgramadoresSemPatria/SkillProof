@@ -71,13 +71,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 13 do web (`frontend/`): T78 (tela da teoria) concluída na `feat/web-teoria`. Próxima é a T79 (tela do code challenge)
-- **Completed**: T1, T4, T9, T70 a T77 (todas na `develop`) e T78: `app/attempt/theory/page.tsx` e `features/theory/` (`theory.tsx`, `question-view.tsx`, `result-view.tsx`) com questão, tempo do servidor, aviso de expirada, painel de questões, resultado e "Refazer a teoria"; `tracks.tsx` agora leva à teoria depois de criar a tentativa. 12 testes novos. Vitest 116 de 116, typecheck e lint limpos. Decisões no `context.md`, "Tela da teoria do web, T78"
+- **Phase / Task**: Phase 13 do web (`frontend/`): T1, T4, T9, T70 a T78 estão na `develop` (a T78, tela da teoria, entrou no PR #56). Agora corrijo achados da auditoria #73 no frontend; a próxima task de feature é a T79 (tela do code challenge)
+- **Completed**: #75 (destino pós-autenticação): `safeNext` em `frontend/src/lib/api/browser.ts` valida o destino depois de normalizar a URL (recusa caracteres de controle, `\` e resultado que vire `//`) e devolve o caminho normalizado; 10 casos de regressão em `browser.test.ts`. Vitest 127 de 127, typecheck e lint limpos. A revisão rodou: um achado alto (dot-segments), corrigido. Os detalhes técnicos ficam no advisory privado, não no repositório público
 - **In-progress** (file:line): none
-- **Next step**: depois do merge do PR da T78, seguir com a T79 (tela do code challenge), trocando `NEXT_STAGE_HREF` em `features/theory/result-view.tsx` pela tela do desafio. A revisão já rodou (um ajuste de manutenção, feito); rodar de novo se o PR receber commits de código
-- **Blockers**: o `/v1/attempts/current/theory` não traz o estado de cada questão nem etiquetas de tema e nível, então o painel é aproximado (mudança de contrato com o Caio, se quiser o exato). O web não esconde o painel de quem não é admin; só reage ao 403 da API (decidir se uma task própria cobre isso). Certificados e Alertas técnicos no admin dependem de endpoints de listagem no contrato (Caio). `Dashboard` e `Tracks` repetem a carga do `/v1/me`; um hook `useMe` resolveria, fora do escopo. O `/v1/me` não traz as notas por etapa que o design mostra (mudança de contrato com o Caio). O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
+- **Next step**: depois do merge do PR da #75, seguir as demais issues do frontend da #73: #74 (mapa de questões expiradas, `features/theory/question-view.tsx`), #76 (renovação de sessão entre abas, `lib/api/browser.ts`) e #57 (confirmar com o Caio a quem pertence: o corpo diz que falta o controller no backend). Depois, a T79, trocando `NEXT_STAGE_HREF` em `features/theory/result-view.tsx` pela tela do desafio
+- **Blockers**: o `/v1/attempts/current/theory` não traz o estado de cada questão nem etiquetas de tema e nível, então o painel é aproximado (mudança de contrato com o Caio; ligada à #74). O web não esconde o painel de quem não é admin; só reage ao 403 da API. Certificados e Alertas técnicos no admin dependem de endpoints de listagem no contrato (Caio). `Dashboard` e `Tracks` repetem a carga do `/v1/me`; um hook `useMe` resolveria, fora do escopo. O `/v1/me` não traz as notas por etapa que o design mostra (contrato com o Caio). O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
 - **Uncommitted files**: none
-- **Branch**: `feat/web-teoria` (sai da `develop`)
+- **Branch**: `fix/web-navegacao-autenticacao-75` (sai da `develop`)
 
 ### Caio
 

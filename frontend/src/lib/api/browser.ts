@@ -14,15 +14,39 @@ const NO_REFRESH_PATHS = new Set(['/v1/auth/login', '/v1/auth/signup', REFRESH_P
 /** Telas em que não faz sentido redirecionar ao login, porque já são o login. */
 const AUTH_SCREENS = ['/login', '/signup'];
 
+/** Origem fictícia: só serve para checar se o destino normalizado continua no próprio app. */
+const NEXT_BASE = 'http://next.invalid';
+
+/** Caracteres de controle e barra invertida, que o parser de URL remove ou converte. */
+function hasUnsafeNextChar(value: string): boolean {
+  return Array.from(value).some((char) => {
+    const code = char.charCodeAt(0);
+    return code <= 0x1f || code === 0x7f || char === '\\';
+  });
+}
+
 /**
- * Aceita só caminhos internos do app. Barra `https://…`, `//host`, `/\host` e
- * `javascript:`, para o `?next=` não virar um redirecionamento aberto.
+ * Aceita só caminhos internos do app, para o `?next=` não virar um redirecionamento
+ * aberto. O parser de URL remove tabulações e quebras de linha e trata `\` como `/`,
+ * então o valor é recusado se tiver esses caracteres, e o resultado só vale se, depois
+ * de normalizado, continuar na mesma origem. Devolve o caminho normalizado, nunca a
+ * string original.
  */
 export function safeNext(raw: string | null | undefined): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+  if (!raw || !raw.startsWith('/') || hasUnsafeNextChar(raw)) {
     return DEFAULT_NEXT;
   }
-  return raw;
+  let url: URL;
+  try {
+    url = new URL(raw, NEXT_BASE);
+  } catch {
+    return DEFAULT_NEXT;
+  }
+  // `/.//host` normaliza para o caminho `//host`, que o navegador leria como outra origem.
+  if (url.origin !== NEXT_BASE || url.pathname.startsWith('//')) {
+    return DEFAULT_NEXT;
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 type RequestFetch = (request: Request) => Promise<Response>;
