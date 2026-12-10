@@ -2,11 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useMe } from '@/hooks/use-me';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
 
-type Me = Schemas['Me'];
 type Track = Schemas['Track'];
 
 const TRACKS: readonly Track[] = ['AI_ENGINEER', 'FULL_STACK', 'DATA_ENGINEER'];
@@ -25,34 +25,14 @@ const THEORY_HREF = '/attempt/theory';
 
 const STEPS = ['theory', 'challenge', 'defense', 'certificate'] as const;
 
-/** Busca `/v1/me`, deixa escolher a trilha e cria a tentativa (ATT-01, GH-03, GH-04, CHAL-01). */
+/** Lê o `/v1/me` (`useMe`), deixa escolher a trilha e cria a tentativa (ATT-01, GH-03, GH-04, CHAL-01). */
 export function Tracks() {
   const t = useTranslations('Tracks');
   const router = useRouter();
-  const [me, setMe] = useState<Me | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { me, failed, reload } = useMe();
   const [track, setTrack] = useState<Track>('AI_ENGINEER');
   const [pending, setPending] = useState(false);
   const [startError, setStartError] = useState(false);
-
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const { data } = await browserApi().GET('/v1/me');
-      if (data) {
-        setMe(data);
-      } else {
-        setFailed(true);
-      }
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial dos dados da tela
-    void load();
-  }, [load]);
 
   const blocked = me !== null && !me.eligibility.canStart;
   useEffect(() => {
@@ -90,7 +70,7 @@ export function Tracks() {
         {t('loadError')}
         <button
           type="button"
-          onClick={() => void load()}
+          onClick={() => void reload()}
           className="rounded-control border border-card-border px-4 py-2 font-semibold text-fg hover:bg-option"
         >
           {t('retry')}

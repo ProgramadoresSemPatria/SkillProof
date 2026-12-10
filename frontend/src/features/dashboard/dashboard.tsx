@@ -1,38 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
-import { browserApi } from '@/lib/api/browser';
-import type { Schemas } from '@/lib/api/client';
+import { useMe } from '@/hooks/use-me';
 import { DashboardView } from './dashboard-view';
 
-type Me = Schemas['Me'];
 type GithubResult = { status: 'connected' | 'error'; code?: string };
 
-/** Busca `/v1/me` e mostra o estado do candidato; o 401 já é tratado pelo cliente da sessão (AUTH-07). */
+/** Mostra o estado do candidato a partir do `/v1/me` (`useMe`). */
 export function Dashboard({ github }: { github?: GithubResult }) {
   const t = useTranslations('Dashboard');
-  const [me, setMe] = useState<Me | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const { data } = await browserApi().GET('/v1/me');
-      if (data) {
-        setMe(data);
-      } else {
-        setFailed(true);
-      }
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial dos dados da tela
-    void load();
-  }, [load]);
+  const { me, failed, reload } = useMe();
 
   function renderContent() {
     if (me) {
@@ -44,7 +21,7 @@ export function Dashboard({ github }: { github?: GithubResult }) {
           {t('loadError')}
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => void reload()}
             className="rounded-control border border-card-border px-4 py-2 font-semibold text-fg hover:bg-option"
           >
             {t('retry')}
