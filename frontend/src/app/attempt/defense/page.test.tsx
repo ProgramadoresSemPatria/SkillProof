@@ -328,6 +328,8 @@ describe('tela da defesa', () => {
     await renderDefense();
 
     expect(await screen.findByRole('heading', { name: 'Você fez 48 na defesa. O mínimo é 60.' })).toBeInTheDocument();
+    // Cabeçalho de resultado de etapa, como a 13-06 (teoria) e o refazer do desafio.
+    expect(screen.getByRole('heading', { level: 1, name: 'Resultado da defesa' })).toBeInTheDocument();
     expect(screen.getByText('48')).toBeInTheDocument();
     expect(screen.getByText('1 de 2')).toBeInTheDocument();
     expect(screen.getByText(/perguntas novas sobre o mesmo código entregue/)).toBeInTheDocument();

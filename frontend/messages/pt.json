@@ -676,6 +676,7 @@
       "final": "Nota final e emissão do certificado"
     },
     "redo": {
+      "title": "Resultado da defesa",
       "badge": "Abaixo do mínimo",
       "scoreOf": "de 100",
       "headline": "Você fez {score} na defesa. O mínimo é {min}.",
