@@ -63,6 +63,15 @@ etapas parciais e uma resposta fixa.
 As variantes ficam dentro dos limites do schema (`topK` 2 a 7, `minScore` 0,1 a 0,3,
 `maxAttempts` 2 a 5): fora deles os dados gerados não garantem que uma solução correta passe.
 
+### Correção (CHAL-11, CHAL-12)
+
+`.github/workflows/grade.yml` roda a cada push na `main` do repositório do candidato:
+constrói a imagem do app (`Dockerfile.app`) e a do grader (`grader/Dockerfile.grader`),
+liga as duas numa rede sem internet e publica o artefato `skillproof-results`, com ou sem
+teste reprovado. Só o container do grader monta a pasta do resultado.
+
+O workflow não usa `concurrency`: a API recusa run cancelado, e cada SHA precisa do seu.
+
 ### O que a plataforma grava ao criar o repositório (CHAL-03)
 
 - `skillproof.config.json`, válido contra `skillproof.config.schema.json`.
