@@ -39,7 +39,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   const cookieSecure = cookieSecureRaw === 'true';
 
-  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin);
+  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret);
 
   return {
     port,
