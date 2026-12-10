@@ -110,11 +110,11 @@ describe('tela da análise', () => {
     expect(fetchMock.mock.calls.length).toBe(before);
   });
 
-  it('sai da tela quando a análise termina', async () => {
+  it('segue para a defesa quando a análise termina', async () => {
     fetchMock.mockImplementation(async () => Response.json(CONCLUIDA));
     await renderAnalysis();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/defense'));
   });
 
   it.each([404, 409])('volta ao dashboard quando a API responde %s', async (status) => {

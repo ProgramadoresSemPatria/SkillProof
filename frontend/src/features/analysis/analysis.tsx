@@ -12,6 +12,7 @@ type AnalysisState = Schemas['AnalysisState'];
 export const ANALYSIS_POLL_MS = 3000;
 
 const DASHBOARD_HREF = '/dashboard';
+const DEFENSE_HREF = '/attempt/defense';
 const SHORT_SHA_LENGTH = 7;
 /** Posição da revisão pela IA na lista de etapas, a única que mostra "em andamento". */
 const REVIEW_STEP_INDEX = 1;
@@ -110,11 +111,11 @@ export function Analysis() {
     return () => clearTimeout(timer);
   }, [running, state, polls, load]);
 
-  // A tela da defesa ainda não existe (T81); até lá o dashboard mostra a tentativa.
+  // Com a análise pronta, a defesa está liberada.
   const done = state?.status === 'DONE';
   useEffect(() => {
     if (done) {
-      router.replace(DASHBOARD_HREF);
+      router.replace(DEFENSE_HREF);
     }
   }, [done, router]);
 

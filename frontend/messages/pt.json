@@ -502,5 +502,60 @@
       "questions": "Preparando as perguntas da defesa",
       "inProgress": "em andamento"
     }
+  },
+  "Defense": {
+    "loading": "Carregando a defesa…",
+    "loadError": "Não foi possível carregar a defesa.",
+    "retry": "Tentar de novo",
+    "actionError": "Não foi possível concluir. Tente de novo.",
+    "eyebrow": "Etapa 3 de 4",
+    "pageTitle": "Defesa técnica",
+    "start": {
+      "badge": "Code challenge aprovado",
+      "title": "Uma IA leu o seu código. Agora ela quer entender suas decisões.",
+      "intro": "Ela vai perguntar sobre decisões que você tomou e sobre o que mudaria. Você tem até {deadline} para começar.",
+      "rules": {
+        "questions": "{total} perguntas sobre o código do seu commit final, uma por vez",
+        "time": "{minutes, plural, one {# minuto} other {# minutos}} por resposta; o tempo não pausa se você sair da página",
+        "timeSeconds": "{seconds} segundos por resposta; o tempo não pausa se você sair da página",
+        "timeGeneric": "Cada resposta tem tempo limitado, contado no servidor; ele não pausa se você sair da página",
+        "paste": "Colar está desativado no campo de resposta",
+        "content": "Conta o conteúdo técnico. Tamanho, fluência e erros de digitação não",
+        "retry": "Abaixo de 60, você tem mais uma tentativa com perguntas novas"
+      },
+      "begin": "Começar a defesa",
+      "deadline": {
+        "label": "Prazo para começar",
+        "hours": "{hours} h {minutes} min",
+        "minutesOnly": "{minutes} min",
+        "note": "Se a defesa não começar em 24 horas, ela conta como uma tentativa reprovada."
+      }
+    },
+    "interview": {
+      "title": "Pergunta {index} de {total}",
+      "interviewer": "Entrevistador IA",
+      "you": "Você",
+      "questionTag": "Pergunta {index}",
+      "basedOnCode": "Baseada no seu código",
+      "lines": "linhas {start}-{end}",
+      "expired": "Tempo esgotado: resposta registrada como vazia.",
+      "waiting": "Aguardando sua resposta",
+      "generating": "A IA está preparando a próxima pergunta…",
+      "timeLabel": "Tempo para responder",
+      "answerLabel": "Sua resposta",
+      "send": "Enviar resposta",
+      "lockHint": "Colar está desativado nesta etapa.",
+      "perAnswer": "O tempo de cada resposta é contado no servidor.",
+      "rubricTitle": "Como a defesa é avaliada",
+      "rubricNote": "O conteúdo técnico conta. Tamanho da resposta, fluência e erros de digitação não."
+    },
+    "evaluating": {
+      "title": "Respostas enviadas",
+      "body": "A IA está avaliando suas {total} respostas com a rubrica da defesa. O resultado final sai em seguida.",
+      "registered": "{total} respostas registradas",
+      "criteria": "Avaliação por critério",
+      "inProgress": "em andamento",
+      "final": "Nota final e emissão do certificado"
+    }
   }
 }

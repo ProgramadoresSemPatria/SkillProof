@@ -1953,8 +1953,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: prazo mostrado; recarregar mostra a conversa; colar bloqueado
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: prazo mostrado; recarregar mostra a conversa; colar bloqueado
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (179 de 179; build, typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web
