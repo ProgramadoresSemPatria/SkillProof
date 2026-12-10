@@ -6,8 +6,10 @@ description: Create GitHub issues for SkillProof with an assignee, label, type, 
 # Criar issue
 
 1. Confirme o repositório, o problema e o escopo. Consulte issues existentes
-   para identificar duplicatas e verifique as labels, os tipos e os campos de
-   projeto disponíveis. Se uma decisão de escopo for ambígua, pergunte antes.
+   para identificar duplicatas e verifique as labels, os tipos e os campos
+   nativos de issue disponíveis. Se uma decisão de escopo for ambígua,
+   pergunte antes. Não publique detalhes exploráveis de vulnerabilidades não
+   corrigidas; use um canal privado aprovado.
 2. Escreva em português usando sempre esta estrutura de seções no corpo (nessa
    ordem):
    - `## Contexto`: origem do achado (auditoria, revisão, relato de usuário…)
@@ -37,23 +39,21 @@ description: Create GitHub issues for SkillProof with an assignee, label, type, 
    `updateIssue` e `issueTypeId`.
 4. Associe cada issue ao projeto
    [SkillProof](https://github.com/orgs/ProgramadoresSemPatria/projects/9).
-   Preencha os campos reais `Priority` e `Effort` **diretamente no campo do
-   projeto** (não em comentário) conforme impacto e tamanho do trabalho. As
-   opções atuais são `Urgent`, `High`, `Medium` e `Low` para Priority, e
-   `High`, `Medium` e `Low` para Effort; confirme as opções no projeto antes
-   de preencher. Só comente a classificação no corpo quando não houver opção
-   óbvia — nunca como substituto de preencher o campo. Se não conseguir
-   associar ou preencher, informe o bloqueio.
-   Para preencher, use `gh project item-edit --id <item-id> --project-id
-   <project-id> --field-id <field-id> --single-select-option-id <option-id>`.
-   Para confirmar que gravou, consulte direto por GraphQL (`node(id:
-   "<item-id>") { ... on ProjectV2Item { fieldValues(first: 20) { nodes { ...
-   on ProjectV2ItemFieldSingleSelectValue { name field { ... on
-   ProjectV2SingleSelectField { name } } } } } } }`), não só `gh project
-   item-list` (pode ficar em cache). O painel lateral da issue no navegador
-   pode demorar a refletir a mudança mesmo com o dado já gravado — isso é
-   cache do GitHub, não falha da gravação; não insista em reeditar o campo só
-   porque a UI ainda mostra vazio, confirme sempre pela API primeiro.
+   Use os campos nativos da issue `Priority` e `Effort` como fonte oficial,
+   não os campos separados `Project Priority` e `Project Effort` nem o texto
+   do corpo. Classifique pelo impacto e tamanho do trabalho. As opções atuais
+   são `Urgent`, `High`, `Medium` e `Low` para Priority, e `High`, `Medium`
+   e `Low` para Effort; confirme os campos e opções na organização antes de
+   preencher. Não sobrescreva os campos separados do projeto automaticamente.
+   Consulte `organization { issueFields(first: 100) { nodes { ... on
+   IssueFieldSingleSelect { id name options { id name } } } } }` via
+   `gh api graphql`; grave com `setIssueFieldValue`, passando o ID da issue e
+   `issueFields` com `fieldId` e `singleSelectOptionId`. Confirme os valores
+   pela API em `issue { issueFieldValues(first: 20) { nodes { ... on
+   IssueFieldSingleSelectValue { name field { ... on IssueFieldSingleSelect
+   { name } } } } } }`. Não use `gh project item-list` ou campos de projeto
+   separados como prova do valor nativo. Se não conseguir associar ou
+   preencher, informe o bloqueio.
 5. Para cada issue criada, crie uma branch remota própria a partir da versão
    atual de `develop` e vincule-a à issue no GitHub. Use um nome descritivo
    com prefixo `fix/`, `feat/`, `chore/` ou `docs/` e o número da issue. Não
@@ -64,10 +64,11 @@ description: Create GitHub issues for SkillProof with an assignee, label, type, 
    Informe o link e quaisquer passos não concluídos. Se faltar permissão para
    algum campo, não apresente uma estimativa no texto como se fosse o campo:
    informe o bloqueio e solicite o acesso necessário.
-7. Antes de finalizar, confira no Project #9 se há issues abertas sem
-   `Priority`/`Effort` preenchidos (ex.: `gh project item-list 9 --owner
-   ProgramadoresSemPatria --format json`), não só a que acabou de criar.
-   Preencha as que estiverem vazias, pelas mesmas regras do passo 4.
+7. Antes de finalizar, confira os campos nativos `Priority`/`Effort` das
+   issues abertas associadas ao Project #9, não só da issue recém-criada.
+   Use o projeto para identificar os itens e consulte `issueFieldValues` de
+   cada issue; preencha apenas os campos vazios conforme o passo 4, sem
+   alterar valores existentes.
 8. Depois de criada, sempre verifique issues existentes para identificar
    relações relevantes, inclusive trabalho que compartilha uma task ou
    dependência técnica, e registre-as no GitHub, não só em comentário:
