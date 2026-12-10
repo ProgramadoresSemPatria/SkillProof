@@ -1,9 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { getStorageToken } from '@nestjs/throttler';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HashingService } from '../src/auth/hashing.service';
+import { LOGIN_RATE_LIMIT_MAX_ATTEMPTS } from '../src/auth/domain/login-rate-limit';
 import { SessionService } from '../src/auth/session.service';
 import { createApp } from '../src/create-app';
 
@@ -25,6 +27,14 @@ describe('auth session (login, refresh, logout)', () => {
     await prisma.refreshToken.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
+    // ISSUE-70: o rate limit do login é por IP; sem isso, as várias tentativas
+    // de um teste somariam com as dos testes seguintes (mesmo app, mesmo IP
+    // do supertest) e um teste sem relação com rate limit poderia receber 429.
+    // `.storage.clear()` só limpa o Map público; o Map interno de expiração
+    // de hits não é exposto e ressincronizaria o contador antigo na próxima
+    // requisição, então usamos onApplicationShutdown() (público), que limpa
+    // os dois sem encerrar a aplicação.
+    app.get(getStorageToken()).onApplicationShutdown();
     await request(app.getHttpServer())
       .post('/v1/auth/signup')
       .send({ name: 'Ana', email: 'ana@example.com', password: 'correct-horse-9' });
@@ -81,6 +91,21 @@ describe('auth session (login, refresh, logout)', () => {
     } finally {
       verifySpy.mockRestore();
     }
+  });
+
+  it('ISSUE-70 limita por IP as tentativas de login, mesmo com e-mails inexistentes distintos', async () => {
+    const requests = Array.from({ length: LOGIN_RATE_LIMIT_MAX_ATTEMPTS + 1 }, (_, i) =>
+      request(app.getHttpServer())
+        .post('/v1/auth/login')
+        .send({ email: `inexistente-${i}@example.com`, password: 'qualquer-coisa' }),
+    );
+    const responses = await Promise.all(requests);
+
+    const limited = responses.filter((r) => r.status === 429);
+    const notLimited = responses.filter((r) => r.status === 401);
+    expect(notLimited.length).toBe(LOGIN_RATE_LIMIT_MAX_ATTEMPTS);
+    expect(limited.length).toBe(1);
+    expect(limited[0]!.body.code).toBe('RATE_LIMITED');
   });
 
   it('AUTH-06 bloqueia por 15 min no 5º erro consecutivo, mesmo com a senha certa', async () => {
