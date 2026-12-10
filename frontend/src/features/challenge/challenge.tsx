@@ -196,7 +196,6 @@ export function Challenge() {
         <StepsView
           state={state}
           pending={pending}
-         
           onSubmit={(step) => void submitStep(step)}
           onFinish={() => void finish()}
           onExpire={() => void load(true)}

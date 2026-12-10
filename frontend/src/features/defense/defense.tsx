@@ -229,7 +229,6 @@ export function Defense() {
         <InterviewView
           state={state}
           pending={pending}
-         
           onAnswer={(turnIndex, text) => void answer(turnIndex, text)}
           onExpire={() => void load()}
         />
