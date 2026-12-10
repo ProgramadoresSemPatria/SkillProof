@@ -65,8 +65,9 @@ handoff.
 - Em qualquer mudança de API, edite primeiro o OpenAPI de origem, depois
   regenere os clientes necessários e então implemente o servidor. Nunca edite
   os tipos gerados dos clientes manualmente.
-- Sempre versione a API: todo endpoint vive sob o prefixo de versão atual
-  (`/v1`, via `setGlobalPrefix`). Adicionar campo opcional não exige bump;
+- Sempre versione a API: use o prefixo de versão atual (`/v1`) nas rotas,
+  exceto `/.well-known/skillproof-signing-key` e `/webhooks/github`, que o
+  contrato atual coloca na raiz. Adicionar campo opcional não exige bump;
   remover/renomear campo, mudar tipo, ou adicionar valor a um enum fechado
   (`ErrorCode`, `AttemptStatus` etc.) é breaking e exige uma versão nova
   (`/v2`) ou uma AD explícita em `.specs/STATE.md` — nunca mude o
@@ -201,13 +202,12 @@ handoff.
   se houver muitas mudanças, proponha como separá-las em PRs menores e detalhe
   a divisão antes. Se algum PR ainda precisar passar de 900 linhas, explique
   o motivo e peça autorização explícita antes de abri-lo.
-- Ao reportar um bug, débito técnico ou achado de revisão/audit, sempre abra
-  uma issue com label e type (`Bug`, `Task` ou `Feature`, via
-  `gh api graphql` com `updateIssue`/`issueTypeId`) — nunca sem os dois.
-- Atribua ao Caio toda issue criada a pedido dele (`gh issue create --assignee @me`).
-- Ao criar issues, preencha os campos `Priority` e `Effort` com base no impacto
-  e no tamanho do trabalho descritos na própria issue. Use os valores disponíveis
-  no projeto e explique a classificação no corpo quando não houver opção óbvia.
+- Ao criar issues, siga `criar-issue`: atribua por área e preencha label, type
+  e os campos nativos `Priority` e `Effort`. Se envolver mais de uma área ou
+  o responsável não estiver claro, peça ao usuário que decida.
+- Em auditoria de segurança, não crie issues ou altere alertas sem pedido
+  explícito. Não publique detalhes exploráveis de vulnerabilidades não
+  corrigidas; use um canal privado aprovado, conforme a skill `security`.
 - Ao encerrar uma entrega, relate apenas as tasks concluídas desde o último
   relatório, com seus IDs e evidências. Se nenhuma foi concluída, informe isso.
 - Ao terminar trabalho de feature, atualize somente a subseção `### Caio` em
