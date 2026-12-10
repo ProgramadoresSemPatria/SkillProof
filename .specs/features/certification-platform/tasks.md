@@ -1595,7 +1595,7 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Num repositório de teste criado do template, um push gera o run e o artefato; o container do app não monta a pasta do resultado
+- [x] Num repositório de teste criado do template, um push gera o run e o artefato; o container do app não monta a pasta do resultado
 
 **Tests**: none
 **Gate**: build
