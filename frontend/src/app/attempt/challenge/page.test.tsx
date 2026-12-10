@@ -1,0 +1,532 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHALLENGE_POLL_MS } from '@/features/challenge/poll';
+import { getMessages } from '@/i18n/messages';
+import type { Schemas } from '@/lib/api/client';
+import ChallengePage from './page';
+
+const replace = vi.fn();
+// O `useRouter` do Next devolve sempre o mesmo objeto; o mock também, ou a carga reinicia a cada render.
+const router = { push: vi.fn(), replace };
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/attempt/challenge',
+  useRouter: () => router,
+}));
+
+type ChallengeState = Schemas['ChallengeState'];
+type ChallengeStep = Schemas['ChallengeStep'];
+type StepSubmission = Schemas['StepSubmission'];
+
+// Espelham os exemplos de `GET /v1/attempts/current/challenge` em backend/contracts/api.openapi.yaml.
+const REPO = {
+  owner: 'anaribeiro',
+  name: 'skillproof-ai-engineer-7f3k',
+  fullName: 'anaribeiro/skillproof-ai-engineer-7f3k',
+  url: 'https://github.com/anaribeiro/skillproof-ai-engineer-7f3k',
+};
+const STEP_1_DONE: ChallengeStep = {
+  number: 1,
+  title: 'Busca nos documentos',
+  instructions: 'Implemente `retrieve()` para devolver os trechos mais relevantes.',
+  allowedFiles: ['src/retriever.py', 'src/index.py', 'tests/test_mine_*.py'],
+  state: 'DONE',
+  acceptedSha: '51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6',
+  testsPassed: 6,
+  testsTotal: 6,
+  lastSubmission: null,
+};
+const STEP_2: ChallengeStep = {
+  number: 2,
+  title: 'Resposta com citações',
+  instructions: 'Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.',
+  allowedFiles: ['src/answer.py', 'src/schema.py', 'tests/test_mine_*.py'],
+  state: 'IN_PROGRESS',
+  acceptedSha: null,
+  testsPassed: null,
+  testsTotal: null,
+  lastSubmission: null,
+};
+const STEP_3_LOCKED: ChallengeStep = {
+  number: 3,
+  title: 'Recusa e nova tentativa',
+  instructions: 'Recuse quando não houver trecho acima do limiar.',
+  allowedFiles: ['src/answer.py', 'src/guard.py', 'tests/test_mine_*.py'],
+  state: 'LOCKED',
+  acceptedSha: null,
+  testsPassed: null,
+  testsTotal: null,
+  lastSubmission: null,
+};
+const SHA_PUSH = 'e81b04d7c6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1';
+const LAST_PUSH_4_DE_7: NonNullable<ChallengeState['lastPush']> = {
+  sha: SHA_PUSH,
+  receivedAt: '2026-12-12T14:41:07Z',
+  afterDeadline: false,
+  pipeline: {
+    status: 'COMPLETED',
+    steps: [
+      {
+        step: 2,
+        passed: 4,
+        total: 7,
+        tests: [
+          { name: 'test_cites_existing_chunk', passed: true },
+          { name: 'test_schema_valid', passed: true },
+          { name: 'test_answer_language', passed: true },
+          { name: 'test_no_uncited_claims', passed: true },
+          { name: 'test_multi_chunk_citation', passed: false },
+          { name: 'test_seed_fields', passed: false },
+          { name: 'test_max_tokens', passed: false },
+        ],
+      },
+    ],
+  },
+};
+const IN_PROGRESS_BASE: ChallengeState = {
+  status: 'IN_PROGRESS',
+  tryNumber: 1,
+  maxTries: 2,
+  githubLogin: 'anaribeiro',
+  repo: REPO,
+  variant: '7f3k',
+  deadlineAt: '2026-12-12T15:36:00Z',
+  provisionError: null,
+  currentStep: 2,
+  steps: [STEP_1_DONE, STEP_2, STEP_3_LOCKED],
+  lastPush: LAST_PUSH_4_DE_7,
+  closed: null,
+  serverTime: '2026-12-12T14:57:48Z',
+};
+const NO_STEPS: Pick<ChallengeState, 'currentStep' | 'steps' | 'lastPush' | 'closed' | 'deadlineAt'> = {
+  currentStep: null,
+  steps: [],
+  lastPush: null,
+  closed: null,
+  deadlineAt: null,
+};
+
+const DESAFIO_TERMO: ChallengeState = {
+  ...IN_PROGRESS_BASE,
+  ...NO_STEPS,
+  status: 'NOT_STARTED',
+  tryNumber: 0,
+  repo: null,
+  variant: null,
+  serverTime: '2026-12-12T14:32:00Z',
+};
+const DESAFIO_CRIANDO_REPO: ChallengeState = {
+  ...DESAFIO_TERMO,
+  status: 'PROVISIONING',
+  tryNumber: 1,
+  variant: '7f3k',
+  serverTime: '2026-12-12T14:35:40Z',
+};
+const DESAFIO_ERRO_REPO: ChallengeState = {
+  ...DESAFIO_CRIANDO_REPO,
+  status: 'PROVISION_FAILED',
+  provisionError: {
+    code: 'GITHUB_REPO_CREATE_FAILED',
+    message: 'Repository creation failed: name already exists on this account',
+  },
+  serverTime: '2026-12-12T14:35:55Z',
+};
+const CODE_CHALLENGE: ChallengeState = IN_PROGRESS_BASE;
+
+function submission(overrides: Partial<StepSubmission>): StepSubmission {
+  return {
+    id: '3e9f1a2b-4c5d-4e6f-8a9b-0c1d2e3f4a5b',
+    step: 2,
+    sha: SHA_PUSH,
+    status: 'PENDING_PIPELINE',
+    createdAt: '2026-12-12T14:57:30Z',
+    decidedAt: null,
+    forbiddenFiles: [],
+    revertCommand: null,
+    tests: [],
+    passedCount: null,
+    totalCount: null,
+    ...overrides,
+  };
+}
+function withSubmission(lastSubmission: StepSubmission, extra: Partial<ChallengeState> = {}): ChallengeState {
+  return {
+    ...IN_PROGRESS_BASE,
+    steps: [STEP_1_DONE, { ...STEP_2, lastSubmission }, STEP_3_LOCKED],
+    ...extra,
+  };
+}
+const ENVIO_RECUSADO = withSubmission(
+  submission({
+    sha: 'c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3',
+    status: 'REJECTED_FILES',
+    decidedAt: '2026-12-12T14:57:33Z',
+    forbiddenFiles: ['.github/workflows/grade.yml', 'tests/test_step2_citations.py'],
+    revertCommand: 'git checkout 51c0e9a -- .github tests/test_step2_citations.py',
+  }),
+  {
+    lastPush: {
+      sha: 'c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3',
+      receivedAt: '2026-12-12T14:57:10Z',
+      afterDeadline: false,
+      pipeline: { status: 'RUNNING', steps: [] },
+    },
+  },
+);
+const AGUARDANDO_PIPELINE = withSubmission(submission({}));
+const ETAPA_RECUSADA_TESTES = withSubmission(
+  submission({
+    status: 'REJECTED_TESTS',
+    decidedAt: '2026-12-12T14:43:10Z',
+    tests: LAST_PUSH_4_DE_7.pipeline!.steps[0]!.tests,
+    passedCount: 4,
+    totalCount: 7,
+  }),
+);
+const PIPELINE_NAO_ENCONTRADO = withSubmission(
+  submission({ sha: '7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b', status: 'PIPELINE_NOT_FOUND', decidedAt: '2026-12-12T15:00:00Z' }),
+  {
+    lastPush: {
+      sha: '7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b',
+      receivedAt: '2026-12-12T14:49:40Z',
+      afterDeadline: false,
+      pipeline: { status: 'NOT_FOUND', steps: [] },
+    },
+  },
+);
+const DESAFIO_ENCERRADO: ChallengeState = {
+  ...IN_PROGRESS_BASE,
+  status: 'CLOSED',
+  currentStep: null,
+  steps: [STEP_1_DONE, STEP_2, STEP_3_LOCKED],
+  lastPush: null,
+  closed: {
+    reason: 'FINISHED',
+    closedAt: '2026-12-12T15:05:00Z',
+    finalSha: SHA_PUSH,
+    lastPushInTimeAt: '2026-12-12T14:41:07Z',
+    stepsDone: 1,
+    testsScore: 20,
+    ignoredPushes: [],
+  },
+  serverTime: '2026-12-12T15:06:00Z',
+};
+
+function problem(status: number, code: string) {
+  return Response.json(
+    { type: 'about:blank', title: code, status, code },
+    { status, headers: { 'Content-Type': 'application/problem+json' } },
+  );
+}
+
+const fetchMock = vi.fn<typeof fetch>();
+
+/** Responde por rota; `GET` devolve o estado atual, que cada teste troca para simular o servidor. */
+function serve(initial: ChallengeState, posts: Record<string, () => Response> = {}) {
+  let current = initial;
+  fetchMock.mockImplementation(async (input) => {
+    const request = input as Request;
+    const path = new URL(request.url).pathname.replace('/api/v1/attempts/current/challenge', '') || '/';
+    if (request.method === 'GET') {
+      return Response.json(current);
+    }
+    const handler = posts[path];
+    return handler ? handler() : problem(500, 'UNEXPECTED');
+  });
+  return {
+    set(next: ChallengeState) {
+      current = next;
+    },
+  };
+}
+
+function calls(method: string) {
+  return fetchMock.mock.calls
+    .map(([input]) => input as Request)
+    .filter((request) => request.method === method)
+    .map((request) => new URL(request.url).pathname.replace('/api/v1/attempts/current/challenge', '') || '/');
+}
+
+async function renderChallenge() {
+  render(
+    <NextIntlClientProvider locale="pt" messages={await getMessages('pt')}>
+      <ChallengePage />
+    </NextIntlClientProvider>,
+  );
+}
+
+describe('tela do code challenge', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    fetchMock.mockReset();
+    replace.mockReset();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('CHAL-01 sem GitHub conectado bloqueia o início e oferece conectar', async () => {
+    serve({ ...DESAFIO_TERMO, githubLogin: null });
+    await renderChallenge();
+
+    const connect = await screen.findByRole('link', { name: 'Conectar GitHub' });
+    expect(connect).toHaveAttribute('href', '/api/v1/github/connect');
+    expect(screen.queryByRole('button', { name: /Iniciar desafio/ })).not.toBeInTheDocument();
+  });
+
+  it('CHAL-02 o termo precisa ser aceito e "Iniciar desafio" envia acceptTerms', async () => {
+    serve(DESAFIO_TERMO, { '/start': () => Response.json(DESAFIO_CRIANDO_REPO, { status: 202 }) });
+    await renderChallenge();
+
+    const start = await screen.findByRole('button', { name: /Iniciar desafio/ });
+    expect(start).toBeDisabled();
+    expect(screen.getByText('anaribeiro', { exact: false })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(start).toBeEnabled();
+    fireEvent.click(start);
+
+    expect(await screen.findByText('Criando o repositório na sua conta do GitHub…')).toBeInTheDocument();
+    const post = fetchMock.mock.calls.map(([input]) => input as Request).find((r) => r.method === 'POST')!;
+    expect(new URL(post.url).pathname).toBe('/api/v1/attempts/current/challenge/start');
+    expect(await post.json()).toEqual({ acceptTerms: true });
+  });
+
+  it('CHAL-05 criando o repositório mostra o andamento e, pronto, o tempo restante sem o prazo antes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const server = serve(DESAFIO_CRIANDO_REPO);
+    await renderChallenge();
+
+    expect(await screen.findByText('Criando o repositório na sua conta do GitHub…')).toBeInTheDocument();
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+
+    server.set(CODE_CHALLENGE);
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
+
+    expect(await screen.findByRole('heading', { name: 'Etapa 2 de 3' })).toBeInTheDocument();
+    // deadlineAt - serverTime = 38:12, qualquer que seja o relógio do navegador.
+    expect(screen.getByRole('timer')).toHaveTextContent('38:12');
+  });
+
+  it('CHAL-06 erro na criação mostra a mensagem do GitHub e "Tentar de novo" refaz sem prazo', async () => {
+    serve(DESAFIO_ERRO_REPO, { '/retry-provision': () => Response.json(DESAFIO_CRIANDO_REPO, { status: 202 }) });
+    await renderChallenge();
+
+    expect(
+      await screen.findByText('Repository creation failed: name already exists on this account'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+    expect(await screen.findByText('Criando o repositório na sua conta do GitHub…')).toBeInTheDocument();
+    expect(calls('POST')).toEqual(['/retry-provision']);
+  });
+
+  it('CHAL-05 mostra as três etapas com o estado de cada uma e os arquivos permitidos da atual', async () => {
+    serve(CODE_CHALLENGE);
+    await renderChallenge();
+
+    await screen.findByRole('heading', { name: 'Etapa 2 de 3' });
+    expect(screen.getByRole('link', { name: /Abrir no GitHub/ })).toHaveAttribute('href', REPO.url);
+    expect(screen.getByText('Concluída')).toBeInTheDocument();
+    expect(screen.getByText('Bloqueada')).toBeInTheDocument();
+    expect(screen.getByText('src/answer.py')).toBeInTheDocument();
+    expect(screen.getByText('4 de 7 passando')).toBeInTheDocument();
+  });
+
+  it('CHAL-10 envio recusado lista os arquivos proibidos e o comando para desfazer', async () => {
+    serve(ENVIO_RECUSADO);
+    await renderChallenge();
+
+    expect(await screen.findByText('Envio recusado: 2 arquivos fora do escopo da etapa 2')).toBeInTheDocument();
+    expect(screen.getByText('.github/workflows/grade.yml')).toBeInTheDocument();
+    expect(screen.getByText('tests/test_step2_citations.py')).toBeInTheDocument();
+    expect(screen.getByText('git checkout 51c0e9a -- .github tests/test_step2_citations.py')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Etapa 2 de 3' })).toBeInTheDocument();
+  });
+
+  it('CHAL-11 aguardando pipeline mostra o aviso e segue consultando até a decisão', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const server = serve(AGUARDANDO_PIPELINE);
+    await renderChallenge();
+
+    expect(await screen.findByText('Aguardando pipeline')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Enviar etapa 2/ })).toBeDisabled();
+
+    server.set(ETAPA_RECUSADA_TESTES);
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
+
+    await waitFor(() => expect(screen.queryByText('Aguardando pipeline')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /Enviar etapa 2/ })).toBeEnabled();
+  });
+
+  it('CHAL-13 etapa recusada pelos testes lista os nomes dos que falharam', async () => {
+    serve(ETAPA_RECUSADA_TESTES);
+    await renderChallenge();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Envio recusado: 3 testes falharam na etapa 2');
+    for (const name of ['test_multi_chunk_citation', 'test_seed_fields', 'test_max_tokens']) {
+      expect(alert).toHaveTextContent(name);
+    }
+    expect(alert).not.toHaveTextContent('test_schema_valid');
+  });
+
+  it('CHAL-24 sem run do pipeline mostra "Pipeline não encontrado para este commit" e mantém a etapa em andamento', async () => {
+    serve(PIPELINE_NAO_ENCONTRADO);
+    await renderChallenge();
+
+    expect(await screen.findByText('Pipeline não encontrado para este commit')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Etapa 2 de 3' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Enviar etapa 2/ })).toBeEnabled();
+  });
+
+  it('CHAL-09 "Enviar etapa" pede a avaliação da etapa atual, sem enviar nota nem resultado', async () => {
+    const server = serve(CODE_CHALLENGE, { '/steps/2/submit': () => Response.json(submission({}), { status: 202 }) });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Enviar etapa 2/ }));
+    server.set(AGUARDANDO_PIPELINE);
+
+    expect(await screen.findByText('Aguardando pipeline')).toBeInTheDocument();
+    expect(calls('POST')).toEqual(['/steps/2/submit']);
+    const post = fetchMock.mock.calls.map(([input]) => input as Request).find((r) => r.method === 'POST')!;
+    expect(await post.text()).toBe('');
+  });
+
+  it('CHAL-17 "Finalizar desafio" só chama a API depois da confirmação', async () => {
+    const server = serve(CODE_CHALLENGE, { '/finish': () => Response.json(DESAFIO_ENCERRADO, { status: 202 }) });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Finalizar desafio' }));
+    expect(screen.getByText(/1 de 3 etapas concluídas/)).toBeInTheDocument();
+    expect(calls('POST')).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.getByRole('button', { name: 'Finalizar desafio' })).toBeInTheDocument();
+    expect(calls('POST')).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar desafio' }));
+    server.set(DESAFIO_ENCERRADO);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e finalizar' }));
+
+    expect(await screen.findByText('Desafio encerrado')).toBeInTheDocument();
+    expect(calls('POST')).toEqual(['/finish']);
+  });
+
+  it('CHAL-17 encerrado mostra o motivo, as etapas concluídas e a pontuação dos testes enquanto analisa', async () => {
+    serve(DESAFIO_ENCERRADO);
+    await renderChallenge();
+
+    expect(await screen.findByText('Desafio encerrado')).toBeInTheDocument();
+    expect(screen.getByText('1 de 3 etapas concluídas')).toBeInTheDocument();
+    expect(screen.getByText('20 de 60 pontos nos testes')).toBeInTheDocument();
+    expect(screen.getByText('Analisando o código da sua solução…')).toBeInTheDocument();
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('aprovado no desafio segue para a análise', async () => {
+    serve({ ...DESAFIO_ENCERRADO, status: 'PASSED' });
+    await renderChallenge();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/analysis'));
+  });
+
+  it.each(['RETRY_AVAILABLE', 'FAILED'] as const)('%s volta ao dashboard até a tela dessa situação existir', async (status) => {
+    serve({ ...DESAFIO_ENCERRADO, status });
+    await renderChallenge();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('sem tentativa ativa volta ao dashboard', async () => {
+    fetchMock.mockResolvedValue(problem(404, 'NO_ACTIVE_ATTEMPT'));
+    await renderChallenge();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('falha ao carregar mostra o erro e "Tentar de novo" consulta outra vez', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await renderChallenge();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível carregar o desafio.');
+    serve(CODE_CHALLENGE);
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+    expect(await screen.findByRole('heading', { name: 'Etapa 2 de 3' })).toBeInTheDocument();
+  });
+
+  it('CHAL-11 uma consulta em segundo plano que falha não para o acompanhamento do pipeline', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let failNext = false;
+    let current: ChallengeState = AGUARDANDO_PIPELINE;
+    fetchMock.mockImplementation(async () => {
+      if (failNext) {
+        failNext = false;
+        throw new Error('offline');
+      }
+      return Response.json(current);
+    });
+    await renderChallenge();
+    expect(await screen.findByText('Aguardando pipeline')).toBeInTheDocument();
+
+    failNext = true;
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
+    // A falha não troca a tela por um erro.
+    expect(screen.getByText('Aguardando pipeline')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    current = ETAPA_RECUSADA_TESTES;
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
+
+    await waitFor(() => expect(screen.queryByText('Aguardando pipeline')).not.toBeInTheDocument());
+  });
+
+  it('CHAL-17 uma consulta que sai antes do encerramento e volta depois não desfaz o estado encerrado', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let releaseStalePoll: (response: Response) => void = () => {};
+    let gets = 0;
+    fetchMock.mockImplementation(async (input) => {
+      const request = input as Request;
+      if (request.method === 'POST') {
+        return Response.json(DESAFIO_ENCERRADO, { status: 202 });
+      }
+      gets += 1;
+      if (gets === 2) {
+        // A consulta em segundo plano fica pendurada até o teste soltá-la.
+        return new Promise<Response>((resolve) => {
+          releaseStalePoll = resolve;
+        });
+      }
+      return Response.json(AGUARDANDO_PIPELINE);
+    });
+    await renderChallenge();
+    await screen.findByText('Aguardando pipeline');
+
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar desafio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e finalizar' }));
+    expect(await screen.findByText('Desafio encerrado')).toBeInTheDocument();
+
+    await act(async () => releaseStalePoll(Response.json(AGUARDANDO_PIPELINE)));
+
+    expect(screen.getByText('Desafio encerrado')).toBeInTheDocument();
+    expect(screen.queryByText('Aguardando pipeline')).not.toBeInTheDocument();
+  });
+
+  it('não consulta de novo nos estados em que só o candidato muda algo', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    serve(CODE_CHALLENGE);
+    await renderChallenge();
+
+    await screen.findByRole('heading', { name: 'Etapa 2 de 3' });
+    const before = fetchMock.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS * 3));
+
+    expect(fetchMock.mock.calls.length).toBe(before);
+  });
+});

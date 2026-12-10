@@ -363,5 +363,120 @@
       "error": "Não foi possível revogar. Tente de novo.",
       "alreadyRevoked": "Este certificado já foi revogado."
     }
+  },
+  "Challenge": {
+    "loading": "Carregando o desafio…",
+    "loadError": "Não foi possível carregar o desafio.",
+    "retry": "Tentar de novo",
+    "terms": {
+      "eyebrow": "Code challenge",
+      "title": "Termo e início",
+      "heading": "Antes de começar o code challenge",
+      "intro": "Leia com atenção. Estas regras valem para a nota e para o que aparece no certificado.",
+      "rules": {
+        "deadline": {
+          "title": "O prazo de 1 hora começa quando o repositório fica pronto.",
+          "detail": "Não dá para pausar."
+        },
+        "repo": {
+          "title": "O repositório é público, na sua conta.",
+          "detail": "Ele é criado a partir do template, com um nome gerado ao iniciar.",
+          "detailWithLogin": "Fica na conta {login} do GitHub, criado a partir do template, com um nome gerado ao iniciar."
+        },
+        "steps": {
+          "title": "São 3 etapas. Para avançar, 100% dos testes da etapa precisam passar.",
+          "detail": "Os testes rodam no GitHub Actions a cada push."
+        },
+        "files": {
+          "title": "Altere só os arquivos permitidos de cada etapa.",
+          "detail": "Um envio com outro arquivo alterado é recusado."
+        },
+        "ai": {
+          "title": "Você pode usar IA para programar.",
+          "detail": "Na defesa técnica, a IA pergunta por que o código é assim."
+        }
+      },
+      "accept": "Entendo que o repositório e as evidências da avaliação serão públicos.",
+      "start": "Iniciar desafio",
+      "clockHint": "O cronômetro começa depois deste clique.",
+      "githubRequired": "Conecte sua conta do GitHub para iniciar o desafio.",
+      "connectGithub": "Conectar GitHub",
+      "repoNote": "O nome do repositório aparece quando ele é criado.",
+      "scopesLabel": "Escopos do GitHub",
+      "actionError": "Não foi possível iniciar o desafio. Tente de novo."
+    },
+    "provision": {
+      "eyebrow": "Code challenge",
+      "creatingTitle": "Preparando o desafio",
+      "failedTitle": "Não foi possível criar o repositório",
+      "creating": "Criando o repositório na sua conta do GitHub…",
+      "creatingHint": "O prazo de 1 hora só começa quando o repositório e o webhook estiverem prontos.",
+      "failedBody": "O prazo não começou e esta tentativa não foi gasta. O GitHub respondeu:",
+      "retry": "Tentar de novo",
+      "actionError": "Não foi possível tentar de novo. Tente mais uma vez."
+    },
+    "closed": {
+      "eyebrow": "Code challenge",
+      "title": "Desafio encerrado",
+      "reason": {
+        "FINISHED": "Você finalizou o desafio.",
+        "DEADLINE": "O prazo de 1 hora acabou."
+      },
+      "stepsDone": "{done} de {total} etapas concluídas",
+      "testsScore": "{score} de {max} pontos nos testes",
+      "analyzing": "Analisando o código da sua solução…"
+    },
+    "steps": {
+      "eyebrow": "Code challenge",
+      "title": "Etapa {current} de {total}",
+      "timeLabel": "Tempo restante",
+      "variant": "Variante {variant}",
+      "openRepo": "Abrir no GitHub",
+      "label": "Etapa {number}",
+      "state": {
+        "DONE": "Concluída",
+        "IN_PROGRESS": "Em andamento",
+        "LOCKED": "Bloqueada"
+      },
+      "unlocksAfter": "libera após a etapa {number}",
+      "testsCount": "{passed}/{total} testes",
+      "noPush": "sem push ainda",
+      "tests": {
+        "title": "Testes do push {sha}",
+        "summary": "{passed} de {total} passando",
+        "passed": "passou",
+        "failed": "falhou",
+        "rule": "Para avançar, todos os testes da etapa precisam passar.",
+        "running": "O pipeline do último push está rodando…",
+        "empty": "Faça um push no repositório para ver os testes da etapa."
+      },
+      "waitingPipeline": "Aguardando pipeline",
+      "allowed": {
+        "title": "Arquivos que você pode alterar",
+        "hint": "Um envio que altere qualquer outro arquivo é recusado e não gasta tentativa."
+      },
+      "lastPush": {
+        "title": "Último push",
+        "hint": "Horário registrado pelo servidor do Skillproof quando o webhook chegou.",
+        "afterDeadline": "Recebido depois do prazo; foi registrado e ignorado."
+      },
+      "submit": "Enviar etapa {step}",
+      "finish": {
+        "button": "Finalizar desafio",
+        "confirm": "Você tem {done} de {total} etapas concluídas. Depois de finalizar, não é possível enviar mais nada.",
+        "confirmButton": "Confirmar e finalizar",
+        "back": "Voltar"
+      },
+      "actionError": "Não foi possível concluir a ação. Tente de novo."
+    },
+    "decision": {
+      "filesTitle": "Envio recusado: {count, plural, one {# arquivo fora do escopo} other {# arquivos fora do escopo}} da etapa {step}",
+      "filesBody": "A etapa só avança quando o commit altera apenas os arquivos permitidos. O tempo continua correndo e este envio não gasta tentativa.",
+      "revert": "Para desfazer",
+      "testsTitle": "Envio recusado: {count, plural, one {# teste falhou} other {# testes falharam}} na etapa {step}",
+      "testsBody": "Corrija, faça push e envie de novo. O tempo continua correndo.",
+      "pipelineNotFound": "Pipeline não encontrado para este commit",
+      "pipelineNotFoundBody": "O GitHub não tem nenhuma execução do grade.yml para este commit. A etapa segue em andamento: faça um novo push e envie de novo."
+    }
   }
 }
