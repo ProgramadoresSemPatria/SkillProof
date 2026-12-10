@@ -1,9 +1,13 @@
 import { Controller, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
+import { ApiBody, ApiOkResponse, ApiResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { DomainError } from '../common/domain-error';
 import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
+import { requestExample, responseExample, officialContract } from '../common/openapi-contract';
+import { problemSchema } from '../common/problem.schema';
 import { buildMe } from './domain/me';
+import { meResponseSchema } from './me.schema';
 import { validateLogin } from './domain/login-validation';
 import { clearSessionCookies, setSessionCookies } from './session-cookies';
 import { SessionService } from './session.service';
@@ -17,6 +21,59 @@ export class SessionController {
 
   @Post('login')
   @HttpCode(200)
+  @ApiBody({
+    schema: officialContract.components.schemas.LoginRequest,
+    examples: { login: { summary: 'login', value: requestExample('/v1/auth/login', 'post', 'login') } },
+  })
+  @ApiOkResponse({
+    description: 'Autenticado; cookies de sessão definidos',
+    schema: meResponseSchema,
+    examples: {
+      'dashboard-em-andamento': {
+        summary: 'dashboard-em-andamento',
+        value: responseExample('/v1/auth/login', 'post', '200', 'dashboard-em-andamento'),
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validação falhou',
+    content: {
+      'application/problem+json': {
+        schema: problemSchema,
+        examples: {
+          'erro-validacao': { summary: 'erro-validacao', value: responseExample('/v1/auth/login', 'post', '400', 'erro-validacao') },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Credenciais inválidas. Mesma resposta para e-mail inexistente e senha errada.',
+    content: {
+      'application/problem+json': {
+        schema: problemSchema,
+        examples: {
+          'credenciais-invalidas': {
+            summary: 'credenciais-invalidas',
+            value: responseExample('/v1/auth/login', 'post', '401', 'credenciais-invalidas'),
+          },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 423,
+    description: 'Login bloqueado por 15 minutos após 5 erros',
+    content: {
+      'application/problem+json': {
+        schema: problemSchema,
+        examples: {
+          'login-bloqueado': { summary: 'login-bloqueado', value: responseExample('/v1/auth/login', 'post', '423', 'login-bloqueado') },
+        },
+      },
+    },
+  })
   async login(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const validation = validateLogin((req.body as Record<string, unknown>) ?? {});
     if (!validation.ok) {
@@ -33,6 +90,17 @@ export class SessionController {
 
   @Post('refresh')
   @HttpCode(204)
+  @ApiResponse({ status: 204, description: 'Novos cookies de sessão definidos' })
+  @ApiResponse({
+    status: 401,
+    description: 'Refresh ausente, revogado ou expirado (AUTH-07)',
+    content: {
+      'application/problem+json': {
+        schema: problemSchema,
+        examples: { 'nao-autenticado': { summary: 'nao-autenticado', value: responseExample('/v1/auth/refresh', 'post', '401', 'nao-autenticado') } },
+      },
+    },
+  })
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const refreshToken = req.cookies?.refresh_token as string | undefined;
     if (!refreshToken) {

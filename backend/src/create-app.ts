@@ -1,10 +1,12 @@
 import 'reflect-metadata';
 import cookieParser from 'cookie-parser';
 import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import type { AppConfig } from './config/config';
 import { APP_CONFIG } from './config/config.module';
 import { ProblemDetailsFilter } from './common/problem-details.filter';
+import { swaggerSubmitMethods } from './config/domain/swagger-read-only';
 
 export async function createApp() {
   const app = await NestFactory.create(AppModule);
@@ -16,6 +18,12 @@ export async function createApp() {
   // CORS só importa quando o navegador chama o backend diretamente; a chamada
   // servidor-a-servidor do Next.js (rewrites via API_URL) não passa por CORS.
   app.enableCors({ origin: config.frontendOrigin, credentials: true });
+
+  // Swagger só pra testar as rotas já implementadas localmente; em produção
+  // fica só leitura (sem "try it out") — o schema vem dos mesmos decorators
+  // que o teste de contrato (T11) valida contra api.openapi.yaml.
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('SkillProof API').setVersion('1').build());
+  SwaggerModule.setup('v1/docs', app, document, { swaggerOptions: { supportedSubmitMethods: swaggerSubmitMethods(process.env.NODE_ENV) } });
 
   return app;
 }
