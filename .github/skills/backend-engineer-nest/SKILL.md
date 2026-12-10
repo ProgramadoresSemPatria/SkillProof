@@ -204,9 +204,12 @@ handoff.
 - Ao reportar um bug, débito técnico ou achado de revisão/audit, sempre abra
   uma issue com label e type (`Bug`, `Task` ou `Feature`, via
   `gh api graphql` com `updateIssue`/`issueTypeId`) — nunca sem os dois.
+- Atribua ao Caio toda issue criada a pedido dele (`gh issue create --assignee @me`).
 - Ao criar issues, preencha os campos `Priority` e `Effort` com base no impacto
   e no tamanho do trabalho descritos na própria issue. Use os valores disponíveis
   no projeto e explique a classificação no corpo quando não houver opção óbvia.
+- Ao encerrar uma entrega, relate apenas as tasks concluídas desde o último
+  relatório, com seus IDs e evidências. Se nenhuma foi concluída, informe isso.
 - Ao terminar trabalho de feature, atualize somente a subseção `### Caio` em
   `.specs/STATE.md`, de acordo com o protocolo de handoff do repositório. Não
   commite, faça push ou abra PR sem solicitação explícita.
