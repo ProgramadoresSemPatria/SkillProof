@@ -81,7 +81,10 @@
 
 ### Caio
 
-Sem handoff ainda.
+- **Na `develop`**: schema e migration (#41), banco e CI (#43), cadastro e sessão inicial na mesma transação (T23, #46).
+- **Branch `feat/api-sessao-guards`**: T24 cobre login, bloqueio, rotação de refresh e logout; T25 adiciona os guards e protege `GET /v1/me`.
+- **Após o merge**: comparar o `backend/` com `feat/auth-conta` antes de remover a referência (#44).
+- **Próximo trabalho**: T11 (teste de contrato do Nest) e T21 (precedência do status do certificado) seguem pendentes. T26–T31 não fazem parte desta entrega; os dados de tentativa, certificado e GitHub em `/me` dependem das próximas etapas.
 
 ### Matheus
 
