@@ -22,28 +22,33 @@ alterações existentes no worktree.
    `gh`. Confirme branch, diff e arquivos não rastreados. Leia as decisões e
    o handoff em `.specs/STATE.md` e os documentos e contratos relevantes.
    Compare tudo com o código atual; relate divergências.
-2. Se a issue executar uma tarefa de `tasks.md`, ative `tlc-spec-driven` e
+2. Antes de começar a resolução, consulte as branches vinculadas com
+   `gh issue develop <número> --list` e mude para a branch correspondente,
+   buscando-a do remoto se necessário. Preserve alterações locais e não use
+   checkout destrutivo nem stash automático. Se não houver branch vinculada,
+   houver mais de uma ou a troca não for segura, pare e peça orientação.
+3. Se a issue executar uma tarefa de `tasks.md`, ative `tlc-spec-driven` e
    siga o Execution Protocol. Se não estiver disponível, pare.
-3. Trace o fluxo afetado, inclusive os chamadores. Para bugs, identifique a
+4. Trace o fluxo afetado, inclusive os chamadores. Para bugs, identifique a
    causa raiz e corrija no ponto compartilhado. Peça decisão ao usuário quando
    os critérios ou o comportamento necessário forem ambíguos.
-4. Implemente a menor solução completa: reutilize código existente e recursos
+5. Implemente a menor solução completa: reutilize código existente e recursos
    nativos antes de adicionar dependências ou abstrações. Não sacrifique
    validação, segurança, acessibilidade, concorrência ou tratamento de erros.
    Mudanças de API seguem contrato primeiro e regeneração dos clientes; nunca
    edite tipos gerados manualmente.
-5. Adicione testes focados nos critérios e casos de borda afetados. Execute os
+6. Adicione testes focados nos critérios e casos de borda afetados. Execute os
    gates apropriados de `backend-engineer-nest` e os linters existentes; testes
    e2e que apagam dados só usam PostgreSQL isolado. Não chame serviços de IA
    pagos nos testes. Informe qualquer validação não executada ou bloqueada.
-6. À medida que cada item do checklist da issue for concluído e verificado,
+7. À medida que cada item do checklist da issue for concluído e verificado,
    marque-o no GitHub. Preserve os demais itens e não marque trabalho parcial.
-7. Após o merge do PR vinculado à issue, confirme que o pipeline de testes do
+8. Após o merge do PR vinculado à issue, confirme que o pipeline de testes do
    PR está verde. Só então exclua a branch remota de origem vinculada ao PR,
    após verificar que não é branch protegida nem usada por outro PR aberto e
    obter autorização explícita para a exclusão. Se o pipeline falhar, estiver
    pendente ou ausente, preserve a branch e informe o bloqueio.
-8. Relate o resultado e somente as tasks concluídas nesta entrega, com
+9. Relate o resultado e somente as tasks concluídas nesta entrega, com
    evidências. Se nenhuma foi concluída, diga isso. Informe o que não foi
    verificado e os riscos relevantes.
 
