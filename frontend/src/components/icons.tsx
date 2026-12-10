@@ -49,6 +49,14 @@ export function CloseIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
+export function LogoutIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className}>
+      <path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" />
+    </svg>
+  );
+}
+
 export function AlertCircleIcon({ className = 'size-[18px]' }: { className?: string }) {
   return (
     <svg {...ICON_PROPS} className={className}>

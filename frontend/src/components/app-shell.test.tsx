@@ -1,11 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
+import { toast } from 'sonner';
 import { AppShell } from './app-shell';
 
+const push = vi.fn();
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/dashboard',
+  useRouter: () => ({ push }),
 }));
 
 async function renderShell() {
@@ -88,5 +92,49 @@ describe('AppShell no celular', () => {
     await renderShell();
 
     expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('AppShell, botão Sair', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.mocked(toast.error).mockClear();
+    fetchMock.mockReset();
+    push.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it('fica no rodapé do menu lateral', async () => {
+    const { menu } = await renderShell();
+
+    expect(menu).toContainElement(screen.getByRole('button', { name: 'Sair' }));
+  });
+
+  it('AUTH-07 encerra a sessão na API e leva ao login', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await renderShell();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/login'));
+    const request = fetchMock.mock.calls[0]?.[0] as Request;
+    expect(request.method).toBe('POST');
+    expect(new URL(request.url).pathname).toBe('/api/v1/auth/logout');
+  });
+
+  it('AUTH-07 se a API falhar, continua logado e mostra o erro', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
+    await renderShell();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Sair' })).toBeEnabled();
   });
 });

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { CloseIcon, MenuIcon } from './icons';
+import { LogoutButton } from './logout-button';
 
 interface ShellFrameProps {
   /** Link com a logo: fica no topo do menu e, no celular, também na barra do topo. */
@@ -75,6 +76,9 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
           </button>
         </div>
         {nav}
+        <div className="mt-auto">
+          <LogoutButton />
+        </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-17 shrink-0 items-center gap-2 border-b border-line px-2 md:px-8">
