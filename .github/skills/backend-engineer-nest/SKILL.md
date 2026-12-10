@@ -129,6 +129,30 @@ handoff.
   Na verificação, só exibir evidências nos status permitidos pela spec; nunca
   revelar questões teóricas ou sinais de integridade.
 
+## Desempenho do Nest e Postgres
+
+- Antes de otimizar, meça em staging a duração total e o p95 da rota, o número
+  e a duração das consultas e a espera por conexão, sem registrar cookies,
+  credenciais ou parâmetros sensíveis. Compare chamadas após ociosidade,
+  aquecidas e concorrentes; `GET /v1/me` autenticado é um ponto de partida.
+- Se só a primeira chamada for lenta, investigue tanto o despertar do container
+  quanto o do Neon. Para a demo, o design prevê uma réplica fixa da API;
+  aqueça com uma operação de leitura do banco, pois `/v1/health` não prova
+  que uma consulta ao banco funciona.
+- Se uma leitura simples continuar lenta com tudo aquecido, meça `SELECT 1`
+  a partir da Azure com conexão reutilizada. Avalie a distância entre regiões e
+  reduza idas e voltas ao banco.
+- Se uma rota específica for lenta, elimine consultas repetidas e busque só os
+  campos necessários. Antes de criar índices, analise a consulta com
+  `EXPLAIN (ANALYZE, BUFFERS)` em staging, considerando que `ANALYZE` executa
+  a consulta.
+- Sob concorrência, confira o pooler do Neon em `DATABASE_URL`, a espera por
+  conexões e os limites do banco. Dimensione o pool considerando todas as
+  réplicas; use `DATABASE_URL_UNPOOLED` para migrations e pg-boss, conforme o
+  design. Mais réplicas podem aumentar a contenção.
+- Não adicione NGINX, cache, índices ou réplicas como solução genérica para
+  lentidão no banco: escolha a intervenção com base na medição.
+
 ## Implementação e validação
 
 - Faça mudanças cirúrgicas, seguindo padrões e dependências do código atual.
