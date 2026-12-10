@@ -502,5 +502,60 @@
       "questions": "Preparing the defense questions",
       "inProgress": "in progress"
     }
+  },
+  "Defense": {
+    "loading": "Loading the defense…",
+    "loadError": "Could not load the defense.",
+    "retry": "Try again",
+    "actionError": "Could not complete that. Try again.",
+    "eyebrow": "Stage 3 of 4",
+    "pageTitle": "Technical defense",
+    "start": {
+      "badge": "Code challenge passed",
+      "title": "An AI read your code. Now it wants to understand your decisions.",
+      "intro": "It will ask about decisions you made and what you would change. You have until {deadline} to start.",
+      "rules": {
+        "questions": "{total} questions about the code of your final commit, one at a time",
+        "time": "{minutes, plural, one {# minute} other {# minutes}} per answer; the clock does not pause if you leave the page",
+        "timeSeconds": "{seconds} seconds per answer; the clock does not pause if you leave the page",
+        "timeGeneric": "Each answer has a time limit counted on the server; it does not pause if you leave the page",
+        "paste": "Pasting is disabled in the answer field",
+        "content": "Technical content counts. Length, fluency and typos do not",
+        "retry": "Below 60, you get one more try with new questions"
+      },
+      "begin": "Start the defense",
+      "deadline": {
+        "label": "Time left to start",
+        "hours": "{hours} h {minutes} min",
+        "minutesOnly": "{minutes} min",
+        "note": "If the defense does not start within 24 hours, it counts as a failed try."
+      }
+    },
+    "interview": {
+      "title": "Question {index} of {total}",
+      "interviewer": "AI interviewer",
+      "you": "You",
+      "questionTag": "Question {index}",
+      "basedOnCode": "Based on your code",
+      "lines": "lines {start}-{end}",
+      "expired": "Time is up: the answer was recorded as empty.",
+      "waiting": "Waiting for your answer",
+      "generating": "The AI is preparing the next question…",
+      "timeLabel": "Time to answer",
+      "answerLabel": "Your answer",
+      "send": "Send answer",
+      "lockHint": "Pasting is disabled in this stage.",
+      "perAnswer": "Each answer's time is counted on the server.",
+      "rubricTitle": "How the defense is graded",
+      "rubricNote": "Technical content counts. Answer length, fluency and typos do not."
+    },
+    "evaluating": {
+      "title": "Answers submitted",
+      "body": "The AI is grading your {total} answers with the defense rubric. The final result follows shortly.",
+      "registered": "{total} answers recorded",
+      "criteria": "Grading by criterion",
+      "inProgress": "in progress",
+      "final": "Final score and certificate issuance"
+    }
   }
 }
