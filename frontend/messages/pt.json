@@ -112,6 +112,64 @@
     "start": "Começar pela teoria",
     "startError": "Não foi possível iniciar a trilha. Tente novamente."
   },
+  "Theory": {
+    "eyebrow": "Avaliação teórica",
+    "loading": "Carregando a teoria…",
+    "loadError": "Não foi possível carregar a teoria.",
+    "retry": "Tentar de novo",
+    "actionError": "Não foi possível concluir a ação. Tente de novo.",
+    "question": {
+      "title": "Questão {index} de {total}",
+      "timeLabel": "Tempo nesta questão",
+      "options": "Alternativas",
+      "confirm": "Confirmar resposta",
+      "lockHint": "Depois de confirmar não é possível voltar. Se o tempo acabar, a questão conta como errada.",
+      "expired": "O tempo da questão {index} acabou. Ela foi registrada como errada.",
+      "expiredNextShort": "A próxima questão já começou.",
+      "map": {
+        "title": "Questões",
+        "answered": "Respondida",
+        "current": "Atual",
+        "pending": "Pendente",
+        "expired": "Expirada",
+        "summary": "{answered} respondidas · {remaining} restantes. Cada questão tem tempo limite e as respostas confirmadas não podem ser alteradas.",
+        "serverNote": "O tempo é contado no servidor. Se a conexão cair, você volta para esta mesma questão."
+      }
+    },
+    "result": {
+      "title": "Resultado da teoria",
+      "scoreOf": "de 100",
+      "badge": {
+        "PASSED": "Teoria concluída",
+        "RETRY_AVAILABLE": "Abaixo do mínimo",
+        "FAILED": "Tentativa encerrada"
+      },
+      "headline": {
+        "PASSED": "{correct} de {total} questões corretas.",
+        "below": "Você fez {score} na teoria. O mínimo é {min}."
+      },
+      "body": {
+        "PASSED": "Próxima etapa: o code challenge, num repositório público na sua conta do GitHub.",
+        "RETRY_AVAILABLE": "Foram {correct} de {total} questões corretas. Você tem mais uma tentativa nesta etapa, com um novo sorteio de {total} questões. Se a nota ficar abaixo de {min} de novo, a tentativa termina e começa uma espera antes de uma nova tentativa.",
+        "FAILED": "Foram {correct} de {total} questões corretas. Esta foi a última tentativa da etapa.",
+        "FAILED_UNTIL": "Foram {correct} de {total} questões corretas. Esta foi a última tentativa da etapa. Você poderá começar de novo a partir de {until}."
+      },
+      "toChallenge": "Ir para o code challenge",
+      "redo": "Refazer a teoria",
+      "toDashboard": "Voltar ao painel",
+      "stats": {
+        "correct": "Questões corretas",
+        "correctValue": "{correct} de {total}",
+        "tries": "Tentativas nesta etapa",
+        "triesValue": "{tryNumber} de {maxTries}",
+        "minimum": "Nota mínima"
+      },
+      "privacy": {
+        "title": "As questões e o gabarito não são mostrados.",
+        "body": "Assim o banco de questões continua valendo para a próxima tentativa. Na verificação pública, só a nota da teoria aparece."
+      }
+    }
+  },
   "Dashboard": {
     "title": "Início",
     "loading": "Carregando…",
