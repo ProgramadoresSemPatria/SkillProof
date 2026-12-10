@@ -71,13 +71,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 12 do web (`frontend/`): T76 (telas do admin) concluída na `feat/web-admin`, ainda sem PR. Próxima é a T77 (hook de integridade), na Phase 13
+- **Phase / Task**: Phase 12 do web (`frontend/`): T76 (telas do admin) concluída na `feat/web-admin`, com o PR #51 aberto para a `develop` e CI verde. Próxima é a T77 (hook de integridade), na Phase 13
 - **Completed**: T1, T4, T9, T70 a T75 (T75 mesclada na `develop`) e T76: lista em `/admin` (`features/admin/attempts-list.tsx`, filtros e `?page=` na URL em `filters.ts`), detalhe em `/admin/attempts/[id]` (`attempt-detail.tsx`, notas, sinais, alertas, retomar, zerar carência), modal de revogação com motivo (`revoke-dialog.tsx`) e `components/admin-shell.tsx`; 20 testes em `app/admin/`. Vitest 97 de 97, typecheck e lint limpos. Decisões e divergências no `context.md`, "Telas do admin do web, T76"
 - **In-progress** (file:line): none
-- **Next step**: rodar a `open-code-review-delegate` sobre `--from origin/develop`, corrigir os achados críticos e altos, abrir o PR para a `develop` (seções Summary, Evidence, Merge Danger, Blast Radius) e depois seguir com a T77. Rodar a revisão de novo se o PR receber commits
+- **Next step**: depois do merge do PR #51, seguir com a T77. A revisão já rodou (achados corrigidos no `3b58469`); rodar de novo se o PR receber commits de código
 - **Blockers**: o web não esconde o painel de quem não é admin; só reage ao 403 da API (decidir se uma task própria cobre isso). Certificados e Alertas técnicos no admin dependem de endpoints de listagem no contrato (Caio). Quando a T78 existir, trocar `DASHBOARD_HREF` em `tracks.tsx` pela teoria. `Dashboard` e `Tracks` repetem a carga do `/v1/me`; um hook `useMe` resolveria, fora do escopo. O `/v1/me` não traz as notas por etapa que o design mostra (mudança de contrato com o Caio). O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
 - **Uncommitted files**: none
-- **Branch**: `feat/web-admin` (sai da `develop`; commits `32be904` e `758a90d`)
+- **Branch**: `feat/web-admin` (sai da `develop`; commits `32be904`, `758a90d` e `3b58469`)
 
 ### Caio
 
