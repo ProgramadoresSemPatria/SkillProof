@@ -1,0 +1,301 @@
+// Schema Prisma da SkillProof (T5). Fonte da verdade:
+// .specs/features/certification-platform/design.md (seção "Data Models").
+// Colunas para o que é filtrado ou entra em regra; JSONB para documentos (D2-Q2).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum Track {
+  AI_ENGINEER
+  FULL_STACK
+  DATA_ENGINEER
+}
+
+enum AttemptStatus {
+  THEORY
+  CHALLENGE
+  ANALYZING
+  DEFENSE
+  EVALUATING
+  APPROVED
+  FAILED
+  PAUSED
+}
+
+enum Stage {
+  THEORY
+  CHALLENGE
+  DEFENSE
+}
+
+enum SubmissionStatus {
+  PENDING_PIPELINE
+  PIPELINE_NOT_FOUND
+  REJECTED_FILES
+  REJECTED_TESTS
+  ACCEPTED
+}
+
+enum SignalKind {
+  TAB_SWITCH
+  WINDOW_BLUR
+  PASTE_ATTEMPT
+  COPY_ATTEMPT
+  QUICK_ANSWER_AFTER_RETURN
+  CONCENTRATED_COMMIT
+}
+
+model User {
+  id               String    @id @default(uuid())
+  name             String
+  email            String    @unique
+  passwordHash     String // argon2id (AUTH-04)
+  role             UserRole  @default(USER) // admin por seed
+  certifiedTrack   Track? // trava de role (CERT-05)
+  cooldownUntil    DateTime? // carência (ATT-03, ATT-04)
+  failedLogins     Int       @default(0)
+  loginLockedUntil DateTime? // AUTH-06
+  createdAt        DateTime  @default(now())
+
+  github        GithubAccount?
+  attempts      Attempt[]
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique // SHA-256 do token opaco; o valor em claro nunca é persistido
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model GithubAccount {
+  userId         String @id
+  githubId       BigInt @unique // GH-04
+  login          String
+  tokenEncrypted Bytes // AES-256-GCM (GH-02)
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Attempt {
+  id                  String         @id @default(uuid())
+  userId              String
+  track               Track
+  status              AttemptStatus
+  pausedFrom          AttemptStatus?
+  frozenDeadlines     Json? // ATT-10
+  theoryTries         Int            @default(0)
+  challengeTries      Int            @default(0)
+  defenseTries        Int            @default(0)
+  theoryScore         Int?
+  challengeScore      Int?
+  defenseScore        Int?
+  finalScore          Int?
+  hasIntegritySignals Boolean        @default(false) // filtro ADM-01
+  llmCostUsdMicros    Int            @default(0)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  endedAt             DateTime?
+
+  user            User              @relation(fields: [userId], references: [id])
+  theorySessions  TheorySession[]
+  challengeRuns   ChallengeRun[]
+  defenseSessions DefenseSession[]
+  certificate     Certificate?
+  signals         IntegritySignal[]
+  alerts          AdminAlert[]
+  timeline        TimelineEvent[]
+
+  @@index([status, track, hasIntegritySignals])
+}
+
+// Índice único parcial "uma tentativa ativa por usuário" (ATT-02). O Prisma
+// não expressa índices parciais em schema.prisma; é adicionado à mão na
+// migration gerada:
+// CREATE UNIQUE INDEX one_active_attempt ON "Attempt"("userId") WHERE status NOT IN ('APPROVED','FAILED');
+
+model Question {
+  id      String // id estável do YAML
+  version String // hash do conteúdo
+  track   Track
+  content Json // enunciado e alternativas pt/en, alternativa correta, tags
+  active  Boolean @default(true)
+
+  @@id([id, version])
+  @@index([track, active])
+}
+
+model TheorySession {
+  id                 String    @id @default(uuid())
+  attemptId          String
+  tryNumber          Int
+  questions          Json // [{questionId, version, optionOrder}] (THEO-01, THEO-02)
+  answers            Json // [{index, optionId|null, correct, answeredAt, expired}]
+  currentIndex       Int       @default(0)
+  questionDeadlineAt DateTime?
+  deadlineVersion    Int       @default(0)
+  score              Int?
+  startedAt          DateTime  @default(now())
+  finishedAt         DateTime?
+
+  attempt Attempt @relation(fields: [attemptId], references: [id])
+
+  @@unique([attemptId, tryNumber])
+}
+
+model ChallengeRun {
+  id               String    @id @default(uuid())
+  attemptId        String
+  tryNumber        Int
+  seed             String
+  variant          String
+  repoOwner        String?
+  repoName         String?
+  repoUrl          String?
+  baseSha          String?
+  webhookId        BigInt?
+  webhookSecretEnc Bytes?
+  provisionStatus  String // PENDING | READY | FAILED (CHAL-06)
+  provisionError   String?
+  deadlineAt       DateTime?
+  deadlineVersion  Int       @default(0)
+  currentStep      Int       @default(1)
+  stepsDone        Int       @default(0)
+  finalSha         String?
+  closedAt         DateTime?
+
+  attempt     Attempt          @relation(fields: [attemptId], references: [id])
+  pushes      Push[]
+  submissions StepSubmission[]
+  review      CodeReview?
+
+  @@unique([attemptId, tryNumber])
+}
+
+model Push {
+  id             String   @id @default(uuid())
+  challengeRunId String
+  sha            String
+  receivedAt     DateTime @default(now()) // horário do servidor (CHAL-08)
+  afterDeadline  Boolean
+
+  challengeRun ChallengeRun @relation(fields: [challengeRunId], references: [id])
+
+  @@index([challengeRunId, receivedAt])
+}
+
+model StepSubmission {
+  id             String           @id @default(uuid())
+  challengeRunId String
+  step           Int
+  sha            String
+  status         SubmissionStatus
+  forbiddenFiles Json? // CHAL-10
+  testResults    Json? // por teste: nome, passou (VER-07)
+  workflowRunId  BigInt?
+  runCreatedAt   DateTime?
+  createdAt      DateTime         @default(now())
+  decidedAt      DateTime?
+
+  challengeRun ChallengeRun @relation(fields: [challengeRunId], references: [id])
+}
+
+model CodeReview {
+  id                  String   @id @default(uuid())
+  challengeRunId      String   @unique
+  score               Int // 0-40
+  criteria            Json // por critério: nota, justificativa, citações (REV-02)
+  investigationPoints Json // REV-03
+  omittedFiles        Json // caminhos cortados pelo limite de tokens do ai; a defesa usa os demais
+  model               String
+  createdAt           DateTime @default(now())
+
+  challengeRun ChallengeRun @relation(fields: [challengeRunId], references: [id])
+}
+
+model DefenseSession {
+  id               String    @id @default(uuid())
+  attemptId        String
+  tryNumber        Int
+  unlockedAt       DateTime
+  startDeadlineAt  DateTime // 24 h (DEF-01, DEF-14)
+  startedAt        DateTime?
+  totalQuestions   Int // 6, ou 3 no modo demo
+  turns            Json // [{question, anchor, answer, answeredAt, expired}]
+  currentIndex     Int       @default(0)
+  answerDeadlineAt DateTime?
+  deadlineVersion  Int       @default(0)
+  evaluation       Json? // por critério (DEF-09)
+  score            Int?
+  finishedAt       DateTime?
+
+  attempt Attempt @relation(fields: [attemptId], references: [id])
+
+  @@unique([attemptId, tryNumber])
+}
+
+model Certificate {
+  id           String    @id @default(uuid())
+  code         String    @unique
+  attemptId    String    @unique
+  payload      Json // payload canônico (CERT-02)
+  payloadHash  String
+  signature    String
+  keyId        String
+  issuedAt     DateTime
+  expiresAt    DateTime // issuedAt + 2 anos
+  revokedAt    DateTime?
+  revokeReason String?
+
+  attempt Attempt @relation(fields: [attemptId], references: [id])
+}
+
+model IntegritySignal {
+  id         String     @id @default(uuid())
+  attemptId  String
+  kind       SignalKind
+  stage      Stage
+  detail     Json? // questão/pergunta, % do commit
+  occurredAt DateTime   @default(now())
+
+  attempt Attempt @relation(fields: [attemptId], references: [id])
+}
+
+model AdminAlert {
+  id         String    @id @default(uuid())
+  attemptId  String
+  kind       String // AI_UNAVAILABLE, GITHUB_UNAVAILABLE, COST_CEILING…
+  message    String
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  attempt Attempt @relation(fields: [attemptId], references: [id])
+}
+
+model TimelineEvent {
+  id        String   @id @default(uuid())
+  attemptId String
+  kind      String // ATTEMPT_STARTED, THEORY_DONE, REPO_CREATED, STEP_ACCEPTED, CHALLENGE_CLOSED, DEFENSE_DONE, CERT_ISSUED
+  at        DateTime @default(now())
+  data      Json?
+
+  attempt Attempt @relation(fields: [attemptId], references: [id])
+
+  @@index([attemptId, at])
+}

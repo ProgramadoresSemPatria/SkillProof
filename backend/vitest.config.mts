@@ -13,7 +13,14 @@ export default defineConfig({
       },
       {
         plugins,
-        test: { name: 'e2e', include: ['test/**/*.e2e-spec.ts'] },
+        test: {
+          name: 'e2e',
+          include: ['test/**/*.e2e-spec.ts'],
+          setupFiles: ['test/support/setup-e2e.ts'],
+          // Specs e2e compartilham o mesmo Postgres de e2e; rodar em paralelo
+          // causa corrida entre a limpeza de uma suíte e os dados de outra.
+          fileParallelism: false,
+        },
       },
     ],
   },

@@ -1,5 +1,8 @@
 # Raiz pnpm própria: o backend tem o seu pnpm-lock.yaml e se instala de dentro da pasta.
 packages: []
 allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
   '@swc/core': true
   esbuild: true
+  prisma: true
