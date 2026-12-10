@@ -890,8 +890,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: banco com 39 questões recusado; questão alterada vira nova versão; etapa sem arquivos permitidos recusada
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: banco com 39 questões recusado; questão alterada vira nova versão; etapa sem arquivos permitidos recusada
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
