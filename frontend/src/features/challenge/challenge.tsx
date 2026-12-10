@@ -37,6 +37,9 @@ function leaveTarget(state: ChallengeState): string | null {
   return state.status === 'FAILED' ? RESULT_HREF : null;
 }
 
+/** Mensagem do toast de erro, por etapa da tela do desafio. */
+type ActionErrorKey = 'terms.actionError' | 'provision.actionError' | 'steps.actionError';
+
 /**
  * Carrega o estado do desafio e escolhe a tela pelo que a API devolve (CHAL-01..06, CHAL-09..13, CHAL-17, CHAL-24).
  * Nota, prazo e decisão de cada etapa são do servidor: o web só mostra e pede as ações.
@@ -107,8 +110,11 @@ export function Challenge() {
     }
   }, [target, router]);
 
-  /** Roda uma ação; `action` devolve o estado novo, ou `null` quando a API recusou. */
-  async function run(action: () => Promise<ChallengeState | null | 'reload'>) {
+  /**
+   * Roda uma ação; `action` devolve o estado novo, ou `null` quando a API recusou. `errorKey` escolhe a
+   * mensagem do toast: cada etapa da tela (termo, criação do repositório, envio) tem a sua.
+   */
+  async function run(action: () => Promise<ChallengeState | null | 'reload'>, errorKey: ActionErrorKey) {
     if (pending) {
       return;
     }
@@ -122,10 +128,10 @@ export function Challenge() {
         latestLoad.current += 1;
         setState(next);
       } else {
-        notifyError(t('actionError'));
+        notifyError(t(errorKey));
       }
     } catch {
-      notifyError(t('actionError'));
+      notifyError(t(errorKey));
     } finally {
       setPending(false);
     }
@@ -137,13 +143,13 @@ export function Challenge() {
         body: { acceptTerms: true },
       });
       return data ?? null;
-    });
+    }, 'terms.actionError');
 
   const retryProvision = () =>
     run(async () => {
       const { data } = await browserApi().POST('/v1/attempts/current/challenge/retry-provision');
       return data ?? null;
-    });
+    }, 'provision.actionError');
 
   const submitStep = (step: number) =>
     run(async () => {
@@ -152,13 +158,13 @@ export function Challenge() {
       });
       // A resposta é só o envio; o estado da etapa vem da consulta.
       return data ? 'reload' : null;
-    });
+    }, 'steps.actionError');
 
   const finish = () =>
     run(async () => {
       const { data } = await browserApi().POST('/v1/attempts/current/challenge/finish');
       return data ?? null;
-    });
+    }, 'steps.actionError');
 
   if (failed) {
     return (
