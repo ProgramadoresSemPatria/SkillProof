@@ -558,6 +558,50 @@
       "final": "Nota final e emissão do certificado"
     }
   },
+  "Certificate": {
+    "loading": "Carregando o certificado…",
+    "loadError": "Não foi possível carregar o certificado.",
+    "retry": "Tentar de novo",
+    "title": "Seu <accent>certificado</accent>",
+    "subtitle": "Compartilhe o link de verificação. Qualquer empresa confere a autenticidade sem precisar de conta.",
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "empty": {
+      "title": "Você ainda não tem certificado.",
+      "body": "O certificado é emitido quando você conclui uma certificação com aprovação.",
+      "backToPanel": "Voltar ao painel"
+    },
+    "card": {
+      "kind": "Certificado de competência técnica",
+      "certify": "Certificamos que",
+      "body": "concluiu com aprovação a avaliação teórica, o code challenge em repositório público e a defesa técnica conduzida por IA, e recebeu a certificação",
+      "issued": "Emissão",
+      "expires": "Validade",
+      "score": "Nota",
+      "scoreValue": "{score} / 100",
+      "code": "ID"
+    },
+    "actions": {
+      "title": "Ações",
+      "downloadPdf": "Baixar PDF",
+      "downloading": "Baixando o PDF…",
+      "downloadError": "Não foi possível baixar o PDF.",
+      "copyLink": "Copiar link de verificação",
+      "copied": "Link copiado",
+      "copyError": "Não foi possível copiar o link.",
+      "openPublic": "Abrir página pública",
+      "linkedin": "LinkedIn · em breve",
+      "status": "Status"
+    },
+    "status": {
+      "VALID": "Válido",
+      "REVOKED": "Revogado",
+      "EXPIRED": "Expirado"
+    }
+  },
   "Result": {
     "loading": "Carregando o resultado…",
     "pending": "Calculando o resultado…",

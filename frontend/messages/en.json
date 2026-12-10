@@ -558,6 +558,50 @@
       "final": "Final score and certificate issuance"
     }
   },
+  "Certificate": {
+    "loading": "Loading your certificate…",
+    "loadError": "Could not load your certificate.",
+    "retry": "Try again",
+    "title": "Your <accent>certificate</accent>",
+    "subtitle": "Share the verification link. Any company can check its authenticity without an account.",
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "empty": {
+      "title": "You don't have a certificate yet.",
+      "body": "The certificate is issued when you pass a certification.",
+      "backToPanel": "Back to dashboard"
+    },
+    "card": {
+      "kind": "Certificate of technical competence",
+      "certify": "This certifies that",
+      "body": "passed the theory assessment, the code challenge in a public repository and the AI-led technical defense, and was certified as",
+      "issued": "Issued",
+      "expires": "Valid until",
+      "score": "Score",
+      "scoreValue": "{score} / 100",
+      "code": "ID"
+    },
+    "actions": {
+      "title": "Actions",
+      "downloadPdf": "Download PDF",
+      "downloading": "Downloading the PDF…",
+      "downloadError": "Could not download the PDF.",
+      "copyLink": "Copy verification link",
+      "copied": "Link copied",
+      "copyError": "Could not copy the link.",
+      "openPublic": "Open public page",
+      "linkedin": "LinkedIn · coming soon",
+      "status": "Status"
+    },
+    "status": {
+      "VALID": "Valid",
+      "REVOKED": "Revoked",
+      "EXPIRED": "Expired"
+    }
+  },
   "Result": {
     "loading": "Loading your result…",
     "pending": "Calculating your result…",
