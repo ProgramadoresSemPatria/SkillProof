@@ -1,0 +1,24 @@
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { APP_CONFIG } from '../config/config.module';
+import type { AppConfig } from '../config/config';
+import { ACCESS_TOKEN_TTL_SECONDS } from './domain/tokens';
+import { HashingService } from './hashing.service';
+import { SessionService } from './session.service';
+import { SignupController } from './signup.controller';
+import { SignupService } from './signup.service';
+
+@Module({
+  imports: [
+    JwtModule.registerAsync({
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) => ({
+        secret: config.jwtSecret,
+        signOptions: { expiresIn: ACCESS_TOKEN_TTL_SECONDS },
+      }),
+    }),
+  ],
+  controllers: [SignupController],
+  providers: [HashingService, SessionService, SignupService],
+})
+export class AuthModule {}
