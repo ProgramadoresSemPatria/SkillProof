@@ -536,8 +536,10 @@
         "timeGeneric": "Each answer has a time limit counted on the server; it does not pause if you leave the page",
         "paste": "Pasting is disabled in the answer field",
         "content": "Technical content counts. Length, fluency and typos do not",
-        "retry": "Below 60, you get one more try with new questions"
+        "retry": "Below 60, you get one more try with new questions",
+        "lastTry": "Below 60 again, the attempt ends and a waiting period starts before a new attempt"
       },
+      "secondTry": "This is your 2nd try at the defense, with new questions about the same submitted code.",
       "begin": "Start the defense",
       "deadline": {
         "label": "Time left to start",
@@ -571,6 +573,21 @@
       "criteria": "Grading by criterion",
       "inProgress": "in progress",
       "final": "Final score and certificate issuance"
+    },
+    "redo": {
+      "badge": "Below the minimum",
+      "scoreOf": "of 100",
+      "headline": "You scored {score} on the defense. The minimum is {min}.",
+      "headlineNoScore": "Your 1st defense try did not reach the minimum of {min}.",
+      "body": "You have one more try in this stage, with new questions about the same submitted code. If the score is below {min} again, the attempt ends and a waiting period starts before a new attempt.",
+      "deadline": "You have until {deadline} to start the new try.",
+      "begin": "Redo the defense",
+      "toDashboard": "Back to dashboard",
+      "stats": {
+        "tries": "Tries in this stage",
+        "triesValue": "{tryNumber} of {maxTries}",
+        "minimum": "Minimum score"
+      }
     }
   },
   "Result": {

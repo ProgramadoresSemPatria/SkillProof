@@ -7,6 +7,7 @@ import { CARD } from '@/features/challenge/styles';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
 import { InterviewView } from './interview-view';
+import { RetryView } from './retry-view';
 import { StartView } from './start-view';
 
 type DefenseState = Schemas['DefenseState'];
@@ -19,10 +20,10 @@ const RESULT_HREF = '/attempt/result';
 
 /**
  * Estados em que a defesa já tem desfecho: `PASSED` e `FAILED` seguem para o resultado. Em
- * `RETRY_AVAILABLE` a tentativa continua ativa e o resultado ainda está `PENDING`: o dashboard
- * mostra a situação até existir tela para refazer a defesa.
+ * `RETRY_AVAILABLE` a tentativa continua ativa (o dashboard traria de volta para cá), então a
+ * própria tela oferece refazer a defesa (ATT-06, DEF-12).
  */
-const FINISHED: ReadonlyArray<DefenseState['status']> = ['PASSED', 'RETRY_AVAILABLE', 'FAILED'];
+const FINISHED: ReadonlyArray<DefenseState['status']> = ['PASSED', 'FAILED'];
 
 function EvaluatingView({ total }: { total: number }) {
   const t = useTranslations('Defense.evaluating');
@@ -118,9 +119,9 @@ export function Defense() {
   const finished = state !== null && FINISHED.includes(state.status);
   useEffect(() => {
     if (finished) {
-      router.replace(state?.status === 'RETRY_AVAILABLE' ? DASHBOARD_HREF : RESULT_HREF);
+      router.replace(RESULT_HREF);
     }
-  }, [finished, state?.status, router]);
+  }, [finished, router]);
 
   async function run(action: () => Promise<boolean>) {
     if (pending) {
@@ -212,6 +213,9 @@ export function Defense() {
 
       {state.status === 'AWAITING_START' ? (
         <StartView state={state} pending={pending} error={actionError} onStart={() => void start()} />
+      ) : state.status === 'RETRY_AVAILABLE' ? (
+        // Refazer usa o mesmo `start`: a API gera perguntas novas sobre o mesmo SHA (DEF-12).
+        <RetryView state={state} pending={pending} error={actionError} onRedo={() => void start()} />
       ) : state.status === 'EVALUATING' ? (
         <EvaluatingView total={state.totalQuestions} />
       ) : (
