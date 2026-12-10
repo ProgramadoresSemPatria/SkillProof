@@ -251,6 +251,17 @@ Decisões do Vandilson antes do T71, em entrevista.
 
 - **O eval do T48 cobre só a revisão de código.** O D2-Q5 previa as duas funções que dão nota sobre as ~10 soluções, mas o `evals/run_eval.py` avalia só a revisão, e o critério de troca para o Sonnet 5.5 vale para ela. A avaliação da defesa fica no Haiku 5.5 sem eval próprio. Descartado: estender o eval à defesa (exige respostas de exemplo ordenadas e gasta mais tokens). - user: "sobre a divergência, quero seguir sua recomendação."
 
+### Cadastro do web, T72 (2026-12-10)
+
+Decisões do Vandilson antes do T72, em entrevista. A tela de referência é `frontend/design/exports/02-cadastro.png`.
+
+- **A branch da T72 sai da `feat/web-sessao`**, porque a T72 usa o cliente da T71, que ainda estava em PR. - user: "Da feat/web-sessao (Recomendado)".
+- **E-mail já cadastrado mostra "E-mail ou senha inválidos", no formulário.** Diverge da AUTH-02 original ("E-mail já cadastrado") e do design ("E-mail já cadastrado. Entre com a sua senha."). A mensagem não fica sob o campo e-mail, e o link "Entre" saiu. A AUTH-02 foi ajustada no `spec.md` e o check C2 no `tasks.md`. A API continua respondendo `409 EMAIL_TAKEN`, então o efeito é só visual; esconder a conta de quem chama a API direto seria mudança no `backend`. - user: "coloque só email ou senha invalidos". Descartados: o texto exato da spec e o texto do design, com e sem link.
+- **Só a API valida os campos.** O web não repete o mínimo de 8 nem o formato do e-mail: mostra a mensagem do código (`PASSWORD_TOO_SHORT` com o `details.minLength` da API, `VALIDATION_FAILED` pelo nome do campo, `EMAIL_TAKEN`). O formulário usa `noValidate`. A dica fixa "Mínimo de 8 caracteres" é cópia da captura. - user: "Só a API (Recomendado)". Descartado: validar também no cliente (a regra existiria em dois lugares).
+- **Depois do cadastro vai para `/dashboard`**, ou para `?next=` quando é caminho interno (`safeNext`). - user: "/dashboard (Recomendado)". Descartado: `/tracks` direto.
+- **Lacuna no contrato:** os códigos de campo do `VALIDATION_FAILED` (`INVALID_EMAIL`, `INVALID_ENUM`…) não são enumerados. O web mapeia a mensagem pelo nome do campo (`name`, `email`, `password`) e não pelo código do campo.
+- **O título do design usa Space Grotesk Bold a 30 px com um contorno artificial** (`design/generator/skp_ui.py`, `title()`), um truque do Figma para parecer mais pesado. O web usa o peso 700 sem o contorno.
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
