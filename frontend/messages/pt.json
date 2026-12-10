@@ -1,7 +1,12 @@
 {
   "Home": {
     "title": "Um certificado que mostra o trabalho, não só a nota.",
-    "lead": "Teoria, um desafio de código no seu GitHub e uma defesa técnica com IA sobre o que você escreveu. Quem confere o certificado vê o commit, os testes e as respostas."
+    "lead": "Teoria, um desafio de código no seu GitHub e uma defesa técnica com IA sobre o que você escreveu. Quem confere o certificado vê o commit, os testes e as respostas.",
+    "actions": {
+      "signup": "Criar conta",
+      "login": "Entrar",
+      "verify": "Verificar um certificado"
+    }
   },
   "Demo": {
     "badge": "Modo demo",

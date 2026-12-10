@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
 import { resolveLocale } from '@/i18n/locale';
 import HomePage from './page';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 async function renderHomeFor(acceptLanguage: string) {
   const locale = resolveLocale(acceptLanguage);
@@ -34,5 +36,13 @@ describe('página inicial', () => {
         name: 'A certificate that shows the work, not just the score.',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('Landing visitante vê entrar, criar conta e verificar um certificado', async () => {
+    await renderHomeFor('pt-BR,pt;q=0.9');
+    expect(screen.getByRole('link', { name: /Criar conta/ })).toHaveAttribute('href', '/signup');
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
+    expect(screen.getByText('Verificar um certificado')).toBeInTheDocument();
+    expect(screen.getByLabelText('Código do certificado')).toBeInTheDocument();
   });
 });
