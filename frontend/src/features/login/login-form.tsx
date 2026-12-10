@@ -144,7 +144,7 @@ export function LoginForm({ next }: { next: string }) {
 
       <p className="text-center text-small text-fg-muted">
         {t('noAccount')}{' '}
-        <Link href="/signup" className="font-semibold text-lilac">
+        <Link href="/signup" className="inline-block py-2 font-semibold text-lilac">
           {t('signup')}
         </Link>
       </p>
