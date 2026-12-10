@@ -100,7 +100,7 @@ export function SignupForm({ next }: { next: string }) {
   ];
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+    <form method="post" noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       {fields.map(({ name, type, autoComplete }) => {
         const error = fieldErrors[name];
         const messageId = `signup-${name}-message`;
