@@ -426,6 +426,21 @@
       "testsScore": "{score} of {max} points from tests",
       "analyzing": "Analyzing the code of your solution…"
     },
+    "redo": {
+      "eyebrow": "Code challenge",
+      "title": "Code challenge result",
+      "badge": "Below the minimum",
+      "headline": "Your code challenge was below the minimum of {min}.",
+      "body": "You have one more try at this stage. It creates a new repository on your GitHub account, with a new variation of the challenge and a new deadline. If the score is below {min} again, the attempt ends and a waiting period starts before a new attempt.",
+      "redo": "Retake the challenge",
+      "toDashboard": "Back to dashboard",
+      "stats": {
+        "tries": "Tries at this stage",
+        "stepsDone": "Steps done",
+        "testsScore": "Points from tests",
+        "value": "{value} of {max}"
+      }
+    },
     "steps": {
       "eyebrow": "Code challenge",
       "title": "Step {current} of {total}",

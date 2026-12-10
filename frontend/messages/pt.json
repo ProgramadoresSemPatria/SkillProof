@@ -426,6 +426,21 @@
       "testsScore": "{score} de {max} pontos nos testes",
       "analyzing": "Analisando o código da sua solução…"
     },
+    "redo": {
+      "eyebrow": "Code challenge",
+      "title": "Resultado do code challenge",
+      "badge": "Abaixo do mínimo",
+      "headline": "Seu code challenge ficou abaixo do mínimo de {min}.",
+      "body": "Você tem mais uma tentativa nesta etapa. Ela cria um repositório novo na sua conta do GitHub, com uma nova variação do desafio e um prazo novo. Se a nota ficar abaixo de {min} de novo, a tentativa termina e começa uma espera antes de uma nova tentativa.",
+      "redo": "Refazer o desafio",
+      "toDashboard": "Voltar ao painel",
+      "stats": {
+        "tries": "Tentativas nesta etapa",
+        "stepsDone": "Etapas concluídas",
+        "testsScore": "Pontos nos testes",
+        "value": "{value} de {max}"
+      }
+    },
     "steps": {
       "eyebrow": "Code challenge",
       "title": "Etapa {current} de {total}",

@@ -8,6 +8,7 @@ import type { Schemas } from '@/lib/api/client';
 import { ClosedView } from './closed-view';
 import { CHALLENGE_POLL_MS } from './poll';
 import { ProvisionView } from './provision-view';
+import { RetryView } from './retry-view';
 import { StepsView } from './steps-view';
 import { TermsView } from './terms-view';
 
@@ -15,6 +16,7 @@ type ChallengeState = Schemas['ChallengeState'];
 
 const DASHBOARD_HREF = '/dashboard';
 const ANALYSIS_HREF = '/attempt/analysis';
+const RESULT_HREF = '/attempt/result';
 
 /** Repositório em criação, análise em andamento ou envio esperando o pipeline: o servidor muda, o web só acompanha. */
 function isTransient(state: ChallengeState): boolean {
@@ -29,8 +31,9 @@ function leaveTarget(state: ChallengeState): string | null {
   if (state.status === 'PASSED') {
     return ANALYSIS_HREF;
   }
-  // A tela de refazer e a de tentativa encerrada do desafio ainda não existem; o dashboard mostra a situação.
-  return state.status === 'RETRY_AVAILABLE' || state.status === 'FAILED' ? DASHBOARD_HREF : null;
+  // 2ª reprovação encerra a tentativa (ATT-07); o resultado mostra o motivo. `RETRY_AVAILABLE` fica nesta tela:
+  // a tentativa segue em `CHALLENGE` e o dashboard mandaria de volta para cá.
+  return state.status === 'FAILED' ? RESULT_HREF : null;
 }
 
 /**
@@ -44,6 +47,8 @@ export function Challenge() {
   const [failed, setFailed] = useState(false);
   const [actionError, setActionError] = useState(false);
   const [pending, setPending] = useState(false);
+  // Na 1ª reprovação, refazer passa de novo pelo termo antes do `start` (CHAL-19).
+  const [redoing, setRedoing] = useState(false);
   // Quantas consultas já saíram: só a mais recente pode mudar a tela, ou uma resposta velha desfaz um estado novo.
   const latestLoad = useRef(0);
   // Cada rodada de consulta em segundo plano, com ou sem erro, agenda a próxima.
@@ -200,8 +205,15 @@ export function Challenge() {
       );
     case 'CLOSED':
       return <ClosedView state={state} />;
+    case 'RETRY_AVAILABLE':
+      // O `start` da refação cria um repositório novo com seed nova e devolve `PROVISIONING`.
+      return redoing ? (
+        <TermsView state={state} pending={pending} error={actionError} onStart={() => void start()} />
+      ) : (
+        <RetryView state={state} onRedo={() => setRedoing(true)} />
+      );
     default:
-      // PASSED, RETRY_AVAILABLE e FAILED já estão a caminho de outra tela.
+      // PASSED e FAILED já estão a caminho de outra tela.
       return (
         <p role="status" className="text-small text-fg-muted">
           {t('loading')}
