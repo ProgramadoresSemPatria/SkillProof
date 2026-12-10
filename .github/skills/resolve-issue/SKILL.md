@@ -43,12 +43,19 @@ alterações existentes no worktree.
    pagos nos testes. Informe qualquer validação não executada ou bloqueada.
 7. À medida que cada item do checklist da issue for concluído e verificado,
    marque-o no GitHub. Preserve os demais itens e não marque trabalho parcial.
-8. Após o merge do PR vinculado à issue, confirme que o pipeline de testes do
-   PR está verde. Só então exclua a branch remota de origem vinculada ao PR,
-   após verificar que não é branch protegida nem usada por outro PR aberto e
-   obter autorização explícita para a exclusão. Se o pipeline falhar, estiver
-   pendente ou ausente, preserve a branch e informe o bloqueio.
-9. Relate o resultado e somente as tasks concluídas nesta entrega, com
+8. Quando o usuário pedir a criação de um PR, vincule-o à issue solicitada
+   usando o vínculo nativo do GitHub e confirme o vínculo. Só use uma palavra
+   de fechamento, como `Closes #<número>`, se o PR resolver a issue inteira;
+   não presuma que o merge em `develop` fechará a issue automaticamente.
+9. Após o merge do PR, confirme que o pipeline de testes está verde e verifique
+   se a branch remota ainda existe, não é protegida, não é usada por outro PR
+   aberto e não contém trabalho não incorporado. Informe ao usuário se pode
+   apagá-la e por quê; se o pipeline falhar, estiver pendente ou ausente, ou
+   houver outro impedimento, preserve a branch e informe o bloqueio. Não apague
+   a branch sem autorização explícita. Verifique também os critérios de aceite,
+   o checklist e as dependências da issue; informe se ela pode ser fechada e
+   por quê. Não feche a issue sem pedido explícito.
+10. Relate o resultado e somente as tasks concluídas nesta entrega, com
    evidências. Se nenhuma foi concluída, diga isso. Informe o que não foi
    verificado e os riscos relevantes.
 
