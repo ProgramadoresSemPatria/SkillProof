@@ -869,8 +869,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e com `DEMO_MODE=true` e `false`
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e com `DEMO_MODE=true` e `false`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
