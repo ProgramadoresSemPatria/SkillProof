@@ -22,7 +22,7 @@ export async function createApp() {
   // Swagger só pra testar as rotas já implementadas localmente; em produção
   // fica só leitura (sem "try it out") — o schema vem dos mesmos decorators
   // que o teste de contrato (T11) valida contra api.openapi.yaml.
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('SkillProof API').setVersion('1').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('SkillProof API').setVersion('0.1.0').build());
   SwaggerModule.setup('v1/docs', app, document, { swaggerOptions: { supportedSubmitMethods: swaggerSubmitMethods(process.env.NODE_ENV) } });
 
   return app;

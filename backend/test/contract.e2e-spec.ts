@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import type { OpenAPIObject } from '@nestjs/swagger';
+import request from 'supertest';
 import { parse } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
@@ -72,7 +73,8 @@ describe('T11 contrato OpenAPI', () => {
   beforeAll(async () => {
     app = await createApp();
     await app.init();
-    generated = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('SkillProof API').setVersion('1').build());
+    const response = await request(app.getHttpServer()).get('/v1/docs-json').expect(200);
+    generated = response.body as OpenAPIObject;
     official = parse(readFileSync(join(__dirname, '../contracts/api.openapi.yaml'), 'utf-8'));
   });
 
@@ -109,6 +111,19 @@ describe('T11 contrato OpenAPI', () => {
     };
     return op?.responses?.[status]?.content?.['application/problem+json']?.examples ?? {};
   }
+
+  it('T11 versão dos metadados publicados coincide com o contrato', () => {
+    expect(generated.info.version).toBe(official.info.version);
+  });
+
+  it('T11 todas as operações implementadas têm cobertura de contrato', () => {
+    const methods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
+    const operations = Object.entries(generated.paths).flatMap(([path, item]) =>
+      methods.filter((method) => item?.[method as keyof typeof item]).map((method) => `${method} ${path}`),
+    );
+    const covered = IMPLEMENTED_OPERATIONS.map(({ method, path }) => `${method} ${path}`);
+    expect(operations.sort()).toEqual(covered.sort());
+  });
 
   it.each(IMPLEMENTED_OPERATIONS)('T11 $method $path responde $status no YAML e no documento gerado', ({ method, path, status }) => {
     expect(official.paths[path]?.[method]?.responses?.[status], `${path} sem resposta ${status} no YAML oficial`).toBeDefined();
