@@ -78,6 +78,14 @@ const APROVADA: DefenseState = {
   status: 'PASSED',
   result: { score: 86, passed: true, outcome: 'ADVANCED' },
 };
+// 1ª defesa reprovada: a nova janela de 24 h vale a partir da reprovação (DEF-14).
+const REFAZER: DefenseState = {
+  ...AVALIANDO,
+  status: 'RETRY_AVAILABLE',
+  startDeadlineAt: '2026-12-14T16:00:00Z',
+  result: { score: 48, passed: false, outcome: 'RETRY_AVAILABLE' },
+  serverTime: '2026-12-13T16:00:00Z',
+};
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -315,12 +323,80 @@ describe('tela da defesa', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/result'));
   });
 
-  it('volta ao dashboard com a defesa em RETRY_AVAILABLE: a tentativa segue ativa e o resultado, pendente', async () => {
-    fetchMock.mockImplementation(async () => Response.json({ ...AVALIANDO, status: 'RETRY_AVAILABLE' }));
+  it('em RETRY_AVAILABLE mostra a nota, as tentativas e o prazo da nova janela, sem sair da tela (ATT-06, DEF-14)', async () => {
+    fetchMock.mockImplementation(async () => Response.json(REFAZER));
     await renderDefense();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
-    expect(replace).not.toHaveBeenCalledWith('/attempt/result');
+    expect(await screen.findByRole('heading', { name: 'Você fez 48 na defesa. O mínimo é 60.' })).toBeInTheDocument();
+    expect(screen.getByText('48')).toBeInTheDocument();
+    expect(screen.getByText('1 de 2')).toBeInTheDocument();
+    expect(screen.getByText(/perguntas novas sobre o mesmo código entregue/)).toBeInTheDocument();
+    // 16:00 UTC no fuso de São Paulo.
+    expect(screen.getByText(/Você tem até 14 de dezembro de 2026.*13:00/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Refazer a defesa/ })).toBeEnabled();
+    expect(screen.getByRole('link', { name: 'Voltar ao painel' })).toHaveAttribute('href', '/dashboard');
+    // Regressão: mandar para o dashboard criava um loop, porque ele devolve para a defesa.
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('em RETRY_AVAILABLE sem nota (não iniciou no prazo) e com o prazo vencido, omite os dois', async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ ...REFAZER, result: null, startDeadlineAt: '2026-12-12T15:35:10Z' }),
+    );
+    await renderDefense();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Sua 1ª tentativa da defesa não atingiu o mínimo de 60.' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Você tem até/)).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('refazer chama o início da defesa e passa a mostrar a geração da primeira pergunta nova (DEF-12)', async () => {
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      return request.method === 'POST'
+        ? Response.json({ ...GERANDO, turns: [], tryNumber: 2 }, { status: 202 })
+        : Response.json(REFAZER);
+    });
+    await renderDefense();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Refazer a defesa/ }));
+
+    expect(await screen.findByText(/preparando a próxima pergunta/i)).toBeInTheDocument();
+    expect(calls()).toContain('POST /v1/attempts/current/defense/start');
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('mostra o erro quando refazer falha e mantém a tela', async () => {
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      return request.method === 'POST' ? problem(500, 'INTERNAL') : Response.json(REFAZER);
+    });
+    await renderDefense();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Refazer a defesa/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível concluir. Tente de novo.');
+    expect(screen.getByRole('button', { name: /Refazer a defesa/ })).toBeEnabled();
+  });
+
+  it('a 2ª janela em AWAITING_START (tryNumber 1) avisa que é a 2ª tentativa e deixa começar (DEF-14)', async () => {
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      return request.method === 'POST'
+        ? Response.json({ ...GERANDO, turns: [], tryNumber: 2 }, { status: 202 })
+        : Response.json({ ...LIBERADA, tryNumber: 1 });
+    });
+    await renderDefense();
+
+    expect(await screen.findByText(/Esta é a sua 2ª tentativa na defesa/)).toBeInTheDocument();
+    expect(screen.getByText(/Abaixo de 60 de novo, a tentativa termina/)).toBeInTheDocument();
+    expect(screen.queryByText(/Abaixo de 60, você tem mais uma tentativa/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Começar a defesa/ }));
+
+    expect(await screen.findByText(/preparando a próxima pergunta/i)).toBeInTheDocument();
+    expect(calls()).toContain('POST /v1/attempts/current/defense/start');
   });
 
   it.each([404, 409])('volta ao dashboard quando a API responde %i', async (status) => {

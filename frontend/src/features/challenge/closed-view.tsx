@@ -7,8 +7,8 @@ import { CARD } from './styles';
 type ChallengeState = Schemas['ChallengeState'];
 
 /** O desafio tem sempre 3 etapas, 20 pontos de testes cada (CHAL-18, `testsScore` até 60 no contrato). */
-const TOTAL_STEPS = 3;
-const MAX_TESTS_SCORE = 60;
+export const TOTAL_STEPS = 3;
+export const MAX_TESTS_SCORE = 60;
 
 /** Desafio encerrado enquanto a análise do código roda (CHAL-17). */
 export function ClosedView({ state }: { state: ChallengeState }) {
