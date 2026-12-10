@@ -298,6 +298,17 @@ Decisões do Vandilson antes da T75. A tela de referência é `03-escolha-trilha
 - **"Conectar GitHub" é um link comum** para `/api/v1/github/connect` (navegação, não `fetch`). A mensagem de GH-03 e GH-04 segue no dashboard (T74), onde o OAuth termina.
 - **Divergência do design:** os textos do "Como a certificação acontece" não trazem números (15 questões, 3 min, 1 hora, 6 perguntas), porque vêm de `config.timing()` e mudam no modo demo.
 
+### Telas do admin do web, T76 (2026-12-10)
+
+Decisões do Vandilson antes da T76. As telas de referência são `13-estados-18` a `20` em `frontend/design/exports/`.
+
+- **A barra lateral tem só Tentativas.** O contrato só tem endpoints de tentativas; os alertas técnicos aparecem no detalhe da tentativa. Certificados e Alertas técnicos (e o badge de contagem) ficam de fora até haver endpoint. - user: "Só Tentativas (Recomendado)".
+- **"Retomar tentativa" entra no detalhe quando a tentativa está `PAUSED`** (`POST /v1/admin/attempts/{id}/resume`, ATT-10). Nenhuma tela do design nem a T76 tinham o botão; sem ele o admin não destrava uma tentativa pausada. - user: "Botão no detalhe se PAUSED (Recomendado)".
+- **Filtros sem busca por texto.** Trilha, Status e "Com sinais" viram `track`, `status` (repetidos) e `hasSignals`; a caixa de busca do topo não entra porque a API não filtra por texto. - user: "Sem busca (Recomendado)".
+- **"Zerar carência" só aparece com `user.cooldownUntil` no futuro.** O design mostra o botão sempre, e isso diverge. - user: "Só com carência ativa (Recomendado)".
+- **Paginação Anterior/Próxima**, com `?page=` na URL junto dos filtros; o design não tem controles de página, mas o contrato pagina. - user: "Anterior/Próxima simples (Recomendado)".
+- **A revogação pede motivo (mínimo 3, máximo 500, como no contrato)** num modal; `ALREADY_REVOKED` fica no modal. Um `403` mostra que a área é só de admin (ADM-05). O web não esconde o painel de quem não é admin; só reage ao `403`.
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
