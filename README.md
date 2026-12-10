@@ -23,7 +23,7 @@ flowchart LR
 | Diretório | Responsável | O que existe hoje |
 |---|---|---|
 | [`frontend/`](frontend/) | Vandilson Brito | Página inicial em português e inglês, tela de cadastro e cliente que tenta renovar a sessão ao receber `401`. O selo demo consulta `GET /v1/config` no servidor Next.js. Veja as [telas de referência](frontend/design/exports/). |
-| [`backend/`](backend/) | Caio Seniuk | Saúde (`GET /v1/health`) e `POST /v1/auth/signup`, que cria a conta e já devolve sessão autenticada via cookies. Login, refresh e logout ainda não têm rota própria. Há regras de domínio testadas para prazos, teoria, envios, notas e assinatura Ed25519. |
+| [`backend/`](backend/) | Caio Seniuk | Saúde (`GET /v1/health`), cadastro, login, refresh e logout em `/v1/auth`. A rota protegida `GET /v1/me` identifica o usuário; ainda não retorna vínculo GitHub, tentativa ou certificado reais. Há regras de domínio testadas para prazos, teoria, envios, notas e assinatura Ed25519. |
 | [`ai/`](ai/) | Matheus Costabeber | Serviço sem estado e sem banco. Expõe `GET /healthz`, `POST /v1/review`, `POST /v1/defense/question` e `POST /v1/defense/evaluate`. Os testes usam `FakeLLM`. |
 
 Cada serviço mantém suas dependências e seu lockfile. O [contrato do Nest](backend/contracts/api.openapi.yaml) alimenta o cliente do frontend e o Prism. O [contrato da IA](ai/contracts/ai.openapi.yaml) gera os tipos do [cliente HTTP do backend](backend/src/ai-client/client.ts); as rotas do Nest ainda não o usam. **Uma rota no contrato não significa que ela já está implementada**: por exemplo, hoje o frontend consegue consultar `/v1/config` no mock, mas não no Nest.
