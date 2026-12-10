@@ -24,7 +24,6 @@ const STEP_TONE = {
 interface StepsViewProps {
   state: ChallengeState;
   pending: boolean;
-  error: boolean;
   onSubmit: (step: number) => void;
   onFinish: () => void;
   onExpire: () => void;
@@ -179,7 +178,7 @@ function Decision({ submission }: { submission: StepSubmission }) {
 }
 
 /** As três etapas, o painel da atual com os testes do último push e as ações de enviar e finalizar (CHAL-05..13, CHAL-17, CHAL-24). */
-export function StepsView({ state, pending, error, onSubmit, onFinish, onExpire }: StepsViewProps) {
+export function StepsView({ state, pending, onSubmit, onFinish, onExpire }: StepsViewProps) {
   const t = useTranslations('Challenge.steps');
   const locale = useLocale();
   const [confirming, setConfirming] = useState(false);
@@ -346,11 +345,6 @@ export function StepsView({ state, pending, error, onSubmit, onFinish, onExpire 
             </button>
           )}
 
-          {error ? (
-            <p role="alert" className="text-small text-fail">
-              {t('actionError')}
-            </p>
-          ) : null}
         </aside>
       </div>
     </div>

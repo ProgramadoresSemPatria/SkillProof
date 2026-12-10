@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import { notifyError } from '@/lib/notify';
 import { QuestionView } from './question-view';
 import { ResultView } from './result-view';
 
@@ -21,7 +22,6 @@ export function Theory() {
   const router = useRouter();
   const [state, setState] = useState<TheoryState | null>(null);
   const [failed, setFailed] = useState(false);
-  const [actionError, setActionError] = useState(false);
   const [pending, setPending] = useState(false);
 
   const start = useCallback(async (): Promise<boolean> => {
@@ -75,10 +75,9 @@ export function Theory() {
       return;
     }
     setPending(true);
-    setActionError(false);
     try {
       if (!(await action())) {
-        setActionError(true);
+        notifyError(t('actionError'));
       }
     } finally {
       setPending(false);
@@ -147,7 +146,6 @@ export function Theory() {
         state={state}
         question={state.current}
         pending={pending}
-        error={actionError}
         onAnswer={(optionId) => void answer(optionId)}
         onExpire={() => void load()}
       />
@@ -160,7 +158,6 @@ export function Theory() {
         state={state}
         result={state.result}
         pending={pending}
-        error={actionError}
         onRedo={() => void redo()}
       />
     );

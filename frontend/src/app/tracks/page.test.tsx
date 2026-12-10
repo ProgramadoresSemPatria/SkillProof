@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
 import type { Schemas } from '@/lib/api/client';
 import TracksPage from './page';
+import { toast } from 'sonner';
 
 const push = vi.fn();
 const replace = vi.fn();
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/tracks',
   useRouter: () => ({ push, replace }),
@@ -54,6 +56,7 @@ describe('escolha da trilha', () => {
 
   afterEach(() => {
     fetchMock.mockReset();
+    vi.mocked(toast.error).mockClear();
     push.mockReset();
     replace.mockReset();
     vi.unstubAllGlobals();
@@ -123,7 +126,7 @@ describe('escolha da trilha', () => {
     const button = await screen.findByRole('button', { name: /Começar pela teoria/ });
     fireEvent.click(button);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível iniciar a trilha');
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Não foi possível iniciar a trilha. Tente novamente.', expect.anything()));
     expect(button).toBeEnabled();
     expect(push).not.toHaveBeenCalled();
   });

@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
 import type { Locale } from '@/i18n/locale';
 import LoginPage from './page';
+import { toast } from 'sonner';
 
 // O horário de liberação sai no fuso do navegador; o teste fixa o fuso.
 process.env.TZ = 'UTC';
 
 const push = vi.fn();
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -48,12 +50,19 @@ function fillAndSubmit(password = 'correct-horse-9') {
   submitForm();
 }
 
+async function expectToast(text: string) {
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(text), expect.anything()),
+  );
+}
+
 describe('tela de login', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);
   });
 
   afterEach(() => {
+    vi.mocked(toast.error).mockClear();
     fetchMock.mockReset();
     push.mockReset();
     vi.unstubAllGlobals();
@@ -96,7 +105,7 @@ describe('tela de login', () => {
 
     fillAndSubmit('errada-123');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos');
+    await expectToast('E-mail ou senha incorretos');
     expect(push).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
   });
@@ -138,7 +147,7 @@ describe('tela de login', () => {
 
     fillAndSubmit('errada-123');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível entrar');
+    await expectToast('Não foi possível entrar');
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
   });
 
@@ -148,7 +157,7 @@ describe('tela de login', () => {
 
     submitForm();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Informe o e-mail e a senha.');
+    await expectToast('Informe o e-mail e a senha.');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -157,13 +166,12 @@ describe('tela de login', () => {
     await renderLogin();
 
     fillAndSubmit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível entrar');
+    await expectToast('Não foi possível entrar');
 
     fetchMock.mockRejectedValueOnce(new TypeError('network'));
+    vi.mocked(toast.error).mockClear();
     submitForm();
-    await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível entrar'),
-    );
+    await expectToast('Não foi possível entrar');
   });
 
   it('AUTH-05 o botão fica desabilitado durante o envio, para não enviar duas vezes', async () => {

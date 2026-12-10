@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
 import type { Locale } from '@/i18n/locale';
 import SignupPage from './page';
+import { toast } from 'sonner';
 
 const push = vi.fn();
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -46,12 +48,19 @@ function fillAndSubmit(password = 'correct-horse-9') {
   submitForm();
 }
 
+async function expectToast(text: string) {
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(text), expect.anything()),
+  );
+}
+
 describe('tela de cadastro', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);
   });
 
   afterEach(() => {
+    vi.mocked(toast.error).mockClear();
     fetchMock.mockReset();
     push.mockReset();
     vi.unstubAllGlobals();
@@ -98,8 +107,7 @@ describe('tela de cadastro', () => {
 
     fillAndSubmit();
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('E-mail ou senha inválidos');
+    await expectToast('E-mail ou senha inválidos');
     expect(screen.queryByText(/já cadastrado/i)).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
@@ -166,16 +174,13 @@ describe('tela de cadastro', () => {
     await renderSignup();
 
     fillAndSubmit();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível criar a conta. Tente novamente.',
-    );
+    await expectToast('Não foi possível criar a conta. Tente novamente.');
 
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    vi.mocked(toast.error).mockClear();
     submitForm();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível criar a conta. Tente novamente.',
-    );
+    await expectToast('Não foi possível criar a conta. Tente novamente.');
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -220,6 +225,6 @@ describe('tela de cadastro', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-horse-9' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+    await expectToast('Invalid email or password');
   });
 });

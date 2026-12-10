@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import { notifyError } from '@/lib/notify';
 import { ClosedView } from './closed-view';
 import { CHALLENGE_POLL_MS } from './poll';
 import { ProvisionView } from './provision-view';
@@ -45,7 +46,6 @@ export function Challenge() {
   const router = useRouter();
   const [state, setState] = useState<ChallengeState | null>(null);
   const [failed, setFailed] = useState(false);
-  const [actionError, setActionError] = useState(false);
   const [pending, setPending] = useState(false);
   // Na 1ª reprovação, refazer passa de novo pelo termo antes do `start` (CHAL-19).
   const [redoing, setRedoing] = useState(false);
@@ -113,7 +113,6 @@ export function Challenge() {
       return;
     }
     setPending(true);
-    setActionError(false);
     try {
       const next = await action();
       if (next === 'reload') {
@@ -123,10 +122,10 @@ export function Challenge() {
         latestLoad.current += 1;
         setState(next);
       } else {
-        setActionError(true);
+        notifyError(t('actionError'));
       }
     } catch {
-      setActionError(true);
+      notifyError(t('actionError'));
     } finally {
       setPending(false);
     }
@@ -186,18 +185,18 @@ export function Challenge() {
 
   switch (state.status) {
     case 'NOT_STARTED':
-      return <TermsView state={state} pending={pending} error={actionError} onStart={() => void start()} />;
+      return <TermsView state={state} pending={pending} onStart={() => void start()} />;
     case 'PROVISIONING':
     case 'PROVISION_FAILED':
       return (
-        <ProvisionView state={state} pending={pending} error={actionError} onRetry={() => void retryProvision()} />
+        <ProvisionView state={state} pending={pending} onRetry={() => void retryProvision()} />
       );
     case 'IN_PROGRESS':
       return (
         <StepsView
           state={state}
           pending={pending}
-          error={actionError}
+         
           onSubmit={(step) => void submitStep(step)}
           onFinish={() => void finish()}
           onExpire={() => void load(true)}
@@ -208,7 +207,7 @@ export function Challenge() {
     case 'RETRY_AVAILABLE':
       // O `start` da refação cria um repositório novo com seed nova e devolve `PROVISIONING`.
       return redoing ? (
-        <TermsView state={state} pending={pending} error={actionError} onStart={() => void start()} />
+        <TermsView state={state} pending={pending} onStart={() => void start()} />
       ) : (
         <RetryView state={state} onRedo={() => setRedoing(true)} />
       );

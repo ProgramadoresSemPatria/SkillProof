@@ -20,7 +20,6 @@ const PERCENT = 100;
 interface InterviewViewProps {
   state: DefenseState;
   pending: boolean;
-  error: boolean;
   onAnswer: (turnIndex: number, text: string) => void;
   onExpire: () => void;
 }
@@ -178,7 +177,7 @@ function AnswerBox({
 }
 
 /** Conversa da defesa em andamento: histórico, pergunta atual e rubrica (DEF-03..07, DEF-13). */
-export function InterviewView({ state, pending, error, onAnswer, onExpire }: InterviewViewProps) {
+export function InterviewView({ state, pending, onAnswer, onExpire }: InterviewViewProps) {
   const t = useTranslations('Defense');
   const question = state.current;
   const index = question?.index ?? state.turns.length + 1;
@@ -227,11 +226,6 @@ export function InterviewView({ state, pending, error, onAnswer, onExpire }: Int
               </p>
             )}
             {question ? <p className="text-caption text-purple">● {t('interview.waiting')}</p> : null}
-            {error ? (
-              <p role="alert" className="text-small text-fail">
-                {t('actionError')}
-              </p>
-            ) : null}
           </div>
           {question ? (
             <AnswerBox

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import { notifyError } from '@/lib/notify';
 
 type Field = 'name' | 'email' | 'password';
 type FieldErrors = Partial<Record<Field, string>>;
@@ -62,7 +63,6 @@ export function SignupForm({ next }: { next: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,7 +74,6 @@ export function SignupForm({ next }: { next: string }) {
 
     setPending(true);
     setFieldErrors({});
-    setFormError(null);
     try {
       const { response, error } = await browserApi().POST('/v1/auth/signup', {
         body: { name: value('name'), email: value('email'), password: value('password') },
@@ -85,9 +84,11 @@ export function SignupForm({ next }: { next: string }) {
       }
       const described = describeError(error, t);
       setFieldErrors(described.fields);
-      setFormError(described.form);
+      if (described.form) {
+        notifyError(described.form);
+      }
     } catch {
-      setFormError(t('errors.generic'));
+      notifyError(t('errors.generic'));
     }
     setPending(false);
   }
@@ -130,11 +131,6 @@ export function SignupForm({ next }: { next: string }) {
         );
       })}
 
-      {formError ? (
-        <p role="alert" className="text-small text-fail">
-          {formError}
-        </p>
-      ) : null}
 
       <button
         type="submit"
