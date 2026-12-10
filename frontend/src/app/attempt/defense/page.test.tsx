@@ -382,7 +382,11 @@ describe('tela da defesa', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Refazer a defesa/ }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Não foi possível concluir. Tente de novo.', expect.anything()));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+        'Não foi possível concluir.',
+        expect.objectContaining({ description: 'Tente de novo.' }),
+      ),
+    );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Refazer a defesa/ })).toBeEnabled();
   });

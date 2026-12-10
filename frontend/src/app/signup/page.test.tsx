@@ -174,13 +174,17 @@ describe('tela de cadastro', () => {
     await renderSignup();
 
     fillAndSubmit();
-    await expectToast('Não foi possível criar a conta. Tente novamente.');
+    await expectToast('Não foi possível criar a conta.');
+    expect(toast.error).toHaveBeenCalledWith(
+      'Não foi possível criar a conta.',
+      expect.objectContaining({ description: 'Tente novamente.' }),
+    );
 
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     vi.mocked(toast.error).mockClear();
     submitForm();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    await expectToast('Não foi possível criar a conta. Tente novamente.');
+    await expectToast('Não foi possível criar a conta.');
     expect(push).not.toHaveBeenCalled();
   });
 

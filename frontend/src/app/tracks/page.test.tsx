@@ -126,7 +126,11 @@ describe('escolha da trilha', () => {
     const button = await screen.findByRole('button', { name: /Começar pela teoria/ });
     fireEvent.click(button);
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Não foi possível iniciar a trilha. Tente novamente.', expect.anything()));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+        'Não foi possível iniciar a trilha.',
+        expect.objectContaining({ description: 'Tente novamente.' }),
+      ),
+    );
     expect(button).toBeEnabled();
     expect(push).not.toHaveBeenCalled();
   });
