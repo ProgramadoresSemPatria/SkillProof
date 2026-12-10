@@ -21,8 +21,8 @@
       "additionalProperties": false,
       "required": ["answerField", "citationsField"],
       "properties": {
-        "answerField": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
-        "citationsField": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" }
+        "answerField": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$", "not": { "const": "refused" } },
+        "citationsField": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$", "not": { "const": "refused" } }
       }
     },
     "generation": {
