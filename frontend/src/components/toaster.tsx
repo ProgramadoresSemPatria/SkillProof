@@ -22,5 +22,5 @@ const TOAST_COLORS = {
 
 /** Único `Toaster` do app (layout raiz). As mensagens de resultado de ação saem por `toast()`. */
 export function Toaster() {
-  return <SonnerToaster theme="dark" position="top-center" richColors closeButton style={TOAST_COLORS} />;
+  return <SonnerToaster theme="dark" position="top-right" richColors closeButton style={TOAST_COLORS} />;
 }
