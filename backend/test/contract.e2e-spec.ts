@@ -18,6 +18,7 @@ const IMPLEMENTED_OPERATIONS: Array<{ method: 'get' | 'post'; path: string; stat
   { method: 'get', path: '/v1/github/connect', status: '302' },
   { method: 'get', path: '/v1/github/callback', status: '302' },
   { method: 'post', path: '/v1/attempts', status: '201' },
+  { method: 'get', path: '/v1/attempts/current', status: '200' },
 ];
 
 // As três que devolvem o shape `Me` no corpo (signup, login, /me); refresh e
@@ -67,6 +68,8 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/attempts', status: '400' },
   { method: 'post', path: '/v1/attempts', status: '401' },
   { method: 'post', path: '/v1/attempts', status: '409' },
+  { method: 'get', path: '/v1/attempts/current', status: '401' },
+  { method: 'get', path: '/v1/attempts/current', status: '404' },
   { method: 'post', path: '/v1/auth/refresh', status: '401' },
 ];
 
