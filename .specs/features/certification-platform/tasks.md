@@ -2016,8 +2016,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: cada status; código inexistente devolve 404; idioma pelo navegador
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: cada status; código inexistente devolve 404; idioma pelo navegador
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
