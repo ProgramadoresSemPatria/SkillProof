@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
 import { ClosedView } from './closed-view';
@@ -44,15 +44,23 @@ export function Challenge() {
   const [failed, setFailed] = useState(false);
   const [actionError, setActionError] = useState(false);
   const [pending, setPending] = useState(false);
+  // Quantas consultas já saíram: só a mais recente pode mudar a tela, ou uma resposta velha desfaz um estado novo.
+  const latestLoad = useRef(0);
+  // Cada rodada de consulta em segundo plano, com ou sem erro, agenda a próxima.
+  const [polls, setPolls] = useState(0);
 
-  /** Devolve `false` quando não deu para ler o estado; numa consulta em segundo plano o estado anterior fica. */
+  /** Lê o estado; em segundo plano, a falha de rede é ignorada e o estado anterior fica. */
   const load = useCallback(
     async (background = false) => {
+      const id = ++latestLoad.current;
       if (!background) {
         setFailed(false);
       }
       try {
         const { data, response } = await browserApi().GET('/v1/attempts/current/challenge');
+        if (id !== latestLoad.current) {
+          return;
+        }
         if (response.status === 404) {
           router.replace(DASHBOARD_HREF);
           return;
@@ -64,7 +72,7 @@ export function Challenge() {
       } catch {
         // cai abaixo
       }
-      if (!background) {
+      if (!background && id === latestLoad.current) {
         setFailed(true);
       }
     },
@@ -81,9 +89,11 @@ export function Challenge() {
     if (!transient) {
       return;
     }
-    const timer = setTimeout(() => void load(true), CHALLENGE_POLL_MS);
+    const timer = setTimeout(() => {
+      void load(true).finally(() => setPolls((count) => count + 1));
+    }, CHALLENGE_POLL_MS);
     return () => clearTimeout(timer);
-  }, [transient, state, load]);
+  }, [transient, state, polls, load]);
 
   const target = state ? leaveTarget(state) : null;
   useEffect(() => {
@@ -104,6 +114,8 @@ export function Challenge() {
       if (next === 'reload') {
         await load(true);
       } else if (next) {
+        // A resposta da ação é mais nova que qualquer consulta que ainda esteja voando.
+        latestLoad.current += 1;
         setState(next);
       } else {
         setActionError(true);

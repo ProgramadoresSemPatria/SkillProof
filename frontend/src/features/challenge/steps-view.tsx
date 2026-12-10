@@ -59,16 +59,26 @@ function pushTests(state: ChallengeState, step: number) {
   return state.lastPush?.pipeline?.steps.find((entry) => entry.step === step) ?? null;
 }
 
+/** Resultado e commit que o cartão mostra: o aceito, se concluída; o do último push, se em andamento. */
+function stepSummary(step: ChallengeStep, state: ChallengeState) {
+  if (step.state === 'DONE') {
+    return { passed: step.testsPassed, total: step.testsTotal, sha: step.acceptedSha };
+  }
+  const push = step.state === 'IN_PROGRESS' ? pushTests(state, step.number) : null;
+  return push ? { passed: push.passed, total: push.total, sha: state.lastPush?.sha ?? null } : null;
+}
+
 function StepCard({ step, state }: { step: ChallengeStep; state: ChallengeState }) {
   const t = useTranslations('Challenge.steps');
-  const push = step.state === 'IN_PROGRESS' ? pushTests(state, step.number) : null;
-  const sha = step.state === 'DONE' ? step.acceptedSha : push ? state.lastPush?.sha : null;
-  const counts =
-    step.state === 'DONE'
-      ? { passed: step.testsPassed, total: step.testsTotal }
-      : push
-        ? { passed: push.passed, total: push.total }
-        : null;
+  const summary = stepSummary(step, state);
+
+  let meta = t('noPush');
+  if (step.state === 'LOCKED') {
+    meta = t('unlocksAfter', { number: step.number - 1 });
+  } else if (summary && summary.passed !== null && summary.total !== null) {
+    const counts = t('testsCount', { passed: summary.passed, total: summary.total });
+    meta = summary.sha ? `${counts} · ${shortSha(summary.sha)}` : counts;
+  }
 
   return (
     <li
@@ -84,13 +94,7 @@ function StepCard({ step, state }: { step: ChallengeStep; state: ChallengeState 
         </span>
       </div>
       <p className="mt-3 text-small font-bold">{step.title}</p>
-      <p className="mt-1 font-mono text-caption text-fg-muted">
-        {step.state === 'LOCKED'
-          ? t('unlocksAfter', { number: step.number - 1 })
-          : counts && counts.passed !== null && counts.total !== null
-            ? `${t('testsCount', { passed: counts.passed, total: counts.total })}${sha ? ` · ${shortSha(sha)}` : ''}`
-            : t('noPush')}
-      </p>
+      <p className="mt-1 font-mono text-caption text-fg-muted">{meta}</p>
     </li>
   );
 }

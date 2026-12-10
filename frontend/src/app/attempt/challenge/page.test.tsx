@@ -460,6 +460,64 @@ describe('tela do code challenge', () => {
     expect(await screen.findByRole('heading', { name: 'Etapa 2 de 3' })).toBeInTheDocument();
   });
 
+  it('CHAL-11 uma consulta em segundo plano que falha não para o acompanhamento do pipeline', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let failNext = false;
+    let current: ChallengeState = AGUARDANDO_PIPELINE;
+    fetchMock.mockImplementation(async () => {
+      if (failNext) {
+        failNext = false;
+        throw new Error('offline');
+      }
+      return Response.json(current);
+    });
+    await renderChallenge();
+    expect(await screen.findByText('Aguardando pipeline')).toBeInTheDocument();
+
+    failNext = true;
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
+    // A falha não troca a tela por um erro.
+    expect(screen.getByText('Aguardando pipeline')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    current = ETAPA_RECUSADA_TESTES;
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
+
+    await waitFor(() => expect(screen.queryByText('Aguardando pipeline')).not.toBeInTheDocument());
+  });
+
+  it('CHAL-17 uma consulta que sai antes do encerramento e volta depois não desfaz o estado encerrado', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let releaseStalePoll: (response: Response) => void = () => {};
+    let gets = 0;
+    fetchMock.mockImplementation(async (input) => {
+      const request = input as Request;
+      if (request.method === 'POST') {
+        return Response.json(DESAFIO_ENCERRADO, { status: 202 });
+      }
+      gets += 1;
+      if (gets === 2) {
+        // A consulta em segundo plano fica pendurada até o teste soltá-la.
+        return new Promise<Response>((resolve) => {
+          releaseStalePoll = resolve;
+        });
+      }
+      return Response.json(AGUARDANDO_PIPELINE);
+    });
+    await renderChallenge();
+    await screen.findByText('Aguardando pipeline');
+
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar desafio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e finalizar' }));
+    expect(await screen.findByText('Desafio encerrado')).toBeInTheDocument();
+
+    await act(async () => releaseStalePoll(Response.json(AGUARDANDO_PIPELINE)));
+
+    expect(screen.getByText('Desafio encerrado')).toBeInTheDocument();
+    expect(screen.queryByText('Aguardando pipeline')).not.toBeInTheDocument();
+  });
+
   it('não consulta de novo nos estados em que só o candidato muda algo', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     serve(CODE_CHALLENGE);
