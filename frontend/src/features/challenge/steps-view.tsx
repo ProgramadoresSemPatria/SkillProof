@@ -106,13 +106,13 @@ function TestList({ tests }: { tests: readonly TestResult[] }) {
       {tests.map((test) => (
         <li
           key={test.name}
-          className="flex items-center justify-between rounded-control bg-option px-4 py-3 font-mono text-small"
+          className="flex items-center justify-between gap-3 rounded-control bg-option px-4 py-3 font-mono text-small"
         >
-          <span className={test.passed ? '' : 'text-fail'}>
+          <span className={`min-w-0 break-all ${test.passed ? '' : 'text-fail'}`}>
             <span aria-hidden="true">{test.passed ? '✓' : '✕'} </span>
             {test.name}
           </span>
-          <span className={test.passed ? 'text-pass' : 'text-fail'}>{test.passed ? t('passed') : t('failed')}</span>
+          <span className={`shrink-0 ${test.passed ? 'text-pass' : 'text-fail'}`}>{test.passed ? t('passed') : t('failed')}</span>
         </li>
       ))}
     </ul>
@@ -132,7 +132,7 @@ function Decision({ submission }: { submission: StepSubmission }) {
         <p className="mt-1 text-small text-fg-muted">{t('filesBody')}</p>
         <ul className="mt-4 flex flex-col gap-2">
           {submission.forbiddenFiles.map((file) => (
-            <li key={file} className="rounded-control bg-canvas px-4 py-2 font-mono text-small text-fail">
+            <li key={file} className="rounded-control bg-canvas px-4 py-2 font-mono text-small break-all text-fail">
               {file}
             </li>
           ))}
@@ -140,7 +140,7 @@ function Decision({ submission }: { submission: StepSubmission }) {
         {submission.revertCommand ? (
           <>
             <p className="mt-4 text-small font-bold">{t('revert')}</p>
-            <code className="mt-2 block rounded-control bg-canvas px-4 py-3 font-mono text-small">
+            <code className="mt-2 block rounded-control bg-canvas px-4 py-3 font-mono text-small break-all">
               {submission.revertCommand}
             </code>
           </>
@@ -157,7 +157,7 @@ function Decision({ submission }: { submission: StepSubmission }) {
         <p className="mt-1 text-small text-fg-muted">{t('testsBody')}</p>
         <ul className="mt-4 flex flex-col gap-2">
           {failed.map((test) => (
-            <li key={test.name} className="rounded-control bg-canvas px-4 py-2 font-mono text-small text-fail">
+            <li key={test.name} className="rounded-control bg-canvas px-4 py-2 font-mono text-small break-all text-fail">
               {test.name}
             </li>
           ))}
@@ -235,7 +235,7 @@ export function StepsView({ state, pending, error, onSubmit, onFinish, onExpire 
             href={state.repo.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-control border border-card-border px-4 py-2 text-small font-bold hover:bg-option"
+            className="rounded-control border border-card-border px-4 py-2.5 text-small font-bold whitespace-nowrap hover:bg-option"
           >
             {t('openRepo')}
           </a>
@@ -249,7 +249,7 @@ export function StepsView({ state, pending, error, onSubmit, onFinish, onExpire 
       </ol>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <section className={`${CARD} flex flex-col gap-5`}>
+        <section className={`${CARD} flex min-w-0 flex-col gap-5`}>
           <h2 className="font-title text-title-3 font-bold">{current.title}</h2>
           <p className="text-small leading-relaxed text-fg-muted">{current.instructions}</p>
 
