@@ -42,7 +42,8 @@ export function safeNext(raw: string | null | undefined): string {
   } catch {
     return DEFAULT_NEXT;
   }
-  if (url.origin !== NEXT_BASE) {
+  // `/.//host` normaliza para o caminho `//host`, que o navegador leria como outra origem.
+  if (url.origin !== NEXT_BASE || url.pathname.startsWith('//')) {
     return DEFAULT_NEXT;
   }
   return `${url.pathname}${url.search}${url.hash}`;
