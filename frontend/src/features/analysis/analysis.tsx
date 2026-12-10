@@ -13,6 +13,8 @@ export const ANALYSIS_POLL_MS = 3000;
 
 const DASHBOARD_HREF = '/dashboard';
 const SHORT_SHA_LENGTH = 7;
+/** Posição da revisão pela IA na lista de etapas, a única que mostra "em andamento". */
+const REVIEW_STEP_INDEX = 1;
 
 type StepTone = 'done' | 'running' | 'failed' | 'waiting';
 
@@ -175,7 +177,7 @@ export function Analysis() {
             >
               <StepIcon tone={tones[index]!} />
               <span className="flex-1">{label}</span>
-              {index === 1 && !paused ? (
+              {index === REVIEW_STEP_INDEX && !paused ? (
                 <span role="status" className="text-purple">
                   {t('steps.inProgress')}
                 </span>
