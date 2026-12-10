@@ -30,5 +30,6 @@ import { SignupService } from './signup.service';
   ],
   controllers: [SignupController, SessionController, MeController],
   providers: [HashingService, SessionService, SignupService, JwtAuthGuard, AdminGuard, RefreshTokenCleanupService, LoginThrottlerGuard],
+  exports: [JwtModule, JwtAuthGuard, AdminGuard],
 })
 export class AuthModule {}
