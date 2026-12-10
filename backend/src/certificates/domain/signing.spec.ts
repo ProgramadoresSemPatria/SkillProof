@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   canonicalize,
@@ -57,6 +57,14 @@ describe('certificate signing', () => {
     expect(hashPayload('abc')).toBe(
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
     );
+  });
+
+  it('CERT-02/VER-02 recusa chave e assinatura P-256', () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const canonical = canonicalize(payload);
+    expect(() => signPayload(canonical, privateKey)).toThrow(/Ed25519/);
+    const signature = sign('sha256', Buffer.from(canonical), privateKey).toString('base64url');
+    expect(verifyPayload(canonical, signature, publicKey)).toBe(false);
   });
 
   it('VER-02 a assinatura confere e falha com payload alterado ou chave alheia', () => {

@@ -39,6 +39,9 @@ export function hashPayload(canonicalPayload: string): string {
 }
 
 export function signPayload(canonicalPayload: string, privateKey: KeyObject): string {
+  if (privateKey.type !== 'private' || privateKey.asymmetricKeyType !== 'ed25519') {
+    throw new Error('A assinatura exige uma chave privada Ed25519');
+  }
   return edSign(null, Buffer.from(canonicalPayload, 'utf8'), privateKey).toString('base64url');
 }
 
@@ -48,6 +51,7 @@ export function verifyPayload(
   publicKey: KeyObject,
 ): boolean {
   try {
+    if (publicKey.type !== 'public' || publicKey.asymmetricKeyType !== 'ed25519') return false;
     return edVerify(
       null,
       Buffer.from(canonicalPayload, 'utf8'),
