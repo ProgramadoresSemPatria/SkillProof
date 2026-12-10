@@ -1,0 +1,47 @@
+name: CI ai
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths: &paths
+      - "ai/**"
+      - ".github/workflows/ci-ai.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+# Cancela a execução anterior do mesmo PR quando chega um push novo.
+concurrency:
+  group: ci-ai-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ai:
+    name: lint, formatação, typecheck e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - uses: actions/checkout@v4
+
+      # Ação de terceiro fixada pelo SHA: uma tag pode ser movida.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: ai/uv.lock
+
+      # `--locked` falha se o uv.lock não bater com o pyproject.toml.
+      - run: uv sync --locked
+
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+
+      # Os testes usam o FakeLLM: sem ANTHROPIC_API_KEY e sem custo.
+      - run: uv run pytest
