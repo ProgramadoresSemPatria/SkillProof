@@ -1995,8 +1995,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: link de verificação e download do PDF
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: link de verificação e download do PDF
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (197 de 197; build, typecheck e lint do frontend verdes)
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2016,8 +2016,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: cada status; código inexistente devolve 404; idioma pelo navegador
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: cada status; código inexistente devolve 404; idioma pelo navegador
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
