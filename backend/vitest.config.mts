@@ -13,7 +13,11 @@ export default defineConfig({
       },
       {
         plugins,
-        test: { name: 'e2e', include: ['test/**/*.e2e-spec.ts'] },
+        test: {
+          name: 'e2e',
+          include: ['test/**/*.e2e-spec.ts'],
+          setupFiles: ['test/support/setup-e2e.ts'],
+        },
       },
     ],
   },
