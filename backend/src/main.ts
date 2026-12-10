@@ -1,9 +1,10 @@
 import { createApp } from './create-app';
-import { loadConfig } from './config/config';
+import type { AppConfig } from './config/config';
+import { APP_CONFIG } from './config/config.module';
 
 async function bootstrap() {
   const app = await createApp();
-  await app.listen(loadConfig().port);
+  await app.listen(app.get<AppConfig>(APP_CONFIG).port);
 }
 
 void bootstrap();
