@@ -8,6 +8,8 @@ export interface AppConfig {
   frontendOrigin: string;
   cookieSecure: boolean;
   github: { clientId: string; clientSecret: string; callbackUrl: string; tokenKey: Buffer };
+  /** Conexão direta do pg-boss: sessão longa e advisory lock não passam pelo pooler. */
+  jobsDatabaseUrl: string;
 }
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
@@ -68,5 +70,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       callbackUrl: required(env, 'GITHUB_CALLBACK_URL'),
       tokenKey,
     },
+    jobsDatabaseUrl: required(env, 'DATABASE_URL_UNPOOLED'),
   };
 }

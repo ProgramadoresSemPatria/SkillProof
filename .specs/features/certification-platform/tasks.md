@@ -805,8 +805,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: job que falha 3 vezes pausa a tentativa, cria o alerta e congela os prazos
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: job que falha 3 vezes pausa a tentativa, cria o alerta e congela os prazos
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
