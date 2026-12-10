@@ -1825,8 +1825,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: cada mensagem do OAuth; iniciar trilha chama a API
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: cada mensagem do OAuth; iniciar trilha chama a API
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web

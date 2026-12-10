@@ -287,6 +287,17 @@ Decisões do Vandilson antes da T74. As telas de referência são `13-estados-01
 - **O texto da dica de tentativas não cita "3 dias"**, porque a carência vem de `config.timing()` e é 0 no modo demo.
 - **Verificação visual:** conferida no navegador (1440x778) com o mock (exemplos `dashboard-em-andamento`, `dashboard-carencia`, `dashboard-certificado` e `tentativa-pausada`). A data da carência não tem o destaque laranja da captura.
 
+### Escolha da trilha do web, T75 (2026-12-10)
+
+Decisões do Vandilson antes da T75. A tela de referência é `03-escolha-trilha` em `frontend/design/exports/`.
+
+- **O OAuth do GitHub continua voltando para `/dashboard?github=…`**, como diz o contrato. Quem clica em "Conectar GitHub" em `/tracks` vê o aviso no dashboard e volta a `/tracks` pelo botão "Escolher trilha". Sem contrato novo com o Caio. - user: "Manter o contrato (Recomendado)". Descartados: pedir um retorno para `/tracks` e tirar o botão.
+- **Depois do `201` de `POST /v1/attempts` vai para `/dashboard`**, porque a tela da teoria (T78) ainda não existe. Trocar a rota quando ela sair. - user: "/dashboard (Recomendado)".
+- **Os `409` (`ATTEMPT_ALREADY_ACTIVE`, `COOLDOWN_ACTIVE`, `ALREADY_CERTIFIED`) redirecionam ao dashboard**, que já mostra cada caso. Qualquer outro erro mostra uma mensagem curta e deixa tentar de novo. - user: "Redirecionar ao dashboard (Recomendado)".
+- **Quem chega em `/tracks` com `eligibility.canStart: false` também vai ao dashboard**, sem mostrar a escolha.
+- **"Conectar GitHub" é um link comum** para `/api/v1/github/connect` (navegação, não `fetch`). A mensagem de GH-03 e GH-04 segue no dashboard (T74), onde o OAuth termina.
+- **Divergência do design:** os textos do "Como a certificação acontece" não trazem números (15 questões, 3 min, 1 hora, 6 perguntas), porque vêm de `config.timing()` e mudam no modo demo.
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
