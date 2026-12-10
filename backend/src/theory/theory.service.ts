@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma, type Attempt, type TheorySession } from '@prisma/client';
 import { transition } from '../attempts/domain/attempt-state';
 import { MAX_STAGE_TRIES, registerStageFailure } from '../attempts/domain/stage-tries';
@@ -8,11 +9,20 @@ import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { timing } from '../config/domain/timing';
 import type { QuestionContent } from '../content/sync';
+import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PASS_MARK } from '../results/domain/scores';
 import { THEORY_QUESTION_COUNT, drawQuestions, scoreTheory, shuffleOptions } from './domain/theory';
 
 export type Locale = 'pt' | 'en';
+
+export const THEORY_DEADLINE_QUEUE = 'deadline.theory-question';
+
+export interface TheoryDeadlineJobData {
+  attemptId: string;
+  sessionId: string;
+  version: number;
+}
 
 interface SessionQuestion {
   questionId: string;
@@ -30,6 +40,12 @@ interface SessionAnswer {
 
 const json = (value: unknown) => value as Prisma.InputJsonValue;
 
+/** Id do job por (sessão, versão), para cancelar o prazo da questão já respondida sem guardar o id. */
+export function deadlineJobId(sessionId: string, version: number): string {
+  const h = createHash('sha256').update(`${sessionId}:${version}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+
 function invalidTransition(attempt: Attempt): DomainError {
   if (attempt.status === 'PAUSED') return new DomainError(409, 'ATTEMPT_PAUSED', 'Tentativa pausada');
   return new DomainError(409, 'INVALID_TRANSITION', 'Ação inválida para o estado atual', { status: attempt.status });
@@ -38,8 +54,11 @@ function invalidTransition(attempt: Attempt): DomainError {
 /** Teoria (THEO-01..11): uma questão por vez, prazo no servidor, sem gabarito na resposta. */
 @Injectable()
 export class TheoryService {
+  private readonly logger = new Logger(TheoryService.name);
+
   constructor(
     private readonly prisma: PrismaService,
+    private readonly jobs: JobsService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -59,7 +78,51 @@ export class TheoryService {
 
   async state(userId: string, locale: Locale) {
     const attempt = await this.attemptOf(userId);
-    return this.view(attempt, locale, new Date());
+    const now = new Date();
+    await this.expireDue(attempt.id, now);
+    return this.view(attempt, locale, now);
+  }
+
+  /**
+   * THEO-05 na leitura: vence a questão atual enquanto o prazo já passou. Cada vencimento abre a
+   * próxima com prazo contado do vencimento anterior, então um job atrasado ou a API desligada
+   * alcançam o agora sem dar tempo extra.
+   */
+  async expireDue(attemptId: string, now: Date) {
+    for (let i = 0; i < THEORY_QUESTION_COUNT; i++) {
+      const session = await this.lastSession(attemptId);
+      if (!session || session.finishedAt || !session.questionDeadlineAt || session.questionDeadlineAt > now) return;
+      await this.advance(session, { optionId: null, correct: false, expired: true }, session.questionDeadlineAt);
+    }
+  }
+
+  /** Job `deadline.theory-question`: só age se o prazo agendado ainda é o vigente (mesma versão). */
+  async expireFromJob({ attemptId, sessionId, version }: TheoryDeadlineJobData) {
+    const session = await this.prisma.theorySession.findUnique({ where: { id: sessionId } });
+    if (!session || session.finishedAt || session.deadlineVersion !== version) return;
+    await this.expireDue(attemptId, new Date());
+  }
+
+  private async schedule(session: { id: string; attemptId: string }, version: number, deadlineAt: Date) {
+    try {
+      await this.jobs.send<TheoryDeadlineJobData>(
+        THEORY_DEADLINE_QUEUE,
+        { attemptId: session.attemptId, sessionId: session.id, version },
+        { id: deadlineJobId(session.id, version), startAfter: deadlineAt },
+      );
+    } catch (error) {
+      // Sem o job, a leitura ainda aplica o vencimento (expireDue); não derruba a resposta já gravada.
+      this.logger.error(`falha ao agendar ${THEORY_DEADLINE_QUEUE}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  // O job obsoleto seria um no-op, mas ocupa o worker (1 job por polling) e atrasa os prazos reais.
+  private async unschedule(sessionId: string, version: number) {
+    try {
+      await this.jobs.cancel(THEORY_DEADLINE_QUEUE, deadlineJobId(sessionId, version));
+    } catch (error) {
+      this.logger.error(`falha ao cancelar ${THEORY_DEADLINE_QUEUE}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   /** Inicia a teoria ou a refaz depois da 1ª reprovação (THEO-01, THEO-10); idempotente em andamento. */
@@ -68,7 +131,10 @@ export class TheoryService {
     if (attempt.status !== 'THEORY') throw invalidTransition(attempt);
     const last = await this.lastSession(attempt.id);
     const now = new Date();
-    if (last && !last.finishedAt) return this.view(attempt, locale, now);
+    if (last && !last.finishedAt) {
+      await this.expireDue(attempt.id, now);
+      return this.view(attempt, locale, now);
+    }
     const tryNumber = (last?.tryNumber ?? 0) + 1;
     if (tryNumber > MAX_STAGE_TRIES) throw invalidTransition(attempt);
 
@@ -79,13 +145,13 @@ export class TheoryService {
       version: q.version,
       optionOrder: shuffleOptions((q.content as unknown as QuestionContent).options.map((o) => o.id), seed, q.id),
     }));
+    const deadlineAt = new Date(now.getTime() + this.questionMs);
     try {
-      await this.prisma.$transaction([
-        this.prisma.theorySession.create({
-          data: { attemptId: attempt.id, tryNumber, questions: json(questions), answers: [], questionDeadlineAt: new Date(now.getTime() + this.questionMs) },
-        }),
+      const [created] = await this.prisma.$transaction([
+        this.prisma.theorySession.create({ data: { attemptId: attempt.id, tryNumber, questions: json(questions), answers: [], questionDeadlineAt: deadlineAt } }),
         this.prisma.attempt.update({ where: { id: attempt.id }, data: { theoryTries: tryNumber } }),
       ]);
+      await this.schedule(created, created.deadlineVersion, deadlineAt);
     } catch (error) {
       // Duas requisições de início ao mesmo tempo: a segunda devolve a sessão que a primeira criou.
       if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
@@ -106,8 +172,11 @@ export class TheoryService {
     const attempt = await this.attemptOf(userId);
     if (attempt.status !== 'THEORY') throw invalidTransition(attempt);
     const now = new Date();
+    await this.expireDue(attempt.id, now);
     const session = await this.lastSession(attempt.id);
-    if (!session || session.finishedAt) throw invalidTransition(attempt);
+    if (!session) throw invalidTransition(attempt);
+    // A última questão venceu e encerrou a teoria antes desta resposta.
+    if (session.finishedAt) throw invalidTransition(await this.prisma.attempt.findUniqueOrThrow({ where: { id: attempt.id } }));
     const mismatch = (current: number) =>
       new DomainError(409, 'QUESTION_INDEX_MISMATCH', 'Esta questão não está mais disponível', { currentIndex: current + 1 });
     if (questionIndex !== session.currentIndex + 1) throw mismatch(session.currentIndex);
@@ -134,7 +203,8 @@ export class TheoryService {
     const answers = [...(session.answers as unknown as SessionAnswer[]), { index: session.currentIndex + 1, ...answer, answeredAt: at.toISOString() }];
     const done = answers.length === THEORY_QUESTION_COUNT;
     const score = scoreTheory(answers);
-    return this.prisma.$transaction(async (tx) => {
+    const nextDeadline = new Date(at.getTime() + this.questionMs);
+    const ok = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.theorySession.updateMany({
         where: { id: session.id, deadlineVersion: session.deadlineVersion, finishedAt: null },
         data: done
@@ -142,7 +212,7 @@ export class TheoryService {
           : {
               answers: json(answers),
               currentIndex: { increment: 1 },
-              questionDeadlineAt: new Date(at.getTime() + this.questionMs),
+              questionDeadlineAt: nextDeadline,
               deadlineVersion: { increment: 1 },
             },
       });
@@ -150,6 +220,10 @@ export class TheoryService {
       if (done) await this.finish(tx, session, score, at);
       return true;
     });
+    if (ok) await this.unschedule(session.id, session.deadlineVersion);
+    // Prazos já vencidos não precisam de job: o laço de expireDue segue vencendo.
+    if (ok && !done && nextDeadline.getTime() > Date.now()) await this.schedule(session, session.deadlineVersion + 1, nextDeadline);
+    return ok;
   }
 
   /** THEO-08/09: 60+ vai para CHALLENGE; abaixo, ATT-06 (refazer) ou ATT-07 (FAILED com carência). */

@@ -3,6 +3,8 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
+import { JobsService } from '../src/jobs/jobs.service';
+import { THEORY_DEADLINE_QUEUE } from '../src/theory/theory.service';
 
 // Banco de 40 questões da trilha, gerado aqui (o `content/` real é de outro dono).
 const OPTION_IDS = ['a', 'b', 'c', 'd'];
@@ -18,7 +20,7 @@ const bank = Array.from({ length: 40 }, (_, i) => ({
   },
 }));
 
-describe('T32 fluxo da teoria', () => {
+describe('T32 T33 fluxo e vencimento da teoria', () => {
   let app: INestApplication;
   const prisma = new PrismaClient();
   const originalDemo = process.env.DEMO_MODE;
@@ -200,5 +202,74 @@ describe('T32 fluxo da teoria', () => {
     const secondSet = ((await currentSession()).questions as Array<{ questionId: string }>).map((q) => q.questionId);
     expect(secondSet).toHaveLength(15);
     expect(secondSet).not.toEqual(firstSet);
+  });
+
+  // Leva o prazo da questão atual para o passado, como se o tempo tivesse corrido.
+  async function expireCurrent(agoMs = 1_000) {
+    const s = await currentSession();
+    await prisma.theorySession.update({ where: { id: s.id }, data: { questionDeadlineAt: new Date(Date.now() - agoMs) } });
+    return s;
+  }
+
+  it('THEO-05 questão vencida conta como errada e a próxima aparece na leitura, sem o job', async () => {
+    await start();
+    await expireCurrent();
+
+    const res = await read();
+
+    expect(res.body).toMatchObject({ status: 'IN_PROGRESS', answeredCount: 1, current: { index: 2 }, lastExpiredIndex: 1 });
+    expect(Date.parse(res.body.current.deadlineAt)).toBeGreaterThan(Date.parse(res.body.serverTime));
+    expect((await currentSession()).answers).toEqual([{ index: 1, optionId: null, correct: false, answeredAt: expect.any(String), expired: true }]);
+    const late = await answer(1, 'a');
+    expect(late.status).toBe(409);
+    expect(late.body).toMatchObject({ code: 'QUESTION_INDEX_MISMATCH', details: { currentIndex: 2 } });
+  });
+
+  it('THEO-05 responder cancela o job de prazo da questão anterior e agenda o da próxima', async () => {
+    await start();
+    const { index, optionId } = await option(true);
+    expect((await answer(index, optionId)).status).toBe(200);
+
+    const s = await currentSession();
+    const jobs = await prisma.$queryRaw<Array<{ state: string; version: number }>>`
+      SELECT state::text AS state, (data->>'version')::int AS version FROM pgboss.job
+      WHERE name = ${THEORY_DEADLINE_QUEUE} AND data->>'sessionId' = ${s.id} ORDER BY version`;
+    expect(jobs).toEqual([
+      { state: 'cancelled', version: s.deadlineVersion - 1 },
+      { state: 'created', version: s.deadlineVersion },
+    ]);
+  });
+
+  it('THEO-05 o job de prazo vence a questão sem nenhuma leitura do candidato', async () => {
+    await start();
+    const s = await expireCurrent();
+
+    await app.get(JobsService).send(THEORY_DEADLINE_QUEUE, { attemptId, sessionId: s.id, version: s.deadlineVersion });
+
+    const deadline = Date.now() + 20_000;
+    let current = await currentSession();
+    while (current.currentIndex === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      current = await currentSession();
+    }
+    expect(current.currentIndex).toBe(1);
+    expect(current.answers).toEqual([expect.objectContaining({ index: 1, optionId: null, correct: false, expired: true })]);
+  }, 25_000);
+
+  it('THEO-08 ATT-06 ATT-07 teoria inteira vencida reprova; na 2ª vez a tentativa falha com carência', async () => {
+    await start();
+    await expireCurrent(15 * 180_000 + 1_000);
+
+    const first = await read();
+    expect(first.body).toMatchObject({ status: 'RETRY_AVAILABLE', answeredCount: 15, result: { score: 0, outcome: 'RETRY_AVAILABLE' } });
+
+    await start();
+    await expireCurrent(15 * 180_000 + 1_000);
+    const second = await read();
+
+    expect(second.body).toMatchObject({ status: 'FAILED', tryNumber: 2, result: { score: 0, outcome: 'ATTEMPT_FAILED', cooldownUntil: expect.any(String) } });
+    const attempt = await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId }, include: { user: true } });
+    expect(attempt).toMatchObject({ status: 'FAILED', endedAt: expect.any(Date) });
+    expect(attempt.user.cooldownUntil?.getTime()).toBeGreaterThan(Date.now());
   });
 });
