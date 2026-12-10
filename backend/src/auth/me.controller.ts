@@ -1,6 +1,9 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Inject, Req, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiResponse } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { loadUserState } from '../attempts/user-state';
+import { APP_CONFIG } from '../config/config.module';
+import type { AppConfig } from '../config/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { responseExample } from '../common/openapi-contract';
 import { problemSchema } from '../common/problem.schema';
@@ -10,7 +13,10 @@ import { JwtAuthGuard } from './guards';
 
 @Controller('me')
 export class MeController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
 
   @Get()
   @UseGuards(JwtAuthGuard)
@@ -35,8 +41,9 @@ export class MeController {
     },
   })
   async me(@Req() req: Request) {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: req.user!.sub }, include: { github: true } });
-    const github = user.github ? { login: user.github.login } : null;
-    return buildMe({ id: user.id, name: user.name, email: user.email, role: user.role }, new Date(), github);
+    const userId = req.user!.sub;
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const state = await loadUserState(this.prisma, userId, this.config.frontendOrigin);
+    return buildMe({ id: user.id, name: user.name, email: user.email, role: user.role }, new Date(), state);
   }
 }
