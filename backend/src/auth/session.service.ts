@@ -13,6 +13,13 @@ export interface IssuedSession {
   refreshToken: string;
 }
 
+// Hash Argon2id fixo (sem senha real correspondente), verificado quando o
+// e-mail não existe para que login com conta inexistente gaste o mesmo tempo
+// de hashing que uma senha errada em conta existente — evita vazar por timing
+// se um e-mail está cadastrado (AUTH-05/ISSUE-65).
+const DUMMY_PASSWORD_HASH =
+  '$argon2id$v=19$m=65536,t=3,p=4$9V5TbIj5yhN3l5166BuNig$khWhprGqKpkG5PSwA1SCzBhNYZuMaUMRMC5cDHUfT+c';
+
 @Injectable()
 export class SessionService {
   constructor(
@@ -47,6 +54,7 @@ export class SessionService {
   async login(email: string, password: string): Promise<{ user: User } & IssuedSession> {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
+      await this.hashing.verify(DUMMY_PASSWORD_HASH, password);
       throw new DomainError(401, 'INVALID_CREDENTIALS', 'Credenciais inválidas');
     }
 
