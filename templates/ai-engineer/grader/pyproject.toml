@@ -3,11 +3,16 @@ name = "skillproof-grader-ai-engineer"
 version = "0.1.0"
 description = "Grader da trilha AI Engineer: dados gerados por execução e testes caixa-preta"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pytest>=9.2.0",
+]
 
 [dependency-groups]
+# fastapi, uvicorn e pydantic: os testes em unit/ sobem o app do template (mesmas versões dele).
 dev = [
-    "pytest>=9.2.0",
+    "fastapi==0.166.0",
+    "uvicorn==0.56.0",
+    "pydantic==2.14.4",
     "ruff>=0.17.6",
 ]
 

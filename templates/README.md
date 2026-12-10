@@ -12,7 +12,7 @@ conferir o grader.
 | Rota | Pedido | Resposta |
 |---|---|---|
 | `GET /health` | | `{"status":"ok"}` |
-| `POST /index` | `{"documents":[{"id","text"}]}` | `{"indexed":n}` |
+| `POST /index` | `{"documents":[{"id","text"}]}` (lista vazia limpa o índice) | `{"indexed":n}` |
 | `POST /retrieve` | `{"query"}` | `{"chunks":[{"id","text","score"}]}` |
 | `POST /answer` | `{"question"}` | campos da variante e `refused` |
 
@@ -29,6 +29,39 @@ documento esperado e as perguntas fora do assunto. A mesma seed e o mesmo run id
 mesmos dados. Com o embedding do template, o documento certo vem em primeiro e as perguntas
 fora do assunto não se parecem com nenhum. Quem mudar `DIMENSIONS` ou a tokenização em
 `src/embeddings.py` precisa mudar o `datagen.py` junto: os testes em `grader/unit/` acusam.
+
+### Testes caixa-preta (CHAL-07, CHAL-12)
+
+`grader/tests/step1` a `step3` falam com o app só por HTTP e servem o modelo falso.
+Os testes de uma etapa não dependem das seguintes: quem está na etapa 2 passa sem a 3.
+Rodar, com o app no ar e com `LLM_URL` apontando para o grader:
+
+```bash
+cd templates/ai-engineer/grader && APP_URL=http://127.0.0.1:8000 uv run pytest tests
+```
+
+| Variável | Padrão |
+|---|---|
+| `APP_URL` | `http://127.0.0.1:8000` |
+| `GRADER_LLM_HOST`, `GRADER_LLM_PORT` | `0.0.0.0`, `9000` |
+| `SKILLPROOF_CONFIG` | `../skillproof.config.json` |
+| `RESULTS_PATH` | `skillproof-results.json` |
+| `GITHUB_RUN_ID`, `GITHUB_SHA` | `local` |
+
+O resultado traz as 3 etapas, e um teste que não chega a rodar conta como reprovado:
+
+```json
+{"seed": "…", "runId": "…", "sha": "…", "steps": [
+  {"step": 1, "passed": 6, "total": 6,
+   "tests": [{"name": "test_retrieves_top_k", "passed": true, "durationMs": 48}]}
+]}
+```
+
+`uv run pytest` em `grader/` testa o próprio grader contra a referência, os stubs, as
+etapas parciais e uma resposta fixa.
+
+As variantes ficam dentro dos limites do schema (`topK` 2 a 7, `minScore` 0,1 a 0,3,
+`maxAttempts` 2 a 5): fora deles os dados gerados não garantem que uma solução correta passe.
 
 ### O que a plataforma grava ao criar o repositório (CHAL-03)
 

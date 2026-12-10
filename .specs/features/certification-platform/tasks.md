@@ -1574,8 +1574,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Contra a solução de referência todos passam; contra os stubs todos falham; contra uma solução com resposta fixa falham
-- [ ] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
+- [x] Contra a solução de referência todos passam; contra os stubs todos falham; contra uma solução com resposta fixa falham
+- [x] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
 
 **Tests**: integration
 **Gate**: quick-grader

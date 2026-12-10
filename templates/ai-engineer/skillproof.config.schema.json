@@ -12,8 +12,8 @@
       "additionalProperties": false,
       "required": ["topK", "minScore"],
       "properties": {
-        "topK": { "type": "integer", "minimum": 1 },
-        "minScore": { "type": "number", "minimum": 0, "maximum": 1 }
+        "topK": { "type": "integer", "minimum": 2, "maximum": 7 },
+        "minScore": { "type": "number", "minimum": 0.1, "maximum": 0.3 }
       }
     },
     "output": {
@@ -30,7 +30,7 @@
       "additionalProperties": false,
       "required": ["maxAttempts", "maxOutputTokens", "refusalMessage"],
       "properties": {
-        "maxAttempts": { "type": "integer", "minimum": 1 },
+        "maxAttempts": { "type": "integer", "minimum": 2, "maximum": 5 },
         "maxOutputTokens": { "type": "integer", "minimum": 1 },
         "refusalMessage": { "type": "string", "minLength": 1 }
       }

@@ -4,7 +4,7 @@ from dataclasses import asdict
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from src.answer import answer
 from src.index import VectorIndex
@@ -22,7 +22,7 @@ class DocumentIn(BaseModel):
 
 
 class IndexIn(BaseModel):
-    documents: list[DocumentIn] = Field(min_length=1)
+    documents: list[DocumentIn]  # vazio limpa o índice
 
 
 class RetrieveIn(BaseModel):
