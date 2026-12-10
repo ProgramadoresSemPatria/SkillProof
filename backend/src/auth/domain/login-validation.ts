@@ -4,15 +4,16 @@ export interface LoginPayload {
   password: string;
 }
 
-export type LoginValidationResult = { ok: true; value: LoginPayload } | { ok: false; fields: string[] };
+type FieldError = { field: string; code: string };
+export type LoginValidationResult = { ok: true; value: LoginPayload } | { ok: false; fields: FieldError[] };
 
 export function validateLogin(body: Record<string, unknown>): LoginValidationResult {
   const email = typeof body.email === 'string' ? body.email.trim() : '';
   const password = typeof body.password === 'string' ? body.password : '';
 
-  const fields: string[] = [];
-  if (!email) fields.push('email');
-  if (!password) fields.push('password');
+  const fields: FieldError[] = [];
+  if (!email) fields.push({ field: 'email', code: 'INVALID_EMAIL' });
+  if (!password) fields.push({ field: 'password', code: 'INVALID_PASSWORD' });
 
   if (fields.length > 0) {
     return { ok: false, fields };

@@ -38,6 +38,17 @@ describe('auth session (login, refresh, logout)', () => {
     return request(app.getHttpServer()).post('/v1/auth/login').send({ email: 'ana@example.com', password });
   }
 
+  it('AUTH-05 informa os campos ausentes no formato do contrato', async () => {
+    const res = await request(app.getHttpServer()).post('/v1/auth/login').send({});
+    expect(res.status).toBe(400);
+    expect(res.type).toBe('application/problem+json');
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+    expect(res.body.details.fields).toEqual([
+      { field: 'email', code: 'INVALID_EMAIL' },
+      { field: 'password', code: 'INVALID_PASSWORD' },
+    ]);
+  });
+
   it('AUTH-05 autentica com a senha correta e devolve cookies de sessão', async () => {
     const res = await login('correct-horse-9');
 
@@ -60,10 +71,13 @@ describe('auth session (login, refresh, logout)', () => {
       expect(res.status).toBe(401);
     }
 
+    const before = Date.now();
     const fifth = await login('senha-errada');
     expect(fifth.status).toBe(423);
     expect(fifth.body.code).toBe('LOGIN_LOCKED');
-    expect(fifth.body.details.lockedUntil).toBeDefined();
+    const lockedUntil = Date.parse(fifth.body.details.lockedUntil);
+    expect(lockedUntil).toBeGreaterThanOrEqual(before + 15 * 60_000);
+    expect(lockedUntil).toBeLessThanOrEqual(Date.now() + 15 * 60_000);
 
     const withCorrectPassword = await login('correct-horse-9');
     expect(withCorrectPassword.status).toBe(423);
