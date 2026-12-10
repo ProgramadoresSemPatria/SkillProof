@@ -1,0 +1,155 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { type FormEvent, useState } from 'react';
+import { browserApi } from '@/lib/api/browser';
+import type { Schemas } from '@/lib/api/client';
+
+type Field = 'name' | 'email' | 'password';
+type FieldErrors = Partial<Record<Field, string>>;
+
+const FIELDS: readonly Field[] = ['name', 'email', 'password'];
+
+function isField(value: unknown): value is Field {
+  return FIELDS.some((field) => field === value);
+}
+
+type Translate = ReturnType<typeof useTranslations<'Signup'>>;
+
+/** Traduz o código de erro da API em mensagens (AUTH-02, AUTH-03); a tradução fica no web. */
+function describeError(problem: Schemas['Problem'] | undefined, t: Translate) {
+  const generic = { fields: {} as FieldErrors, form: t('errors.generic') };
+
+  switch (problem?.code) {
+    case 'EMAIL_TAKEN':
+      // Mensagem única para não revelar quais e-mails já têm conta.
+      return { fields: {} as FieldErrors, form: t('errors.emailTaken') };
+    case 'PASSWORD_TOO_SHORT': {
+      const min = problem.details?.minLength;
+      return typeof min === 'number'
+        ? { fields: { password: t('errors.passwordTooShort', { min }) }, form: null }
+        : generic;
+    }
+    case 'VALIDATION_FAILED': {
+      const reported = problem.details?.fields;
+      const fields: FieldErrors = {};
+      for (const entry of Array.isArray(reported) ? reported : []) {
+        const field: unknown = entry?.field;
+        if (isField(field)) {
+          fields[field] =
+            field === 'name'
+              ? t('errors.invalidName')
+              : field === 'email'
+                ? t('errors.invalidEmail')
+                : t('errors.invalidField');
+        }
+      }
+      return Object.keys(fields).length > 0 ? { fields, form: null } : generic;
+    }
+    default:
+      return generic;
+  }
+}
+
+const INPUT_CLASS =
+  'h-11 w-full rounded-control border bg-canvas px-4 text-small text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-purple';
+
+/** Formulário de cadastro (AUTH-01..03). A API é quem valida; o web só mostra a resposta. */
+export function SignupForm({ next }: { next: string }) {
+  const t = useTranslations('Signup');
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) {
+      return;
+    }
+    const data = new FormData(event.currentTarget);
+    const value = (field: Field) => String(data.get(field) ?? '');
+
+    setPending(true);
+    setFieldErrors({});
+    setFormError(null);
+    try {
+      const { response, error } = await browserApi().POST('/v1/auth/signup', {
+        body: { name: value('name'), email: value('email'), password: value('password') },
+      });
+      if (response.ok) {
+        router.push(next);
+        return;
+      }
+      const described = describeError(error, t);
+      setFieldErrors(described.fields);
+      setFormError(described.form);
+    } catch {
+      setFormError(t('errors.generic'));
+    }
+    setPending(false);
+  }
+
+  const fields: { name: Field; type: string; autoComplete: string }[] = [
+    { name: 'name', type: 'text', autoComplete: 'name' },
+    { name: 'email', type: 'email', autoComplete: 'email' },
+    { name: 'password', type: 'password', autoComplete: 'new-password' },
+  ];
+
+  return (
+    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+      {fields.map(({ name, type, autoComplete }) => {
+        const error = fieldErrors[name];
+        const messageId = `signup-${name}-message`;
+        return (
+          <div key={name} className="flex flex-col gap-2">
+            <label htmlFor={`signup-${name}`} className="text-caption font-semibold text-fg-muted">
+              {t(name)}
+            </label>
+            <input
+              id={`signup-${name}`}
+              name={name}
+              type={type}
+              autoComplete={autoComplete}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error || name === 'password' ? messageId : undefined}
+              className={`${INPUT_CLASS} ${error ? 'border-fail' : 'border-card-border'}`}
+            />
+            {error ? (
+              <p id={messageId} className="text-caption text-fail">
+                {error}
+              </p>
+            ) : name === 'password' ? (
+              <p id={messageId} className="text-caption text-fg-subtle">
+                {t('passwordHint')}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
+
+      {formError ? (
+        <p role="alert" className="text-small text-fail">
+          {formError}
+        </p>
+      ) : null}
+
+      <button
+        type="submit"
+        disabled={pending}
+        className="h-12 rounded-control bg-purple px-4 text-small font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {pending ? t('submitting') : t('submit')}
+      </button>
+
+      <p className="text-center text-small text-fg-muted">
+        {t('haveAccount')}{' '}
+        <Link href="/login" className="font-semibold text-lilac">
+          {t('login')}
+        </Link>
+      </p>
+    </form>
+  );
+}

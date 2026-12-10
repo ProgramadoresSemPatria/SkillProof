@@ -1753,7 +1753,7 @@ T88 → T89
 
 #### T72: Tela de cadastro
 
-**What**: Formulário com as mensagens de e-mail duplicado e senha curta.
+**What**: Formulário com as mensagens de e-mail duplicado ("E-mail ou senha inválidos", sem revelar a conta) e senha curta, e o painel "Antes de começar". O cabeçalho público fica em `frontend/src/components/public-header.tsx` e o formulário em `frontend/src/features/signup/signup-form.tsx`.
 **Where**: `frontend/src/app/signup/page.tsx`
 **Depends on**: T71
 **Reuses**: tela 02 do design
@@ -1762,8 +1762,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: cada mensagem aparece para o código de erro da API
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: cada mensagem aparece para o código de erro da API
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2134,12 +2134,15 @@ T88 → T89
 
 **C1** - WHEN um visitante envia nome, e-mail válido e senha com 8 ou mais caracteres THEN o sistema SHALL criar a conta e autenticar o usuário (AUTH-01, AC 1)
 Proof: run api-e2e | ✓ AUTH-01
+Proof: run web | ✓ AUTH-01
 
-**C2** - IF o e-mail já está cadastrado THEN o sistema SHALL recusar o cadastro com a mensagem "E-mail já cadastrado" (AUTH-02, AC 2)
+**C2** - IF o e-mail já está cadastrado THEN o sistema SHALL recusar o cadastro com a mensagem "E-mail já cadastrado" e a tela de cadastro SHALL mostrar apenas "E-mail ou senha inválidos", sem revelar quais e-mails têm conta (AUTH-02, AC 2)
 Proof: run api-e2e | ✓ AUTH-02
+Proof: run web | ✓ AUTH-02
 
 **C3** - IF a senha tem menos de 8 caracteres THEN o sistema SHALL recusar o cadastro indicando o mínimo de 8 caracteres (AUTH-03, AC 3)
 Proof: run api-e2e | ✓ AUTH-03
+Proof: run web | ✓ AUTH-03
 
 **C4** - The system SHALL armazenar senhas apenas como hash argon2id (AUTH-04, AC 4)
 Proof: run api-e2e | ✓ AUTH-04
