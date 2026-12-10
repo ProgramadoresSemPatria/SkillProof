@@ -59,5 +59,72 @@
       "invalidField": "Informe o e-mail e a senha.",
       "generic": "Não foi possível entrar. Tente novamente."
     }
+  },
+  "Dashboard": {
+    "title": "Início",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar o seu painel.",
+    "retry": "Tentar de novo",
+    "github": {
+      "connected": "GitHub conectado.",
+      "error": "Não foi possível conectar ao GitHub. Tente de novo na escolha da trilha.",
+      "errorInUse": "Esta conta do GitHub já está em uso."
+    },
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "stages": {
+      "THEORY": "avaliação teórica",
+      "CHALLENGE": "code challenge",
+      "DEFENSE": "defesa técnica"
+    },
+    "none": {
+      "badge": "Sem tentativa",
+      "title": "Olá, {name}. Escolha uma trilha para começar.",
+      "body": "Você passa por teoria, code challenge e defesa técnica. Ao final, recebe um certificado assinado e verificável.",
+      "cta": "Escolher trilha"
+    },
+    "active": {
+      "badge": "Em andamento",
+      "startedAt": "Iniciada em {date}",
+      "title": "Olá, {name}. Sua certificação {track} está na {stage}.",
+      "titleStep": "Olá, {name}. Sua certificação {track} está na etapa {current} de {total} do {stage}.",
+      "timeLeft": "Tempo restante",
+      "cta": "Continuar {stage}",
+      "scoreTitle": "Avaliação teórica",
+      "scoreEmpty": "Ainda sem nota",
+      "triesTitle": "Tentativas nesta etapa",
+      "tries": "{current} de {max}",
+      "triesHint": "Reprovar duas vezes na mesma etapa abre uma espera antes de uma nova tentativa.",
+      "repoTitle": "Repositório",
+      "openRepo": "Abrir no GitHub"
+    },
+    "cooldown": {
+      "badge": "Em espera",
+      "title": "Você pode começar uma nova tentativa em {date}.",
+      "body": "Durante a espera, nenhuma trilha pode ser iniciada. Depois dela, você pode escolher qualquer uma das três.",
+      "cta": "Começar nova tentativa"
+    },
+    "certified": {
+      "badge": "Certificada",
+      "title": "Sua certificação {track} foi emitida.",
+      "body": "Certificado emitido em {issued}, válido até {expires}. Não é possível certificar outra trilha nesta conta.",
+      "code": "Código",
+      "score": "Nota final",
+      "verify": "Link de verificação",
+      "view": "Ver certificado",
+      "copy": "Copiar link de verificação",
+      "copied": "Link copiado",
+      "scoreOf": "de 100"
+    },
+    "paused": {
+      "badge": "Pausada",
+      "title": "Sua avaliação está pausada",
+      "body": "Sua avaliação está pausada por um problema técnico; nenhuma nota foi perdida. Os prazos não correm enquanto a tentativa está pausada.",
+      "notice": "A equipe do Skillproof foi avisada e a avaliação é retomada de onde parou.",
+      "cta": "Ver tentativa"
+    }
   }
 }

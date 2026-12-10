@@ -59,5 +59,72 @@
       "invalidField": "Enter your email and password.",
       "generic": "Could not sign in. Please try again."
     }
+  },
+  "Dashboard": {
+    "title": "Home",
+    "loading": "Loading…",
+    "loadError": "We couldn't load your dashboard.",
+    "retry": "Try again",
+    "github": {
+      "connected": "GitHub connected.",
+      "error": "We couldn't connect to GitHub. Try again from the track selection.",
+      "errorInUse": "This GitHub account is already in use."
+    },
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "stages": {
+      "THEORY": "theory assessment",
+      "CHALLENGE": "code challenge",
+      "DEFENSE": "technical defense"
+    },
+    "none": {
+      "badge": "No attempt",
+      "title": "Hi, {name}. Pick a track to get started.",
+      "body": "You go through theory, a code challenge and a technical defense. At the end you get a signed, verifiable certificate.",
+      "cta": "Choose a track"
+    },
+    "active": {
+      "badge": "In progress",
+      "startedAt": "Started on {date}",
+      "title": "Hi, {name}. Your {track} certification is at the {stage}.",
+      "titleStep": "Hi, {name}. Your {track} certification is at step {current} of {total} of the {stage}.",
+      "timeLeft": "Time left",
+      "cta": "Continue {stage}",
+      "scoreTitle": "Theory assessment",
+      "scoreEmpty": "No score yet",
+      "triesTitle": "Tries in this stage",
+      "tries": "{current} of {max}",
+      "triesHint": "Failing the same stage twice starts a waiting period before a new attempt.",
+      "repoTitle": "Repository",
+      "openRepo": "Open on GitHub"
+    },
+    "cooldown": {
+      "badge": "Waiting",
+      "title": "You can start a new attempt on {date}.",
+      "body": "During the wait, no track can be started. After it, you can pick any of the three.",
+      "cta": "Start new attempt"
+    },
+    "certified": {
+      "badge": "Certified",
+      "title": "Your {track} certification was issued.",
+      "body": "Certificate issued on {issued}, valid until {expires}. You can't certify another track on this account.",
+      "code": "Code",
+      "score": "Final score",
+      "verify": "Verification link",
+      "view": "View certificate",
+      "copy": "Copy verification link",
+      "copied": "Link copied",
+      "scoreOf": "out of 100"
+    },
+    "paused": {
+      "badge": "Paused",
+      "title": "Your assessment is paused",
+      "body": "Your assessment is paused due to a technical problem; no score was lost. Deadlines don't run while the attempt is paused.",
+      "notice": "The Skillproof team was notified and the assessment resumes where it stopped.",
+      "cta": "View attempt"
+    }
   }
 }

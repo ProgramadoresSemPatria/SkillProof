@@ -71,13 +71,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 12 do web (`frontend/`): T73 (tela de login) concluída na `feat/web-login`, ainda sem PR. Próxima é a T74
-- **Completed**: T1, T4, T9 (fundação do web, ver `context.md`, "Início do web"), T70 (layout e selo do modo demo), T71 (sessão: refresh uma vez e redirecionamento ao login, PR #37), T72 (cadastro, PR #38, já na `develop`) e T73: `frontend/src/app/login/page.tsx` e `frontend/src/features/login/login-form.tsx`, 12 testes AUTH-05/AUTH-06. Login com `?next=` interno (`safeNext`), 401 com "E-mail ou senha incorretos" e 423 `LOGIN_LOCKED` com o horário local (HH:mm) e o botão desabilitado, que reabilita sozinho no `lockedUntil`. Conferida no navegador contra `13-estados-00-login-bloqueado.png` (1440x778, estado bloqueado). Decisões no `context.md`, "Login do web, T73"
+- **Phase / Task**: Phase 12 do web (`frontend/`): T74 (dashboard) concluída na `feat/web-dashboard`, ainda sem PR. Próxima é a T75
+- **Completed**: T1, T4, T9 (fundação do web, ver `context.md`, "Início do web"), T70 (layout e selo do modo demo), T71 (sessão, PR #37), T72 (cadastro, PR #38), T73 (login, PR #40, já na `develop`) e T74: `frontend/src/app/dashboard/page.tsx` e `frontend/src/features/dashboard/` (`dashboard.tsx`, `dashboard-view.tsx`, `use-countdown.ts`), 11 testes dos cinco estados (sem tentativa, em andamento, carência, certificado, pausada) e do retorno `?github=`. Conferida no navegador contra `13-estados-01` a `03` (1440x778) com o mock. Decisões e divergências do design no `context.md`, "Dashboard do web, T74"
 - **In-progress** (file:line): none
-- **Next step**: abrir o PR da `feat/web-login` para a `develop` e, depois do merge, T74 (dashboard, estados 01-04 do design). Rodar a revisão de novo se o PR receber commits
-- **Blockers**: a linha `**Build**:` do `tasks.md` (`pnpm build; pnpm typecheck; pnpm lint` na raiz) falha desde a AD-007; usei os scripts do `frontend`. O `design/` segue sem a logo correta (hoje o web usa a do `components/logo.tsx`). T7 e T8 seguem desmarcados até o Caio revisar os contratos
+- **Next step**: abrir o PR da `feat/web-dashboard` para a `develop` e, depois do merge, T75 (escolha da trilha e GitHub, `frontend/src/app/tracks/page.tsx`). Rodar a revisão de novo se o PR receber commits
+- **Blockers**: a spec diz que o dashboard "sem tentativa" tem a escolha de role, mas a T75 a põe em `/tracks`; a T74 só leva para lá (decisão no `context.md`). O `/v1/me` não traz as notas da última tentativa nem as notas por etapa do certificado, que o design mostra; precisa de mudança de contrato com o Caio, se quisermos. O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
 - **Uncommitted files**: none
-- **Branch**: `feat/web-login` (sai da `feat/web-cadastro`, com a `develop` mesclada em 2026-12-10)
+- **Branch**: `feat/web-dashboard` (sai da `develop`, com o PR #40 mesclado)
 
 ### Caio
 

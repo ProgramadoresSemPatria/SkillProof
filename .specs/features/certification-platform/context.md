@@ -273,6 +273,20 @@ Decisões do Vandilson antes do T73. A tela de referência é `frontend/design/e
 - **O bloqueio só aparece depois de uma tentativa que volta 423.** O contrato não tem rota para consultar o estado, então recarregar a página limpa o aviso. Sem `lockedUntil` válido no 423, a tela mostra a mensagem genérica.
 - **Verificação visual:** o card tem 460 px como na captura; o botão bloqueado usa `bg-option` e `text-fg-faint`; o aviso usa `fail-bg` e `fail-border`. Sobram cerca de 2 px de deslocamento do card, e a logo do cabeçalho difere da captura (pendência da logo correta).
 
+### Dashboard do web, T74 (2026-12-10)
+
+Decisões do Vandilson antes da T74. As telas de referência são `13-estados-01` a `04` em `frontend/design/exports/`.
+
+- **"Sem tentativa" mostra um cartão com o botão "Escolher trilha" para `/tracks`**; a escolha em si é da T75. A spec (Dashboard: "sem tentativa (escolha de role)") fala em escolha dentro do dashboard, e isso diverge. - user: "confirmo as 3 propostas".
+- **O retorno do OAuth do GitHub (`/dashboard?github=connected|error&code=`) vira só um aviso** na T74 (GH-02, GH-03 e GH-04, com os textos da spec); o fluxo completo fica para a T75.
+- **Os botões apontam para a rota final** (`/attempt/*`, `/certificate`), mesmo que a tela só exista nas próximas tarefas.
+- **A contagem regressiva usa o `serverTime` do `/me`**, não o relógio do navegador; as datas saem na hora local.
+- **O estado vem dos dados do `/me`**, na ordem: tentativa pausada, tentativa ativa, certificado, carência (`blockedReason: COOLDOWN`) e sem tentativa.
+- **Os testes usam fixtures tipadas com o `Me` gerado**, espelhando os exemplos nomeados do contrato, em vez de ler o YAML (evita uma dependência nova).
+- **Divergências do design:** `/v1/me` não traz as notas da última tentativa nem as notas por etapa do certificado, então os cartões com essas notas ficaram de fora. A captura `13-estados-04` é a tela "Análise do código", não o dashboard; no dashboard a pausa é um cartão com a mensagem do ATT-09. A barra de progresso "Avaliação atual" e a busca do topo não existem no `AppShell` ainda.
+- **O texto da dica de tentativas não cita "3 dias"**, porque a carência vem de `config.timing()` e é 0 no modo demo.
+- **Verificação visual:** conferida no navegador (1440x778) com o mock (exemplos `dashboard-em-andamento`, `dashboard-carencia`, `dashboard-certificado` e `tentativa-pausada`). A data da carência não tem o destaque laranja da captura.
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
