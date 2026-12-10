@@ -346,7 +346,7 @@ T88 → T89
 
 #### T6: CI de build e testes
 
-**What**: um workflow por app, em vez de um `ci.yml` único (acordado com o time para o web não esperar o back). `ci-web.yml` (Vandilson, já criado): typecheck, lint, test e build do web e de suas dependências. `ci-api.yml` (Caio): install, build, typecheck, lint e testes do api, com Postgres como serviço para os testes e2e. O `ci-ai.yml` fica com quem tocar o `apps/ai`.
+**What**: um workflow por app, em vez de um `ci.yml` único (acordado com o time para o web não esperar o back). `ci-web.yml` (Vandilson, já criado): typecheck, lint, test e build do `frontend/`. `ci-api.yml` (Caio): install, build, typecheck, lint e testes do api, com Postgres como serviço para os testes e2e. O `ci-ai.yml` fica com quem tocar o `ai/`.
 **Where**: `.github/workflows/ci-web.yml`, `.github/workflows/ci-api.yml`
 **Depends on**: T5
 **Reuses**: -

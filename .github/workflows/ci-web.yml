@@ -5,8 +5,7 @@ on:
     branches: [develop, main]
     paths: &paths
       - "frontend/**"
-      - "backend/contracts/api.openapi.yaml"
-      - "package.json"
+      - "backend/contracts/**"
       - ".github/workflows/ci-web.yml"
   push:
     branches: [main]
@@ -25,10 +24,13 @@ jobs:
     name: typecheck, lint, test e build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
 
-      # Sem `version`: a action lê o `packageManager` do package.json raiz.
+      # Sem `version`: a action lê o `packageManager` do package.json da raiz.
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
@@ -37,8 +39,10 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - run: pnpm --dir frontend install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
 
-      - name: Typecheck, lint, test e build
-        working-directory: frontend
-        run: pnpm typecheck && pnpm lint && pnpm test && pnpm build
+      # Os scripts geram os tipos a partir de ../backend/contracts/api.openapi.yaml.
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
