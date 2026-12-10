@@ -1804,8 +1804,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: cada estado com o exemplo do mock
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: cada estado com o exemplo do mock
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
