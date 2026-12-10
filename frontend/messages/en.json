@@ -676,6 +676,7 @@
       "final": "Final score and certificate issuance"
     },
     "redo": {
+      "title": "Defense result",
       "badge": "Below the minimum",
       "scoreOf": "of 100",
       "headline": "You scored {score} on the defense. The minimum is {min}.",

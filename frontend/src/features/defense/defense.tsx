@@ -206,10 +206,18 @@ export function Defense() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <p className="text-small text-fg-muted">{t('eyebrow')}</p>
-        <h1 className="mt-1 font-title text-title-2 leading-tight font-bold">{t('pageTitle')}</h1>
-      </header>
+      {/* Na refação, o cabeçalho segue o resultado de etapa da 13-06, como a teoria e o desafio. */}
+      {state.status === 'RETRY_AVAILABLE' ? (
+        <header>
+          <p className="text-small text-fg-muted">{t('pageTitle')}</p>
+          <h1 className="mt-1 font-title text-title-2 leading-tight font-bold">{t('redo.title')}</h1>
+        </header>
+      ) : (
+        <header>
+          <p className="text-small text-fg-muted">{t('eyebrow')}</p>
+          <h1 className="mt-1 font-title text-title-2 leading-tight font-bold">{t('pageTitle')}</h1>
+        </header>
+      )}
 
       {state.status === 'AWAITING_START' ? (
         <StartView state={state} pending={pending} error={actionError} onStart={() => void start()} />
