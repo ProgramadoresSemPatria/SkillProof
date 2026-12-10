@@ -12,6 +12,7 @@ from datagen import Dataset, generate
 from harness import App, Config, FakeLLM, load_config
 
 RUN_ID = os.environ.get("GITHUB_RUN_ID", "local")
+TESTS_DIR = Path(__file__).resolve().parent
 _results: dict[str, dict] = {}
 
 
@@ -60,13 +61,18 @@ def other_dataset(config: Config) -> Dataset:
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     # Registrado como reprovado na coleta: um teste que não chegar a rodar não some do resultado.
+    # O gancho recebe todos os testes da sessão, inclusive os de unit/ se rodarem juntos.
     for item in items:
+        if TESTS_DIR not in item.path.parents:
+            continue
         step = int(item.path.parent.name.removeprefix("step"))
         _results[item.nodeid] = {"step": step, "name": item.name, "passed": False, "seconds": 0.0}
 
 
 def pytest_runtest_logreport(report: pytest.TestReport) -> None:
-    entry = _results[report.nodeid]
+    entry = _results.get(report.nodeid)
+    if entry is None:
+        return
     entry["seconds"] += report.duration
     if report.when == "call":
         entry["passed"] = report.passed
@@ -75,6 +81,8 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
 
 def pytest_sessionfinish() -> None:
+    if not _results:
+        return
     steps = []
     for number in sorted({entry["step"] for entry in _results.values()}):
         tests = [
