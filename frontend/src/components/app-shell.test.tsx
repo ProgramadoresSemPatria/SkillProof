@@ -33,6 +33,15 @@ describe('AppShell no celular', () => {
     expect(screen.getByText('Conteúdo da tela')).toBeInTheDocument();
   });
 
+  it('no topo, a logo vem antes do botão de menu (logo à esquerda, menu à direita)', async () => {
+    const { openButton } = await renderShell();
+    const header = openButton.closest('header');
+    const logoLink = header?.querySelector('a[href="/dashboard"]');
+
+    expect(logoLink).not.toBeNull();
+    expect(logoLink?.compareDocumentPosition(openButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('abre o menu pelo botão do topo e põe o foco no botão de fechar', async () => {
     const { openButton, menu } = await renderShell();
 
