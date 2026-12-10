@@ -51,9 +51,23 @@ export function safeNext(raw: string | null | undefined): string {
 
 type RequestFetch = (request: Request) => Promise<Response>;
 
+/** O que a renovação usa do `navigator.locks` (Web Locks): exclusão mútua entre as abas da origem. */
+interface RefreshLocks {
+  request<T>(name: string, callback: () => Promise<T>): Promise<T>;
+}
+
 interface SessionApiOptions {
   fetch?: RequestFetch;
   navigate?: (url: string) => void;
+  /** Sem ele (navegador sem Web Locks), a renovação só é coordenada dentro da aba. */
+  locks?: RefreshLocks;
+}
+
+/** Nome do cadeado da renovação, igual em todas as abas. */
+const REFRESH_LOCK = 'skillproof-session-refresh';
+
+function browserLocks(): RefreshLocks | undefined {
+  return typeof navigator !== 'undefined' && 'locks' in navigator ? navigator.locks : undefined;
 }
 
 /**
@@ -63,21 +77,30 @@ interface SessionApiOptions {
 export function createSessionApi({
   fetch: baseFetch = (request) => fetch(request),
   navigate = (url) => window.location.assign(url),
+  locks = browserLocks(),
 }: SessionApiOptions = {}) {
   const baseUrl = `${window.location.origin}${API_PREFIX}`;
 
-  // O refresh token é rotativo: um segundo refresh em paralelo invalidaria o primeiro.
+  // O refresh token é rotativo e o cookie é o mesmo em todas as abas: dois refresh ao mesmo
+  // tempo mandam o mesmo token, e o segundo é recusado. A promessa junta as chamadas da aba;
+  // o cadeado do navegador põe em fila as renovações de abas diferentes, e quem espera usa o
+  // cookie que a outra aba acabou de rotacionar. A rotação do backend não muda.
   let refreshing: Promise<boolean> | null = null;
 
-  function refreshSession(): Promise<boolean> {
-    refreshing ??= baseFetch(
-      new Request(`${baseUrl}${REFRESH_PATH}`, { method: 'POST', credentials: 'include' }),
-    )
+  function requestRefresh(): Promise<boolean> {
+    return baseFetch(new Request(`${baseUrl}${REFRESH_PATH}`, { method: 'POST', credentials: 'include' }))
       .then((response) => response.ok)
-      .catch(() => false)
-      .finally(() => {
+      .catch(() => false);
+  }
+
+  function refreshSession(): Promise<boolean> {
+    // `requestRefresh` nunca rejeita, então uma rejeição do cadeado é falha do próprio cadeado:
+    // renova sem ele em vez de derrubar a sessão.
+    refreshing ??= (locks ? locks.request(REFRESH_LOCK, requestRefresh).catch(requestRefresh) : requestRefresh()).finally(
+      () => {
         refreshing = null;
-      });
+      },
+    );
     return refreshing;
   }
 
