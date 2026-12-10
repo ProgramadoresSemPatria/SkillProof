@@ -17,6 +17,9 @@ const BLOCKED_CODES = new Set(['ATTEMPT_ALREADY_ACTIVE', 'COOLDOWN_ACTIVE', 'ALR
 /** Início do OAuth do GitHub (GH-01): navegação do navegador, não `fetch`; o Next repassa `/api` à API. */
 const GITHUB_CONNECT_HREF = '/api/v1/github/connect';
 
+/** Para onde vai depois de criar a tentativa e quando a API recusa a criação; a T78 troca o primeiro pela teoria. */
+const DASHBOARD_HREF = '/dashboard';
+
 const STEPS = ['theory', 'challenge', 'defense', 'certificate'] as const;
 
 /** Busca `/v1/me`, deixa escolher a trilha e cria a tentativa (ATT-01, GH-03, GH-04, CHAL-01). */
@@ -51,7 +54,7 @@ export function Tracks() {
   const blocked = me !== null && !me.eligibility.canStart;
   useEffect(() => {
     if (blocked) {
-      router.replace('/dashboard');
+      router.replace(DASHBOARD_HREF);
     }
   }, [blocked, router]);
 
@@ -64,11 +67,11 @@ export function Tracks() {
     try {
       const { response, error } = await browserApi().POST('/v1/attempts', { body: { track } });
       if (response.ok) {
-        router.push('/dashboard');
+        router.push(DASHBOARD_HREF);
         return;
       }
       if (error?.code && BLOCKED_CODES.has(error.code)) {
-        router.replace('/dashboard');
+        router.replace(DASHBOARD_HREF);
         return;
       }
     } catch {
