@@ -35,7 +35,8 @@ export class MeController {
     },
   })
   async me(@Req() req: Request) {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: req.user!.sub } });
-    return buildMe({ id: user.id, name: user.name, email: user.email, role: user.role }, new Date());
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: req.user!.sub }, include: { github: true } });
+    const github = user.github ? { login: user.github.login } : null;
+    return buildMe({ id: user.id, name: user.name, email: user.email, role: user.role }, new Date(), github);
   }
 }

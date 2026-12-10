@@ -29,3 +29,10 @@ if (devUrl) {
 
 process.env.DATABASE_URL = e2eUrl;
 process.env.DATABASE_URL_UNPOOLED = e2eUrl;
+
+// OAuth do GitHub nos e2e: valores fixos (o GitHub é simulado com nock), para a
+// suíte não depender de credenciais reais no `.env` nem no CI.
+process.env.GITHUB_CLIENT_ID = 'test-client-id';
+process.env.GITHUB_CLIENT_SECRET = 'test-client-secret';
+process.env.GITHUB_CALLBACK_URL = 'http://localhost:3000/api/v1/github/callback';
+process.env.GITHUB_TOKEN_KEY = Buffer.alloc(32, 7).toString('base64');

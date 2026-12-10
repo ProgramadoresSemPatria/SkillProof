@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
+import { problemSchema } from './problem.schema';
 
 // Único lugar que lê contracts/api.openapi.yaml em runtime: os exemplos dos
 // decorators Swagger (signup/login/erros) vêm daqui pra nunca divergir do
@@ -35,4 +36,18 @@ export function responseExample(path: string, method: 'get' | 'post', status: st
   const content = resolveResponse(path, method, status).content;
   const media = content['application/json'] ?? content['application/problem+json'];
   return derefExample(media.examples[key]);
+}
+
+/** Opções de `@ApiResponse` para um erro RFC 9457 com os exemplos do contrato oficial. */
+export function problemResponse(path: string, method: 'get' | 'post', status: number, description: string, keys: string[]) {
+  return {
+    status,
+    description,
+    content: {
+      'application/problem+json': {
+        schema: problemSchema,
+        examples: Object.fromEntries(keys.map((key) => [key, { summary: key, value: responseExample(path, method, String(status), key) }])),
+      },
+    },
+  };
 }

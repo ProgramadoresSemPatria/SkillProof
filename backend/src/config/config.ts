@@ -7,6 +7,15 @@ export interface AppConfig {
   jwtSecret: string;
   frontendOrigin: string;
   cookieSecure: boolean;
+  github: { clientId: string; clientSecret: string; callbackUrl: string; tokenKey: Buffer };
+}
+
+function required(env: NodeJS.ProcessEnv, name: string): string {
+  const value = env[name];
+  if (!value) {
+    throw new Error(`${name} é obrigatório`);
+  }
+  return value;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -41,11 +50,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret);
 
+  // Chave AES-256-GCM do token do GitHub (GH-02): 32 bytes em base64.
+  const tokenKey = Buffer.from(required(env, 'GITHUB_TOKEN_KEY'), 'base64');
+  if (tokenKey.length !== 32) {
+    throw new Error('GITHUB_TOKEN_KEY deve ter 32 bytes em base64');
+  }
+
   return {
     port,
     demoMode: demo === 'true',
     jwtSecret,
     frontendOrigin,
     cookieSecure,
+    github: {
+      clientId: required(env, 'GITHUB_CLIENT_ID'),
+      clientSecret: required(env, 'GITHUB_CLIENT_SECRET'),
+      callbackUrl: required(env, 'GITHUB_CALLBACK_URL'),
+      tokenKey,
+    },
   };
 }

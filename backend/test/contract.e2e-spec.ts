@@ -6,9 +6,8 @@ import { parse } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
 
-// As seis operações já implementadas, com o status de sucesso esperado. As
-// demais rotas do YAML (github, config, attempts, ...) ainda não têm
-// controller e não entram aqui — T11 não exige rotas futuras.
+// Operações já implementadas, com o status de sucesso esperado. As demais
+// rotas do YAML ainda não têm controller e não entram aqui.
 const IMPLEMENTED_OPERATIONS: Array<{ method: 'get' | 'post'; path: string; status: string }> = [
   { method: 'get', path: '/v1/health', status: '200' },
   { method: 'post', path: '/v1/auth/signup', status: '201' },
@@ -16,6 +15,8 @@ const IMPLEMENTED_OPERATIONS: Array<{ method: 'get' | 'post'; path: string; stat
   { method: 'post', path: '/v1/auth/refresh', status: '204' },
   { method: 'post', path: '/v1/auth/logout', status: '204' },
   { method: 'get', path: '/v1/me', status: '200' },
+  { method: 'get', path: '/v1/github/connect', status: '302' },
+  { method: 'get', path: '/v1/github/callback', status: '302' },
 ];
 
 // As três que devolvem o shape `Me` no corpo (signup, login, /me); refresh e
@@ -60,6 +61,8 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/auth/login', status: '401' },
   { method: 'post', path: '/v1/auth/login', status: '423' },
   { method: 'get', path: '/v1/me', status: '401' },
+  { method: 'get', path: '/v1/github/connect', status: '401' },
+  { method: 'get', path: '/v1/github/callback', status: '401' },
   { method: 'post', path: '/v1/auth/refresh', status: '401' },
 ];
 
