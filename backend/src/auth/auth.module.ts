@@ -6,6 +6,7 @@ import { ACCESS_TOKEN_TTL_SECONDS } from './domain/tokens';
 import { AdminGuard, JwtAuthGuard } from './guards';
 import { HashingService } from './hashing.service';
 import { MeController } from './me.controller';
+import { RefreshTokenCleanupService } from './refresh-token-cleanup.service';
 import { SessionController } from './session.controller';
 import { SessionService } from './session.service';
 import { SignupController } from './signup.controller';
@@ -22,6 +23,6 @@ import { SignupService } from './signup.service';
     }),
   ],
   controllers: [SignupController, SessionController, MeController],
-  providers: [HashingService, SessionService, SignupService, JwtAuthGuard, AdminGuard],
+  providers: [HashingService, SessionService, SignupService, JwtAuthGuard, AdminGuard, RefreshTokenCleanupService],
 })
 export class AuthModule {}
