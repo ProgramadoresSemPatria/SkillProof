@@ -236,6 +236,10 @@ Decisões do Vandilson antes do T70. A spec não tem capture vinculante; o desig
 - **Selo "Modo demo" como pílula fixa no canto inferior direito, em todas as rotas** (DEMO-02). O redesenho não desenhou o selo. Etiqueta âmbar por cima do conteúdo, que não empurra o layout e aparece também nas telas públicas sem barra do topo. - user: "Pílula fixa no canto (Recommended)". Descartados: faixa no topo (empurra todas as telas) e etiqueta dentro de cada cabeçalho.
 - **O web lê o `GET /v1/config` no servidor do Next, com cache de 60 s.** O selo chega pronto no HTML, sem piscar. O endereço vem de `API_URL` (no dev, o mock em `localhost:4010`). Se a API falhar, a página abre sem o selo. - user: "No servidor do Next, com cache (Recommended)". Descartado: buscar no navegador (o selo pisca e cada visita chama a API).
 
+### Escopo do eval dos modelos (2026-12-09)
+
+- **O eval do T48 cobre só a revisão de código.** O D2-Q5 previa as duas funções que dão nota sobre as ~10 soluções, mas o `evals/run_eval.py` avalia só a revisão, e o critério de troca para o Sonnet 5.5 vale para ela. A avaliação da defesa fica no Haiku 5.5 sem eval próprio. Descartado: estender o eval à defesa (exige respostas de exemplo ordenadas e gasta mais tokens). - user: "sobre a divergência, quero seguir sua recomendação."
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
