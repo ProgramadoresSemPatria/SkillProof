@@ -266,9 +266,9 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `GET /v1/health` responde 200 em teste e2e
-- [ ] Os dois projetos do Vitest rodam com `--reporter=verbose`
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] `GET /v1/health` responde 200 em teste e2e
+- [x] Os dois projetos do Vitest rodam com `--reporter=verbose`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -332,10 +332,10 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `prisma migrate dev` cria todas as tabelas no Postgres local
-- [ ] Teste de integração: inserir uma segunda tentativa ativa para o mesmo usuário falha no banco
-- [ ] `DATABASE_URL` e `DATABASE_URL_UNPOOLED` documentadas no `.env.example`
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] `prisma migrate dev` cria todas as tabelas no Postgres local
+- [x] Teste de integração: inserir uma segunda tentativa ativa para o mesmo usuário falha no banco
+- [x] `DATABASE_URL` e `DATABASE_URL_UNPOOLED` documentadas no `.env.example`
+- [x] Gate passa no CI: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: integration
 **Gate**: full
@@ -355,8 +355,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] O CI roda em pull request e push na `main`
-- [ ] Falha quando qualquer gate falha
+- [x] O CI roda em pull request e push na `main`
+- [x] Falha quando qualquer gate falha
 
 **Tests**: none
 **Gate**: build
@@ -509,8 +509,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Todas as transições válidas aceitas e as demais recusadas, em teste
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Todas as transições válidas aceitas e as demais recusadas, em teste
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -530,8 +530,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Um teste por requisito, mais carência terminando exatamente agora
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Um teste por requisito, mais carência terminando exatamente agora
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -551,8 +551,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Um teste por requisito, mais carência 0 no modo demo
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Um teste por requisito, mais carência 0 no modo demo
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -572,8 +572,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Prazo retomado com exatamente o tempo que faltava; prazo já vencido não volta
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Prazo retomado com exatamente o tempo que faltava; prazo já vencido não volta
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -593,8 +593,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Um teste por requisito; sorteio determinístico pela seed
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Um teste por requisito; sorteio determinístico pela seed
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -614,8 +614,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Um teste por requisito, mais run de outro workflow, de outro SHA, de evento manual e de runner próprio recusados
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Um teste por requisito, mais run de outro workflow, de outro SHA, de evento manual e de runner próprio recusados
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -635,8 +635,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Um teste por requisito, com os limites 59/60 e 69/70
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Um teste por requisito, com os limites 59/60 e 69/70
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -656,8 +656,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Código não sequencial no formato; payload igual byte a byte para a mesma entrada; assinatura confere e falha com payload alterado
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Código não sequencial no formato; payload igual byte a byte para a mesma entrada; assinatura confere e falha com payload alterado
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -698,8 +698,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste com os dois conjuntos de valores
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Teste com os dois conjuntos de valores
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -721,8 +721,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: um teste por requisito
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: um teste por requisito
+- [x] Gate passa no PR #46: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -742,8 +742,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: JWT de 15 min, refresh rotacionado, bloqueio de 15 min na 5ª senha errada
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: JWT de 15 min, refresh rotacionado, bloqueio de 15 min na 5ª senha errada
+- [x] Gate passa no PR #49: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -763,8 +763,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: rota protegida sem token ou expirado → 401; rota admin com usuário comum → 403
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: rota protegida sem token ou expirado → 401; rota admin com usuário comum → 403
+- [x] Gate passa no PR #49: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
