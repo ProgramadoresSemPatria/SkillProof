@@ -933,8 +933,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: questão vencida conta como errada e a próxima aparece, com o job e sem ele (leitura); reprovação aplica ATT-06/07
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: questão vencida conta como errada e a próxima aparece, com o job e sem ele (leitura); reprovação aplica ATT-06/07
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
