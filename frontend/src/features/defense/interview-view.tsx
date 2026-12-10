@@ -132,9 +132,11 @@ function AnswerBox({
 
   return (
     <div className="border-t border-line p-5">
-      <div className="mb-3 flex items-center justify-between gap-4 text-small text-fg-muted">
-        <label htmlFor="defense-answer">{t('answerLabel')}</label>
-        <span className="flex items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-small text-fg-muted">
+        <label htmlFor="defense-answer" className="whitespace-nowrap">
+          {t('answerLabel')}
+        </label>
+        <span className="flex items-center gap-3 whitespace-nowrap">
           {t('timeLabel')}
           <span
             role="timer"
