@@ -91,11 +91,16 @@ function CopyLinkButton({ url }: { url: string }) {
   );
 }
 
-function ApprovedHero({ state, certificate }: { state: ResultState; certificate: NonNullable<ResultState['certificate']> }) {
+function ApprovedHero({ state }: { state: ResultState }) {
   const t = useTranslations('Result');
   const format = useFormatter();
   const track = t(`tracks.${state.track}`);
-  const expires = format.dateTime(new Date(certificate.expiresAt), { dateStyle: 'long' });
+  const { certificate } = state;
+  const scores = {
+    score: state.finalScore ?? 0,
+    finalMinimum: state.thresholds.finalMinimum,
+    stageMinimum: state.thresholds.stageMinimum,
+  };
 
   return (
     <>
@@ -104,19 +109,18 @@ function ApprovedHero({ state, certificate }: { state: ResultState; certificate:
       </span>
       <h2 className="mt-3 font-title text-title-2 leading-tight font-bold">{t('approved.title', { track })}</h2>
       <p className="mt-3 text-small text-fg-muted">
-        {t('approved.body', {
-          score: state.finalScore ?? 0,
-          finalMinimum: state.thresholds.finalMinimum,
-          stageMinimum: state.thresholds.stageMinimum,
-          expires,
-        })}
+        {certificate
+          ? t('approved.body', { ...scores, expires: format.dateTime(new Date(certificate.expiresAt), { dateStyle: 'long' }) })
+          : t('approved.bodyIssuing', scores)}
       </p>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Link href={CERTIFICATE_HREF} className={PRIMARY_BUTTON}>
-          {t('approved.viewCertificate')}
-        </Link>
-        <CopyLinkButton url={certificate.verifyUrl} />
-      </div>
+      {certificate && (
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Link href={CERTIFICATE_HREF} className={PRIMARY_BUTTON}>
+            {t('approved.viewCertificate')}
+          </Link>
+          <CopyLinkButton url={certificate.verifyUrl} />
+        </div>
+      )}
     </>
   );
 }
@@ -231,13 +235,16 @@ function CriterionRow({ label, score, maxScore, tone }: { label: string; score: 
   );
 }
 
+const CRITERION_PASS_RATIO = 0.7;
+const CRITERION_WARN_RATIO = 0.5;
+
 /** Verde com 70% ou mais dos pontos do critério, âmbar com 50% ou mais, vermelho abaixo. */
 function criterionTone(score: number, maxScore: number): Tone {
   const ratio = maxScore === 0 ? 0 : score / maxScore;
-  if (ratio >= 0.7) {
+  if (ratio >= CRITERION_PASS_RATIO) {
     return 'pass';
   }
-  return ratio >= 0.5 ? 'warn' : 'fail';
+  return ratio >= CRITERION_WARN_RATIO ? 'warn' : 'fail';
 }
 
 function CriteriaCards({ state }: { state: ResultState }) {
@@ -280,7 +287,7 @@ function CriteriaCards({ state }: { state: ResultState }) {
 
 /** Aprovado (tela 08) ou reprovado (estado 16): nota final, nota por etapa e como ela foi calculada. */
 export function ResultView({ state }: { state: ResultState }) {
-  const approved = state.status === 'APPROVED' && state.certificate !== null;
+  const approved = state.status === 'APPROVED';
   const tone: Tone = approved ? 'pass' : 'fail';
 
   return (
@@ -288,7 +295,7 @@ export function ResultView({ state }: { state: ResultState }) {
       <section className={`${CARD} flex flex-col items-center gap-8 md:flex-row`}>
         <ScoreRing score={state.finalScore} tone={tone} />
         <div className="min-w-0 flex-1">
-          {approved && state.certificate ? <ApprovedHero state={state} certificate={state.certificate} /> : <FailedHero state={state} />}
+          {approved ? <ApprovedHero state={state} /> : <FailedHero state={state} />}
         </div>
       </section>
       <div className="grid gap-6 md:grid-cols-3">

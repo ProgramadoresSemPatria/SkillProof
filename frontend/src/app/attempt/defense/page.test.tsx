@@ -308,11 +308,19 @@ describe('tela da defesa', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/result'));
   });
 
-  it.each(['PASSED', 'RETRY_AVAILABLE', 'FAILED'] as const)('segue para o resultado com a defesa em %s', async (status) => {
+  it.each(['PASSED', 'FAILED'] as const)('segue para o resultado com a defesa em %s', async (status) => {
     fetchMock.mockImplementation(async () => Response.json({ ...AVALIANDO, status }));
     await renderDefense();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/result'));
+  });
+
+  it('volta ao dashboard com a defesa em RETRY_AVAILABLE: a tentativa segue ativa e o resultado, pendente', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ ...AVALIANDO, status: 'RETRY_AVAILABLE' }));
+    await renderDefense();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+    expect(replace).not.toHaveBeenCalledWith('/attempt/result');
   });
 
   it.each([404, 409])('volta ao dashboard quando a API responde %i', async (status) => {

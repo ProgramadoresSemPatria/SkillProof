@@ -17,7 +17,11 @@ export const DEFENSE_POLL_MS = 3000;
 const DASHBOARD_HREF = '/dashboard';
 const RESULT_HREF = '/attempt/result';
 
-/** Estados em que a defesa já tem desfecho: a tela do resultado mostra o que aconteceu. */
+/**
+ * Estados em que a defesa já tem desfecho: `PASSED` e `FAILED` seguem para o resultado. Em
+ * `RETRY_AVAILABLE` a tentativa continua ativa e o resultado ainda está `PENDING`: o dashboard
+ * mostra a situação até existir tela para refazer a defesa.
+ */
 const FINISHED: ReadonlyArray<DefenseState['status']> = ['PASSED', 'RETRY_AVAILABLE', 'FAILED'];
 
 function EvaluatingView({ total }: { total: number }) {
@@ -114,9 +118,9 @@ export function Defense() {
   const finished = state !== null && FINISHED.includes(state.status);
   useEffect(() => {
     if (finished) {
-      router.replace(RESULT_HREF);
+      router.replace(state?.status === 'RETRY_AVAILABLE' ? DASHBOARD_HREF : RESULT_HREF);
     }
-  }, [finished, router]);
+  }, [finished, state?.status, router]);
 
   async function run(action: () => Promise<boolean>) {
     if (pending) {

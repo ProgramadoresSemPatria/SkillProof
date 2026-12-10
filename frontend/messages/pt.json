@@ -579,6 +579,7 @@
       "badge": "Aprovada",
       "title": "Certificação {track} emitida pelo Skillproof.",
       "body": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado foi emitido e vale até {expires}.",
+      "bodyIssuing": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado está sendo emitido.",
       "viewCertificate": "Ver certificado",
       "copyLink": "Copiar link de verificação",
       "copied": "Link copiado",

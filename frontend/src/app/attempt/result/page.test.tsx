@@ -136,6 +136,16 @@ describe('tela do resultado', () => {
     expect(screen.queryByText('Como a nota final foi calculada')).not.toBeInTheDocument();
   });
 
+  it('aprovado com o certificado ainda sendo emitido: não mostra "Não aprovada"', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ ...APROVADO, certificate: null }));
+    await renderResult();
+
+    expect(await screen.findByText('Aprovada')).toBeInTheDocument();
+    expect(screen.getByText(/está sendo emitido/)).toBeInTheDocument();
+    expect(screen.queryByText('Não aprovada')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver certificado' })).not.toBeInTheDocument();
+  });
+
   it('aprovado: copia o link de verificação', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
