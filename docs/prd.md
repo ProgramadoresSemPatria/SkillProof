@@ -4,7 +4,7 @@
 > [`spec.md`](../.specs/features/certification-platform/spec.md) (requisitos com IDs),
 > [`design.md`](../.specs/features/certification-platform/design.md) (arquitetura e dados),
 > [`context.md`](../.specs/features/certification-platform/context.md) (decisões e quem decidiu) e
-> [`STATE.md`](../.specs/STATE.md) (decisões de arquitetura AD-001 a AD-006).
+> [`STATE.md`](../.specs/STATE.md) (decisões de arquitetura).
 > Este documento aponta para os IDs (ex.: `CHAL-10`) em vez de repetir o texto deles.
 > Se algo aqui divergir da spec, vale a spec.
 
@@ -13,7 +13,7 @@
 | **Produto** | Skillproof - plataforma de certificação técnica com IA |
 | **Contexto** | Hackathon de 1 semana, 3 devs |
 | **Status** | Spec e design aprovados em 2026-12-08; implementação em andamento |
-| **Contratos** | [`docs/contracts/`](contracts/README.md) |
+| **Contratos** | [`backend/contracts/README.md`](../backend/contracts/README.md) |
 
 ---
 
@@ -122,14 +122,14 @@ Proctoring por webcam, editor de questões na interface (o conteúdo é versiona
 
 ## 8. Arquitetura em uma frase
 
-Um monorepo com três apps: **Next.js** (só apresentação), **NestJS** (dono de todo o estado, das regras, da fila pg-boss e da integração com o GitHub) e **FastAPI** (IA sem estado, chamando o Claude Haiku 5.5). O banco é **Postgres no Neon**, e tudo roda em **Azure Container Apps**. Os contratos entre os apps são OpenAPI escritos primeiro ([`docs/contracts/`](contracts/README.md), AD-006). Detalhes em `design.md`.
+Um monorepo com três apps: **Next.js** (só apresentação), **NestJS** (dono de todo o estado, das regras, da fila pg-boss e da integração com o GitHub) e **FastAPI** (IA sem estado, chamando o Claude Haiku 5.5). O banco é **Postgres no Neon**, e tudo roda em **Azure Container Apps**. Os contratos entre os apps são OpenAPI escritos primeiro ([contratos](../backend/contracts/README.md), AD-008). Detalhes em `design.md`.
 
 ## 9. Riscos de produto
 
 | Risco | Impacto | Mitigação |
 | --- | --- | --- |
 | Cota do Neon Free esgotada durante a semana | A demo cai | API em 0 réplicas quando ociosa e consumo acompanhado todo dia (design, "Risks") |
-| A IA avalia mal (nota fora de ordem) | Certificado injusto | Avaliação offline com cerca de 10 soluções ordenadas por trilha; trocar a revisão para Sonnet 5.5 se o Haiku errar (design, `apps/ai`) |
+| A IA avalia mal (nota fora de ordem) | Certificado injusto | Avaliação offline com cerca de 10 soluções ordenadas por trilha; trocar a revisão para Sonnet 5.5 se o Haiku errar (design, `ai`) |
 | Custo de LLM | Gasto descontrolado | Teto de US$ 0,15 por tentativa; acima dele, a tentativa pausa (design, "Teto de custo") |
 | GitHub fora do ar no dia da demo | A jornada trava | Retry com backoff, depois pausa sem reprovar (`ATT-09`) |
 | Testes públicos no repositório | Candidato lê os testes | Seed por candidato, revisão de código e defesa (decisão do ponto 4, opção A) |

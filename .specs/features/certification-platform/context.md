@@ -14,6 +14,12 @@ Plataforma que certifica um profissional em UMA de três roles (Full Stack Engin
 
 ## Implementation Decisions
 
+### Isolamento de serviços (AD-007)
+
+- Cada serviço mantém dependências, configurações e lockfile próprios; os clientes
+  gerados ficam no app consumidor. Os contratos OpenAPI continuam compartilhados.
+  - user: "quero isolar dependencias de cada serviço, n quero que fiquem compartilhadas"
+
 ### Identidade e acesso (R1-Q1)
 
 - Login padrão com JWT + GitHub OAuth. - user: "Vamos implementar um login padrão com JWT e Github OAuth."
@@ -170,7 +176,7 @@ Fatos levantados nos docs do Neon (2026-12-08): regiões Azure descontinuadas pa
 ### Integridade na teoria e contratos (2026-12-08)
 
 - **INT-05 e INT-06 adicionados à spec.** Bloquear copiar, selecionar e o menu de contexto na teoria e na defesa, com cada tentativa de copiar registrada como sinal; sinal quando a resposta da teoria é confirmada até 10 s depois de voltar à aba. Nenhum altera nota (INT-03). - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
-- **Contrato primeiro.** `docs/contracts/api.openapi.yaml` e `docs/contracts/ai.openapi.yaml` escritos no dia 1, revisados pelos três devs, são a fonte da verdade dos contratos; o front usa o cliente gerado e um mock (Prism); o CI compara o OpenAPI gerado pelo código com esses arquivos. Substitui a direção de D3-Q5 (AD-006). - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
+- **Contrato primeiro.** `backend/contracts/api.openapi.yaml` e `ai/contracts/ai.openapi.yaml` escritos no dia 1, revisados pelos três devs, são a fonte da verdade dos contratos; o front usa o cliente gerado e um mock (Prism); o CI compara o OpenAPI gerado pelo código com esses arquivos. Substitui a direção de D3-Q5 (AD-006). - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
 - **`/docs` de um integrante do time:** PRD, contratos e arquitetura. A `.specs/` continua a fonte da verdade das regras e do design; os contratos do `/docs` são os próprios arquivos OpenAPI.
 - **Design aprovado.** - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
 
@@ -179,7 +185,7 @@ Fatos levantados nos docs do Neon (2026-12-08): regiões Azure descontinuadas pa
 - **PRD enxuto em `docs/prd.md`:** resumo de produto que aponta para os IDs da spec, sem repetir as regras. - user: "A, pode seguir para a próxima pergunta"
 - **T7 e T8 adiantados:** os contratos são escritos antes da fase 1 e validados com `redocly lint`; o T7 deixa de depender do T6. - user: "A, pode seguir para a próxima pergunta"
 - **Convenções:** OpenAPI 3.1; erros RFC 9457 com `code`; cookies; `202` + polling para ações em fila; camelCase; paginação `page`/`pageSize`; `/v1` exceto `/.well-known` e o webhook, que entra no contrato com a tag `internal`. - user: "Aceito, pode seguir para a próxima pergunta"
-- **Exemplos nomeados pelos arquivos de `design/exports/`**, um por estado desenhado. - user: "sim"
+- **Exemplos nomeados pelos arquivos de `frontend/design/exports/`**, um por estado desenhado. - user: "sim"
 - **Escopo = endpoints do design.** Campos que faltarem entram direto; endpoint novo ou regra nova só com confirmação. - user: "sim"
 - **`POST /attempts/current/theory/start`** para iniciar e refazer a teoria (o design não tinha esse endpoint). - user: "Novo POST theory/start (Recommended)"
 - **Último push com resultado dos testes:** a API lê o `grade.yml` a cada `workflow_run` só para exibir (`lastPush.pipeline`); a decisão continua no envio (CHAL-12). - user: "Ler a cada push (Recommended)"
@@ -202,23 +208,23 @@ Correções da revisão contra a spec, todas aceitas. - user: "pode aplicar toda
 
 Revisão do Matheus no `ai.openapi.yaml` (T8). - user: "sobre as outras opções, irei seguir suas recomendações"
 
-- **Rubrica da defesa fica no `apps/ai` (opção A do T47).** O pedido do `/v1/defense/evaluate` só levaria `id` e `weight`, mas o modelo precisa das descrições dos critérios, que ficariam no `apps/ai` de qualquer jeito. A rubrica é a mesma nas três trilhas, como a base comum da revisão. O `apps/api` recebe os pesos no `maxScore` de cada critério.
-- **Notas somadas no código, nunca pelo modelo.** O Claude devolve nota e justificativa por critério; o `apps/ai` limita cada nota ao `maxScore` e soma o `score`; o `apps/api` confere a soma antes de gravar. O schema enviado ao Claude é um modelo interno, sem `score` total nem `usage`.
+- **Rubrica da defesa fica no `ai` (opção A do T47).** O pedido do `/v1/defense/evaluate` só levaria `id` e `weight`, mas o modelo precisa das descrições dos critérios, que ficariam no `ai` de qualquer jeito. A rubrica é a mesma nas três trilhas, como a base comum da revisão. O `backend` recebe os pesos no `maxScore` de cada critério.
+- **Notas somadas no código, nunca pelo modelo.** O Claude devolve nota e justificativa por critério; o `ai` limita cada nota ao `maxScore` e soma o `score`; o `backend` confere a soma antes de gravar. O schema enviado ao Claude é um modelo interno, sem `score` total nem `usage`.
 - **Exemplos coerentes com os arquivos enviados:** todo `anchor` e toda citação apontam para arquivo e linhas presentes em `files`, porque os exemplos são fixtures do `FakeLLM`.
 - `maximum: 10` na nota de cada critério da revisão e nos níveis do critério da trilha; resposta 500 com `INTERNAL_ERROR`.
-- **Limite de tokens no `apps/ai` (opção b).** O design mandava o `apps/api` contar os tokens com `count_tokens`, que é uma chamada à API da Anthropic. Regra do time: o NestJS cuida da plataforma; tudo o que é IA fica no Python. - user: "IA será somente com Python" / "quero seguir sua recomendação"
-  - O `apps/api` filtra os arquivos de código da solução (assunto do repositório) e envia `allowedPaths`; o `apps/ai` conta, corta acima de 60 mil tokens (fora de `allowedPaths` primeiro, depois os maiores) e devolve `omittedFiles`.
+- **Limite de tokens no `ai` (opção b).** O design mandava o `backend` contar os tokens com `count_tokens`, que é uma chamada à API da Anthropic. Regra do time: o NestJS cuida da plataforma; tudo o que é IA fica no Python. - user: "IA será somente com Python" / "quero seguir sua recomendação"
+  - O `backend` filtra os arquivos de código da solução (assunto do repositório) e envia `allowedPaths`; o `ai` conta, corta acima de 60 mil tokens (fora de `allowedPaths` primeiro, depois os maiores) e devolve `omittedFiles`.
   - A defesa recebe só os arquivos usados na revisão: pergunta sobre o mesmo código, reaproveita o cache de prompt e não conta de novo.
-  - Corpo acima de 2 MB: 413 `PAYLOAD_TOO_LARGE`; o `apps/api` pausa a tentativa com alerta, sem reprovar.
-  - Descartadas: estimar tokens pelo tamanho do texto no `apps/api` (a regra de token ficaria no NestJS) e um endpoint `/v1/tokens/count` (salto HTTP a mais).
+  - Corpo acima de 2 MB: 413 `PAYLOAD_TOO_LARGE`; o `backend` pausa a tentativa com alerta, sem reprovar.
+  - Descartadas: estimar tokens pelo tamanho do texto no `backend` (a regra de token ficaria no NestJS) e um endpoint `/v1/tokens/count` (salto HTTP a mais).
 
 ### Início do web (2026-12-09)
 
-Decisões do Vandilson ao começar o `apps/web`.
+Decisões do Vandilson ao começar o `frontend`.
 
 - **O Vandilson faz o T1 no lugar do Caio.** O T1 (monorepo) bloqueava o T4 e o T3, e o Caio ainda não tinha começado. - user: "Eu faço o T1 (Recomendado)". O Caio precisa ser avisado antes de começar o T2.
-- **Tailwind CSS para o tema do `apps/web`.** As cores e fontes do `design/` viram os tokens do Tailwind, para montar as telas mais rápido. - user: "Tailwind CSS (Recomendado)". Descartado: CSS Modules com variáveis CSS (mais CSS escrito à mão por tela).
-- **A estrutura de pastas segue o plano** (`apps/web`, `apps/api`, `apps/ai`). Trocar os nomes para `frontend` e `backend` foi levantado e descartado. - user: "pode deixar como o plano então"
+- **Tailwind CSS para o tema do `frontend`.** As cores e fontes do `frontend/design/` viram os tokens do Tailwind, para montar as telas mais rápido. - user: "Tailwind CSS (Recomendado)". Descartado: CSS Modules com variáveis CSS (mais CSS escrito à mão por tela).
+- **A estrutura de pastas segue o plano** (`frontend`, `backend`, `ai`). Trocar os nomes para `frontend` e `backend` foi levantado e descartado. - user: "pode deixar como o plano então"
 - **Clientes gerados com openapi-typescript + openapi-fetch** (T9, e o T10 segue o mesmo). O build gera só os tipos do YAML; o cliente é um `fetch` tipado (`client.GET('/v1/me')`). - user: "openapi-typescript + fetch (Recomendado)". Descartados: `@hey-api/openapi-ts` (uma função por operação, mais código gerado) e `orval` (mais pesado, e os mocks dele duplicariam o Prism).
 
 ### Layout do web, T70 (2026-12-09)

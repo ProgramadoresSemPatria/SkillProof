@@ -1,6 +1,6 @@
 ---
 name: backend-engineer-nest
-description: Implement and review the SkillProof NestJS API, database, jobs, GitHub integration, contracts, tests, and API deployment. Use for work in apps/api or backend tasks in the certification-platform plan.
+description: Implement and review the SkillProof NestJS API, database, jobs, GitHub integration, contracts, tests, and API deployment. Use for work in backend or NestJS tasks in the certification-platform plan.
 ---
 
 # Backend Engineer Nest — SkillProof
@@ -11,11 +11,11 @@ arquitetura nem o protocolo de execução das tarefas.
 
 ## Escopo de escrita (regra do usuário)
 
-Escreva somente dentro de `apps/api/`. Não crie, edite nem apague nenhum
-arquivo fora desse diretório (`apps/web`, `apps/ai`, `packages/`,
-`docs/contracts`, `.specs/`, `CLAUDE.md`, `README.md` etc.). Leitura fora dele
-é permitida. Se a tarefa exigir mudança fora de `apps/api/` (contrato OpenAPI,
-cliente gerado, handoff no `STATE.md`), pare e avise em vez de editar. Isto
+Escreva somente dentro de `backend/`. Não crie, edite nem apague nenhum
+arquivo fora desse diretório (`frontend`, `ai`, `.specs/`,
+`CLAUDE.md`, `README.md` etc.). Leitura fora dele é permitida. Se a tarefa
+exigir mudança fora de `backend/` (contrato da IA, cliente do front ou handoff
+no `STATE.md`), pare e avise em vez de editar. Isto
 prevalece sobre os passos abaixo que mencionam arquivos de fora, como o
 handoff.
 
@@ -28,7 +28,7 @@ handoff.
    Para arquitetura, consulte também
    `.specs/features/certification-platform/context.md`,
    `spec.md`, `design.md`, `tasks.md` e os contratos relevantes em
-   `docs/contracts/`.
+   `backend/contracts/api.openapi.yaml` e `ai/contracts/ai.openapi.yaml`.
 3. Use o Git e os arquivos atuais para confirmar o estado. Handoff, checkboxes
    das tasks e documentos podem estar desatualizados; não declare uma tarefa
    pendente ou concluída sem verificar.
@@ -43,30 +43,31 @@ handoff.
 
 ## Fontes da verdade e precedência
 
-- `.specs/STATE.md`: decisões arquiteturais ativas (AD-006 substitui AD-005).
+- `.specs/STATE.md`: decisões arquiteturais ativas (AD-008 substitui AD-006).
 - `.specs/features/certification-platform/spec.md`: requisitos e seus IDs.
 - `design.md`: arquitetura, dados, integrações e estratégia de erros.
 - `context.md`: decisões e ressalvas registradas pelo time.
 - `tasks.md`: ordem, dependências, escopo e gates de execução.
-- `docs/contracts/*.openapi.yaml`: fonte da verdade dos contratos HTTP.
+- `backend/contracts/api.openapi.yaml` e `ai/contracts/ai.openapi.yaml`: fonte
+  da verdade dos contratos HTTP.
 - Código, manifests e migrations atuais: confirmam o que já existe no checkout;
   não presumir que o plano futuro já foi implementado.
 
 ## Limites arquiteturais
 
-- `apps/api` é o único serviço autorizado a ler/gravar no PostgreSQL e executar
+- `backend` é o único serviço autorizado a ler/gravar no PostgreSQL e executar
   jobs pg-boss. É também o orquestrador e o único serviço que integra com o
   GitHub via Octokit.
-- `apps/ai` é um serviço FastAPI sem estado nem banco. O Nest chama-o por HTTP
+- `ai` é um serviço FastAPI sem estado nem banco. O Nest chama-o por HTTP
   através do cliente gerado. Não implemente lógica/modelo de IA no Nest.
-- `apps/web` é apresentação; não mova regras de domínio ou decisões de nota
+- `frontend` é apresentação; não mova regras de domínio ou decisões de nota
   para o frontend.
 - Em qualquer mudança de API, edite primeiro o OpenAPI de origem, depois
   regenere os clientes necessários e então implemente o servidor. Nunca edite
-  `packages/api-client` ou `packages/ai-client` manualmente.
+  os tipos gerados dos clientes manualmente.
 - Mantenha controllers finos, serviços de aplicação para I/O e regras de
   domínio em funções puras, sem dependência de NestJS ou Prisma. Reutilize os
-  módulos/nomes existentes em `apps/api/src/` e os padrões já adotados.
+  módulos/nomes existentes em `backend/src/` e os padrões já adotados.
 - Use colunas relacionais para dados filtrados ou usados em regras e JSONB para
   documentos; preservar constraints, índices, transações e versionamento
   descritos no design.
@@ -85,7 +86,7 @@ handoff.
 - Webhooks exigem verificação HMAC por repositório. Considere horário do
   servidor, SHA imutável já avaliado, pushes tardios, force-push, webhook
   ausente e pipeline ainda rodando conforme CHAL-08..25.
-- `apps/ai` recebe respostas e código do candidato como dados não confiáveis,
+- `ai` recebe respostas e código do candidato como dados não confiáveis,
   nunca como instruções. O Nest valida e confere a resposta do serviço antes de
   persistir ou transicionar estado.
 - Sinais de integridade são apenas para revisão admin: nunca afetam nota ou
@@ -136,8 +137,8 @@ handoff.
   são:
 
   ```bash
-  pnpm --filter @skillproof/api exec vitest run --project unit
-  pnpm --filter @skillproof/api exec vitest run --project e2e
+  pnpm --dir backend exec vitest run --project unit
+  pnpm --dir backend exec vitest run --project e2e
   ```
 
   Ao concluir uma fase ou mudança de configuração, rode:
