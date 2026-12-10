@@ -112,6 +112,64 @@
     "start": "Start with theory",
     "startError": "We couldn't start the track. Please try again."
   },
+  "Theory": {
+    "eyebrow": "Theory assessment",
+    "loading": "Loading the theory…",
+    "loadError": "We couldn't load the theory.",
+    "retry": "Try again",
+    "actionError": "We couldn't complete that action. Try again.",
+    "question": {
+      "title": "Question {index} of {total}",
+      "timeLabel": "Time on this question",
+      "options": "Options",
+      "confirm": "Confirm answer",
+      "lockHint": "Once confirmed, you can't go back. If time runs out, the question counts as wrong.",
+      "expired": "Time ran out on question {index}. It was recorded as wrong.",
+      "expiredNextShort": "The next question has already started.",
+      "map": {
+        "title": "Questions",
+        "answered": "Answered",
+        "current": "Current",
+        "pending": "Pending",
+        "expired": "Expired",
+        "summary": "{answered} answered · {remaining} remaining. Each question has a time limit and confirmed answers can't be changed.",
+        "serverNote": "Time is counted on the server. If your connection drops, you come back to this same question."
+      }
+    },
+    "result": {
+      "title": "Theory result",
+      "scoreOf": "out of 100",
+      "badge": {
+        "PASSED": "Theory completed",
+        "RETRY_AVAILABLE": "Below the minimum",
+        "FAILED": "Attempt ended"
+      },
+      "headline": {
+        "PASSED": "{correct} of {total} questions correct.",
+        "below": "You scored {score} on the theory. The minimum is {min}."
+      },
+      "body": {
+        "PASSED": "Next stage: the code challenge, in a public repository on your GitHub account.",
+        "RETRY_AVAILABLE": "{correct} of {total} questions were correct. You have one more try at this stage, with a new draw of {total} questions. If the score is below {min} again, the attempt ends and a waiting period starts before a new attempt.",
+        "FAILED": "{correct} of {total} questions were correct. That was the last try at this stage.",
+        "FAILED_UNTIL": "{correct} of {total} questions were correct. That was the last try at this stage. You can start again from {until}."
+      },
+      "toChallenge": "Go to the code challenge",
+      "redo": "Retake the theory",
+      "toDashboard": "Back to dashboard",
+      "stats": {
+        "correct": "Correct questions",
+        "correctValue": "{correct} of {total}",
+        "tries": "Tries at this stage",
+        "triesValue": "{tryNumber} of {maxTries}",
+        "minimum": "Minimum score"
+      },
+      "privacy": {
+        "title": "Questions and answer key are not shown.",
+        "body": "That keeps the question bank valid for the next try. On public verification, only the theory score appears."
+      }
+    }
+  },
   "Dashboard": {
     "title": "Home",
     "loading": "Loading…",

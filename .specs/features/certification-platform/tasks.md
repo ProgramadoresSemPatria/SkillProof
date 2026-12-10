@@ -1890,8 +1890,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: timer vem da API; questão expirada mostra o aviso; não há botão de voltar
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: timer vem da API; questão expirada mostra o aviso; não há botão de voltar
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
