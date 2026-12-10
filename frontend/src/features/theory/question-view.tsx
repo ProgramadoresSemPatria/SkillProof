@@ -15,7 +15,7 @@ const EXPIRE_RELOAD_DELAY_MS = 1000;
 const OPTION_LETTERS = 'ABCDEFGH';
 
 const MAP_TONE = {
-  answered: 'border-pass-border bg-pass-bg text-pass',
+  closed: 'border-card-border bg-chip text-fg-muted',
   expired: 'border-fail-border bg-fail-bg text-fail',
   current: 'border-purple bg-purple text-white',
   pending: 'border-card-border bg-option text-fg-muted',
@@ -151,7 +151,9 @@ function QuestionMap({ state, current }: { state: TheoryState; current: number }
     if (number > current) {
       return 'pending';
     }
-    return number === state.lastExpiredIndex ? 'expired' : 'answered';
+    // A API só informa a última expirada. As outras anteriores podem ter sido respondidas ou ter expirado
+    // antes, e `answeredCount` não separa as duas coisas, então ficam como encerradas, sem afirmar mais.
+    return number === state.lastExpiredIndex ? 'expired' : 'closed';
   }
 
   return (

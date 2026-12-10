@@ -128,7 +128,7 @@
       "expiredNextShort": "A próxima questão já começou.",
       "map": {
         "title": "Questões",
-        "answered": "Respondida",
+        "closed": "Encerrada",
         "current": "Atual",
         "pending": "Pendente",
         "expired": "Expirada",
