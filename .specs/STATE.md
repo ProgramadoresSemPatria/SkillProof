@@ -71,13 +71,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 12 do web (`frontend/`): T74 (dashboard) concluída na `feat/web-dashboard`, ainda sem PR. Próxima é a T75
-- **Completed**: T1, T4, T9 (fundação do web, ver `context.md`, "Início do web"), T70 (layout e selo do modo demo), T71 (sessão, PR #37), T72 (cadastro, PR #38), T73 (login, PR #40, já na `develop`) e T74: `frontend/src/app/dashboard/page.tsx` e `frontend/src/features/dashboard/` (`dashboard.tsx`, `dashboard-view.tsx`, `use-countdown.ts`), 11 testes dos cinco estados (sem tentativa, em andamento, carência, certificado, pausada) e do retorno `?github=`. Conferida no navegador contra `13-estados-01` a `03` (1440x778) com o mock. Decisões e divergências do design no `context.md`, "Dashboard do web, T74"
+- **Phase / Task**: Phase 12 do web (`frontend/`): T75 (escolha da trilha e GitHub) concluída na `feat/web-tracks`, com PR aberto para a `develop`. Próxima é a T76 (telas do admin)
+- **Completed**: T1, T4, T9, T70 a T74 (T74 no PR #45) e T75: `frontend/src/app/tracks/page.tsx` e `frontend/src/features/tracks/tracks.tsx` (três trilhas, aviso de GitHub não conectado com link para `/api/v1/github/connect`, `POST /v1/attempts`, 409 e `canStart: false` redirecionam ao dashboard), 10 testes em `app/tracks/page.test.tsx`. Decisões no `context.md`, "Escolha da trilha do web, T75"
 - **In-progress** (file:line): none
-- **Next step**: abrir o PR da `feat/web-dashboard` para a `develop` e, depois do merge, T75 (escolha da trilha e GitHub, `frontend/src/app/tracks/page.tsx`). Rodar a revisão de novo se o PR receber commits
-- **Blockers**: a spec diz que o dashboard "sem tentativa" tem a escolha de role, mas a T75 a põe em `/tracks`; a T74 só leva para lá (decisão no `context.md`). O `/v1/me` não traz as notas da última tentativa nem as notas por etapa do certificado, que o design mostra; precisa de mudança de contrato com o Caio, se quisermos. O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
+- **Next step**: depois do merge do PR da T75, T76 (`frontend/src/app/admin/`). Rodar a revisão de novo se o PR receber commits. Quando a T78 existir, trocar o destino pós-criação em `tracks.tsx` (`DASHBOARD_HREF`) pela teoria
+- **Blockers**: o OAuth do GitHub volta sempre para `/dashboard`, então quem conecta em `/tracks` precisa clicar em "Escolher trilha" de novo (decisão: manter o contrato). O `Dashboard` e o `Tracks` repetem a carga do `/v1/me` com erro e retry; um hook `useMe` resolveria, fora do escopo da T75. O `/v1/me` não traz as notas da última tentativa nem as notas por etapa do certificado, que o design mostra; precisa de mudança de contrato com o Caio. O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
 - **Uncommitted files**: none
-- **Branch**: `feat/web-dashboard` (sai da `develop`, com o PR #40 mesclado)
+- **Branch**: `feat/web-tracks` (sai da `develop`, com o PR #45 mesclado)
 
 ### Caio
 
