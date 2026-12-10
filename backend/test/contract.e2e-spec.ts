@@ -120,16 +120,18 @@ interface ParserMiddleware {
 const parserMiddleware = new WeakMap<RouteLayer, ParserMiddleware>();
 let infrastructureParsers: ParserMiddleware[];
 
-const INFRASTRUCTURE_OPERATIONS = new Set([
-  'get /v1/docs/swagger-ui-init.js',
-  'get /v1/docs/docs/swagger-ui-init.js',
-  'get /v1/docs',
-  'get /v1/docs/index.html',
-  'get /v1/docs/LICENSE',
-  'get /v1/docs/',
-  'get /v1/docs-json',
-  'get /v1/docs-yaml',
-]);
+interface SwaggerRoute {
+  method: string;
+  path: string;
+  handle: RouteLayer['handle'];
+}
+
+// Identifica pelas rotas de fato criadas por SwaggerModule.setup (capturadas
+// via spy abaixo), não por uma whitelist de caminho: uma rota de aplicação
+// que colida com um desses caminhos (ex.: /v1/docs-json) nunca é marcada
+// aqui e permanece sujeita à checagem de cobertura.
+const swaggerRoutes = new WeakMap<RouteLayer, SwaggerRoute>();
+let infrastructureSwaggerRoutes: SwaggerRoute[];
 
 function paths(value: string | string[] | undefined): string[] {
   if (value === undefined) return ['/'];
@@ -178,6 +180,7 @@ function registeredOperations(app: INestApplication): string[] {
   const allowedCors = [...infrastructureCors];
   const allowedCookieMounts = [...infrastructureCookieMounts];
   const allowedParsers = [...infrastructureParsers];
+  const allowedSwaggerRoutes = [...infrastructureSwaggerRoutes];
   let notFoundHandlers = 0;
 
   function collect(layers: RouteLayer[], prefix = '') {
@@ -192,8 +195,18 @@ function registeredOperations(app: INestApplication): string[] {
               continue;
             }
             const path = `${prefix}/${routePath}`.replace(/\/+/g, '/').replace(/:([A-Za-z0-9_]+)/g, '{$1}');
-            const operation = `${method} ${path}`;
-            if (!INFRASTRUCTURE_OPERATIONS.has(operation)) operations.push(operation);
+            const swaggerRoute = swaggerRoutes.get(layer);
+            if (swaggerRoute) {
+              const index = allowedSwaggerRoutes.findIndex(
+                (expected) => expected.method === swaggerRoute.method && expected.path === swaggerRoute.path,
+              );
+              if (index === -1 || swaggerRoute.handle !== layer.handle) {
+                throw new Error(`Middleware não reconhecido: ${method} ${path}`);
+              }
+              allowedSwaggerRoutes.splice(index, 1);
+              continue;
+            }
+            operations.push(`${method} ${path}`);
           }
         }
       } else if (isRouter(layer.handle, routerPrototype)) {
@@ -323,6 +336,23 @@ describe('T11 contrato OpenAPI', () => {
       return result;
     });
 
+    const swaggerSetup = SwaggerModule.setup;
+    vi.spyOn(SwaggerModule, 'setup').mockImplementation(function (...args: Parameters<typeof SwaggerModule.setup>) {
+      const [, swaggerApp] = args;
+      const server = swaggerApp.getHttpAdapter().getInstance() as ExpressServer;
+      const before = server.router.stack.length;
+      const result = swaggerSetup(...args);
+      for (const layer of server.router.stack.slice(before)) {
+        if (!layer.route) continue;
+        for (const routePath of paths(layer.route.path)) {
+          for (const [method, enabled] of Object.entries(layer.route.methods)) {
+            if (enabled) swaggerRoutes.set(layer, { method, path: routePath.replace(/\/+/g, '/'), handle: layer.handle });
+          }
+        }
+      }
+      return result;
+    });
+
     const useStaticAssets = ExpressAdapter.prototype.useStaticAssets;
     vi.spyOn(ExpressAdapter.prototype, 'useStaticAssets').mockImplementation(function (this: ExpressAdapter, root, options) {
       const server = this.getInstance() as ExpressServer;
@@ -359,6 +389,10 @@ describe('T11 contrato OpenAPI', () => {
       infrastructureParsers = server.router.stack.flatMap((layer) => {
         const parser = parserMiddleware.get(layer);
         return parser ? [parser] : [];
+      });
+      infrastructureSwaggerRoutes = server.router.stack.flatMap((layer) => {
+        const route = swaggerRoutes.get(layer);
+        return route ? [route] : [];
       });
     } finally {
       await infrastructure.close();
@@ -428,6 +462,31 @@ describe('T11 contrato OpenAPI', () => {
       expect(document.paths['/v1/coverage-probe/undocumented']).toBeUndefined();
       expect(uncoveredOperations(probe, document, [documented, undocumented, parameterized])).toEqual([undocumented]);
       expect(uncoveredOperations(probe, document, [undocumented, parameterized])).toEqual([documented, undocumented]);
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 detecta rota da aplicação registrada em um caminho reservado ao Swagger', async () => {
+    @Controller()
+    class ShadowController {
+      @Get('docs-json')
+      shadow() {
+        return { ok: true };
+      }
+    }
+    @Module({ controllers: [ShadowController] })
+    class ShadowModule {}
+
+    const probe = await NestFactory.create(ShadowModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      await probe.init();
+      await request(probe.getHttpServer()).get('/v1/docs-json').expect(200, { ok: true });
+      // Sem SwaggerModule.setup neste probe: a rota não foi marcada pelo spy
+      // e deve permanecer visível pra checagem de cobertura, mesmo
+      // coincidindo com um caminho que o Swagger usaria.
+      expect(registeredOperations(probe)).toContain('get /v1/docs-json');
     } finally {
       await probe.close();
     }
