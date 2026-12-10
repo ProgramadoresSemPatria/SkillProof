@@ -60,6 +60,58 @@
       "generic": "Não foi possível entrar. Tente novamente."
     }
   },
+  "Tracks": {
+    "title": "Escolha a sua certificação",
+    "lead": "Você pode trocar de trilha entre tentativas enquanto não tiver certificado. Depois da emissão, a trilha fica definitiva.",
+    "legend": "Trilha de certificação",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar as trilhas.",
+    "retry": "Tentar de novo",
+    "options": {
+      "AI_ENGINEER": {
+        "name": "AI Engineer",
+        "stack": "Python",
+        "description": "Teoria sobre LLMs, RAG e avaliação. Desafio: assistente de suporte com citações e recusa."
+      },
+      "FULL_STACK": {
+        "name": "Full Stack Engineer",
+        "stack": "TypeScript",
+        "description": "Teoria sobre APIs, front-end e dados. Desafio: API de reservas com regra de conflito e tela."
+      },
+      "DATA_ENGINEER": {
+        "name": "Data Engineer",
+        "stack": "Python e SQL",
+        "description": "Teoria sobre modelagem e qualidade de dados. Desafio: ETL de CSVs para DuckDB."
+      }
+    },
+    "github": {
+      "title": "GitHub não conectado",
+      "body": "Ele só é necessário no code challenge. Você pode conectar agora ou quando chegar lá.",
+      "connect": "Conectar GitHub"
+    },
+    "how": {
+      "title": "Como a certificação acontece",
+      "theory": {
+        "title": "Teoria",
+        "body": "Questões de cenário, com tempo por questão"
+      },
+      "challenge": {
+        "title": "Code challenge",
+        "body": "Etapas no seu GitHub, com tempo limite"
+      },
+      "defense": {
+        "title": "Defesa técnica",
+        "body": "Perguntas da IA sobre o seu código"
+      },
+      "certificate": {
+        "title": "Certificado",
+        "body": "Assinado e verificável"
+      }
+    },
+    "hint": "Cada etapa permite uma nova tentativa. Reprovar duas vezes na mesma etapa abre uma espera.",
+    "start": "Começar pela teoria",
+    "startError": "Não foi possível iniciar a trilha. Tente novamente."
+  },
   "Dashboard": {
     "title": "Início",
     "loading": "Carregando…",

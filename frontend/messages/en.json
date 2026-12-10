@@ -60,6 +60,58 @@
       "generic": "Could not sign in. Please try again."
     }
   },
+  "Tracks": {
+    "title": "Choose your certification",
+    "lead": "You can switch tracks between attempts until you hold a certificate. After it is issued, the track is final.",
+    "legend": "Certification track",
+    "loading": "Loading…",
+    "loadError": "We couldn't load the tracks.",
+    "retry": "Try again",
+    "options": {
+      "AI_ENGINEER": {
+        "name": "AI Engineer",
+        "stack": "Python",
+        "description": "Theory on LLMs, RAG and evaluation. Challenge: a support assistant with citations and refusal."
+      },
+      "FULL_STACK": {
+        "name": "Full Stack Engineer",
+        "stack": "TypeScript",
+        "description": "Theory on APIs, front-end and data. Challenge: a booking API with a conflict rule and a screen."
+      },
+      "DATA_ENGINEER": {
+        "name": "Data Engineer",
+        "stack": "Python and SQL",
+        "description": "Theory on data modeling and quality. Challenge: a CSV ETL into DuckDB."
+      }
+    },
+    "github": {
+      "title": "GitHub not connected",
+      "body": "It is only needed for the code challenge. You can connect now or when you get there.",
+      "connect": "Connect GitHub"
+    },
+    "how": {
+      "title": "How certification works",
+      "theory": {
+        "title": "Theory",
+        "body": "Scenario questions, timed per question"
+      },
+      "challenge": {
+        "title": "Code challenge",
+        "body": "Steps in your GitHub, with a time limit"
+      },
+      "defense": {
+        "title": "Technical defense",
+        "body": "AI questions about your code"
+      },
+      "certificate": {
+        "title": "Certificate",
+        "body": "Signed and verifiable"
+      }
+    },
+    "hint": "Each stage allows one retry. Failing the same stage twice opens a waiting period.",
+    "start": "Start with theory",
+    "startError": "We couldn't start the track. Please try again."
+  },
   "Dashboard": {
     "title": "Home",
     "loading": "Loading…",
