@@ -1,0 +1,184 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSessionApi, safeNext } from './browser';
+
+const ORIGIN = window.location.origin;
+
+type Handler = (request: Request) => Response | Promise<Response>;
+
+/** `fetch` falso: registra cada chamada e responde pelo "METHOD /caminho". */
+function fakeFetch(routes: Record<string, Handler | Handler[]>) {
+  const calls: string[] = [];
+  const queues = new Map(
+    Object.entries(routes).map(([key, value]) => [key, Array.isArray(value) ? [...value] : [value]]),
+  );
+  const impl = vi.fn(async (input: Request) => {
+    const key = `${input.method} ${new URL(input.url).pathname}`;
+    calls.push(key);
+    const queue = queues.get(key);
+    const handler = queue && (queue.length > 1 ? queue.shift() : queue[0]);
+    if (!handler) {
+      throw new Error(`rota sem resposta no teste: ${key}`);
+    }
+    return handler(input);
+  });
+  return { impl, calls };
+}
+
+const unauthenticated = () =>
+  Response.json({ code: 'UNAUTHENTICATED', message: 'JWT ausente ou expirado' }, { status: 401 });
+const refreshed = () => new Response(null, { status: 204 });
+const me = () => Response.json({ id: 'u1' });
+
+function goTo(path: string) {
+  window.history.pushState({}, '', path);
+}
+
+describe('AUTH-07: sessão e redirecionamento ao login', () => {
+  const navigate = vi.fn();
+
+  beforeEach(() => {
+    goTo('/dashboard/teoria?q=2');
+  });
+
+  afterEach(() => {
+    navigate.mockReset();
+  });
+
+  it('AUTH-07 401 faz um refresh e refaz a chamada original com o resultado', async () => {
+    const { impl, calls } = fakeFetch({
+      'GET /api/v1/me': [unauthenticated, me],
+      'POST /api/v1/auth/refresh': refreshed,
+    });
+    const api = createSessionApi({ fetch: impl, navigate });
+
+    const { data, response } = await api.GET('/v1/me');
+
+    expect(calls).toEqual(['GET /api/v1/me', 'POST /api/v1/auth/refresh', 'GET /api/v1/me']);
+    expect(response.status).toBe(200);
+    expect(data).toEqual({ id: 'u1' });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-07 refresh recusado leva ao login com a tela atual em next', async () => {
+    const { impl, calls } = fakeFetch({
+      'GET /api/v1/me': unauthenticated,
+      'POST /api/v1/auth/refresh': unauthenticated,
+    });
+    const api = createSessionApi({ fetch: impl, navigate });
+
+    const { response } = await api.GET('/v1/me');
+
+    expect(calls).toEqual(['GET /api/v1/me', 'POST /api/v1/auth/refresh']);
+    expect(response.status).toBe(401);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(`/login?next=${encodeURIComponent('/dashboard/teoria?q=2')}`);
+  });
+
+  it('AUTH-07 a chamada refeita ainda em 401 leva ao login, sem novo refresh', async () => {
+    const { impl, calls } = fakeFetch({
+      'GET /api/v1/me': unauthenticated,
+      'POST /api/v1/auth/refresh': refreshed,
+    });
+    const api = createSessionApi({ fetch: impl, navigate });
+
+    await api.GET('/v1/me');
+
+    expect(calls).toEqual(['GET /api/v1/me', 'POST /api/v1/auth/refresh', 'GET /api/v1/me']);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('AUTH-07 vários 401 ao mesmo tempo dividem um único refresh', async () => {
+    const { impl, calls } = fakeFetch({
+      'GET /api/v1/me': [unauthenticated, unauthenticated, unauthenticated, me],
+      'POST /api/v1/auth/refresh': async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return refreshed();
+      },
+    });
+    const api = createSessionApi({ fetch: impl, navigate });
+
+    const results = await Promise.all([api.GET('/v1/me'), api.GET('/v1/me'), api.GET('/v1/me')]);
+
+    expect(calls.filter((call) => call === 'POST /api/v1/auth/refresh')).toHaveLength(1);
+    expect(results.map(({ response }) => response.status)).toEqual([200, 200, 200]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-07 um 401 no login (senha errada) não dispara refresh nem redireciona', async () => {
+    const { impl, calls } = fakeFetch({
+      'POST /api/v1/auth/login': () =>
+        Response.json({ code: 'INVALID_CREDENTIALS', message: 'Credenciais inválidas' }, { status: 401 }),
+    });
+    const api = createSessionApi({ fetch: impl, navigate });
+
+    const { response, error } = await api.POST('/v1/auth/login', {
+      body: { email: 'ana@example.com', password: 'errada-123' },
+    });
+
+    expect(calls).toEqual(['POST /api/v1/auth/login']);
+    expect(response.status).toBe(401);
+    expect(error).toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-07 refresh que falha por rede leva ao login', async () => {
+    const { impl } = fakeFetch({
+      'GET /api/v1/me': unauthenticated,
+      'POST /api/v1/auth/refresh': () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    const api = createSessionApi({ fetch: impl, navigate });
+
+    const { response } = await api.GET('/v1/me');
+
+    expect(response.status).toBe(401);
+    expect(navigate).toHaveBeenCalledWith(`/login?next=${encodeURIComponent('/dashboard/teoria?q=2')}`);
+  });
+
+  it('AUTH-07 já na tela de login, o 401 não redireciona de novo', async () => {
+    goTo('/login?next=%2Fdashboard');
+    const { impl } = fakeFetch({
+      'GET /api/v1/me': unauthenticated,
+      'POST /api/v1/auth/refresh': unauthenticated,
+    });
+    const api = createSessionApi({ fetch: impl, navigate });
+
+    await api.GET('/v1/me');
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-07 as chamadas vão pelo proxy /api do domínio do web', async () => {
+    const { impl } = fakeFetch({ 'GET /api/v1/me': me });
+    const api = createSessionApi({ fetch: impl, navigate });
+
+    await api.GET('/v1/me');
+
+    const request = impl.mock.calls[0]?.[0];
+    expect(request?.url).toBe(`${ORIGIN}/api/v1/me`);
+    expect(request?.credentials).toBe('include');
+  });
+});
+
+describe('AUTH-07: safeNext aceita só caminhos internos', () => {
+  it.each([
+    ['/dashboard/teoria', '/dashboard/teoria'],
+    ['/dashboard?q=2', '/dashboard?q=2'],
+  ])('AUTH-07 mantém %s', (input, expected) => {
+    expect(safeNext(input)).toBe(expected);
+  });
+
+  it.each([
+    ['https://evil.example/x'],
+    ['//evil.example/x'],
+    ['/\\evil.example'],
+    ['javascript:alert(1)'],
+    ['dashboard'],
+    [''],
+    [null],
+    [undefined],
+  ])('AUTH-07 cai no /dashboard para %s', (input) => {
+    expect(safeNext(input)).toBe('/dashboard');
+  });
+});

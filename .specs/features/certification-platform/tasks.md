@@ -1733,16 +1733,16 @@ T88 → T89
 #### T71: Sessão e redirecionamento
 
 **What**: Cliente da API com cookies, refresh automático uma vez e redirecionamento para o login em 401.
-**Where**: `frontend/src/lib/api.ts`
+**Where**: `frontend/src/lib/api/browser.ts`
 **Depends on**: T70
-**Reuses**: `packages/api-client`
+**Reuses**: `frontend/src/lib/api/client.ts`
 **Requirement**: AUTH-07
 **Owner**: Vandilson (Next.js)
 
 **Done when**:
 
-- [ ] Teste: 401 tenta refresh e depois leva ao login
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: 401 tenta refresh e depois leva ao login
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web

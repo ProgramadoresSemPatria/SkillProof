@@ -1,0 +1,99 @@
+import { createApiClient } from './client';
+
+/** Para onde a pessoa vai depois de entrar, quando não há `next` válido. */
+const DEFAULT_NEXT = '/dashboard';
+
+/** Prefixo servido pelo Next, que repassa para a API (rewrites no `next.config.ts`). */
+const API_PREFIX = '/api';
+
+const REFRESH_PATH = '/v1/auth/refresh';
+
+/** Chamadas em que um 401 é resposta normal (senha errada, sessão vencida), não sessão caída. */
+const NO_REFRESH_PATHS = new Set(['/v1/auth/login', '/v1/auth/signup', REFRESH_PATH, '/v1/auth/logout']);
+
+/** Telas em que não faz sentido redirecionar ao login, porque já são o login. */
+const AUTH_SCREENS = ['/login', '/signup'];
+
+/**
+ * Aceita só caminhos internos do app. Barra `https://…`, `//host`, `/\host` e
+ * `javascript:`, para o `?next=` não virar um redirecionamento aberto.
+ */
+export function safeNext(raw: string | null | undefined): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+    return DEFAULT_NEXT;
+  }
+  return raw;
+}
+
+type RequestFetch = (request: Request) => Promise<Response>;
+
+interface SessionApiOptions {
+  fetch?: RequestFetch;
+  navigate?: (url: string) => void;
+}
+
+/**
+ * Cliente da API para o navegador (AUTH-07). Um 401 tenta renovar a sessão uma vez,
+ * refaz a chamada e, se não der, leva ao login guardando a tela atual em `?next=`.
+ */
+export function createSessionApi({
+  fetch: baseFetch = (request) => fetch(request),
+  navigate = (url) => window.location.assign(url),
+}: SessionApiOptions = {}) {
+  const baseUrl = `${window.location.origin}${API_PREFIX}`;
+
+  // O refresh token é rotativo: um segundo refresh em paralelo invalidaria o primeiro.
+  let refreshing: Promise<boolean> | null = null;
+
+  function refreshSession(): Promise<boolean> {
+    refreshing ??= baseFetch(
+      new Request(`${baseUrl}${REFRESH_PATH}`, { method: 'POST', credentials: 'include' }),
+    )
+      .then((response) => response.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshing = null;
+      });
+    return refreshing;
+  }
+
+  function goToLogin() {
+    const { pathname, search } = window.location;
+    if (AUTH_SCREENS.some((screen) => pathname === screen || pathname.startsWith(`${screen}/`))) {
+      return;
+    }
+    navigate(`/login?next=${encodeURIComponent(`${pathname}${search}`)}`);
+  }
+
+  async function fetchWithSession(request: Request): Promise<Response> {
+    const retry = request.clone();
+    const response = await baseFetch(request);
+    if (response.status !== 401) {
+      return response;
+    }
+
+    const path = new URL(request.url).pathname.slice(API_PREFIX.length);
+    if (NO_REFRESH_PATHS.has(path)) {
+      return response;
+    }
+
+    if (await refreshSession()) {
+      const retried = await baseFetch(retry);
+      if (retried.status !== 401) {
+        return retried;
+      }
+    }
+    goToLogin();
+    return response;
+  }
+
+  return createApiClient({ baseUrl, fetch: fetchWithSession });
+}
+
+let sharedApi: ReturnType<typeof createSessionApi> | undefined;
+
+/** Cliente único do navegador, criado na primeira chamada (não existe no servidor). */
+export function browserApi() {
+  sharedApi ??= createSessionApi();
+  return sharedApi;
+}
