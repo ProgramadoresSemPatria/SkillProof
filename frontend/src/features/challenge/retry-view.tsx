@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { RedoIcon, WarningIcon } from '@/components/icons';
 import type { Schemas } from '@/lib/api/client';
 import { MAX_TESTS_SCORE, TOTAL_STEPS } from './closed-view';
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from './styles';
@@ -34,7 +35,8 @@ export function RetryView({ state, onRedo }: RetryViewProps) {
       </header>
 
       <section className={CARD}>
-        <span className="inline-flex h-7 items-center rounded-full bg-warn-bg px-3 text-caption font-bold text-warn">
+        <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-warn-bg px-3 text-caption font-bold text-warn">
+          <WarningIcon />
           {t('badge')}
         </span>
         <h2 className="mt-3 font-title text-title-2 leading-tight font-bold">
@@ -45,6 +47,7 @@ export function RetryView({ state, onRedo }: RetryViewProps) {
         <div className="mt-5 flex flex-wrap gap-3">
           <button type="button" onClick={onRedo} className={PRIMARY_BUTTON}>
             {t('redo')}
+            <RedoIcon />
           </button>
           <Link href={DASHBOARD_HREF} className={SECONDARY_BUTTON}>
             {t('toDashboard')}

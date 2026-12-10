@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { RedoIcon, WarningIcon } from '@/components/icons';
 import type { Schemas } from '@/lib/api/client';
 
 type TheoryState = Schemas['TheoryState'];
@@ -90,7 +91,8 @@ export function ResultView({ state, result, pending, error, onRedo }: ResultView
         </div>
 
         <div className="min-w-0 flex-1">
-          <span className={`inline-flex h-7 items-center rounded-full px-3 text-caption font-bold ${tone.badge}`}>
+          <span className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-caption font-bold ${tone.badge}`}>
+            {status === 'RETRY_AVAILABLE' ? <WarningIcon /> : null}
             {t(`badge.${status}`)}
           </span>
           <h2 className="mt-3 font-title text-title-2 leading-tight font-bold">
@@ -111,6 +113,7 @@ export function ResultView({ state, result, pending, error, onRedo }: ResultView
             {status === 'RETRY_AVAILABLE' ? (
               <button type="button" onClick={onRedo} disabled={pending} className={PRIMARY_BUTTON}>
                 {t('redo')}
+                <RedoIcon />
               </button>
             ) : null}
             {status === 'PASSED' ? null : (
