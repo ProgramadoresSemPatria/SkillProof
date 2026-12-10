@@ -6,13 +6,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "turbo run build",
-    "typecheck": "turbo run typecheck",
-    "lint": "turbo run lint",
-    "test": "turbo run test",
-    "mock:api": "pnpm --filter @skillproof/api-client mock"
-  },
-  "devDependencies": {
-    "turbo": "^2.11.14"
+    "build": "pnpm --dir frontend build && pnpm --dir backend build && pnpm --dir ai build",
+    "typecheck": "pnpm --dir frontend typecheck && pnpm --dir backend typecheck && pnpm --dir ai typecheck",
+    "lint": "pnpm --dir frontend lint && pnpm --dir backend lint && pnpm --dir ai lint",
+    "test": "pnpm --dir frontend test && pnpm --dir backend test && pnpm --dir ai test",
+    "mock:api": "pnpm --dir frontend mock:api"
   }
 }

@@ -1,0 +1,8 @@
+packages: []
+allowBuilds:
+  '@parcel/watcher': false
+  '@scarf/scarf': false
+  '@swc/core': false
+peerDependencyRules:
+  allowedVersions:
+    openapi-typescript>typescript: '6'

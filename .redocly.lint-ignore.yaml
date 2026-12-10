@@ -1,11 +1,11 @@
 # This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
 # See https://redocly.com/docs/cli/ for more information.
-docs/contracts/ai.openapi.yaml:
+ai/contracts/ai.openapi.yaml:
   info-license:
     - '#/info'
   operation-4xx-response:
     - '#/paths/~1healthz/get/responses'
-docs/contracts/api.openapi.yaml:
+backend/contracts/api.openapi.yaml:
   info-license:
     - '#/info'
   operation-4xx-response:
