@@ -1,0 +1,5 @@
+# Raiz pnpm própria: o backend tem o seu pnpm-lock.yaml e se instala de dentro da pasta.
+packages: []
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
