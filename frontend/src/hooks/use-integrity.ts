@@ -14,7 +14,7 @@ export type SendSignal = (signal: SignalRequest) => Promise<unknown>;
 
 interface UseIntegrityOptions {
   stage: IntegrityStage;
-  /** Questão ou pergunta em exibição, anexada aos sinais (`ref.questionIndex`). */
+  /** Questão ou pergunta em exibição, anexada aos sinais (`ref.questionIndex` na teoria, `ref.turnIndex` na defesa). */
   questionIndex?: number;
   /** Desliga os bloqueios e os sinais (por exemplo, enquanto a etapa não começou). */
   enabled?: boolean;
@@ -58,7 +58,8 @@ export function useIntegrity({ stage, questionIndex, enabled = true, send = defa
     const body: SignalRequest = {
       ...signal,
       stage: current,
-      ...(index === undefined ? {} : { ref: { questionIndex: index } }),
+      // Na defesa o contrato referencia a pergunta por `turnIndex`; na teoria, por `questionIndex`.
+      ...(index === undefined ? {} : { ref: current === 'DEFENSE' ? { turnIndex: index } : { questionIndex: index } }),
     };
     // Sinal perdido não pode atrapalhar o candidato.
     void Promise.resolve()
