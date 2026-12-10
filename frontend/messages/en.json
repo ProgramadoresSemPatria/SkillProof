@@ -128,7 +128,7 @@
       "expiredNextShort": "The next question has already started.",
       "map": {
         "title": "Questions",
-        "answered": "Answered",
+        "closed": "Closed",
         "current": "Current",
         "pending": "Pending",
         "expired": "Expired",
@@ -362,6 +362,251 @@
       "confirm": "Revoke certificate",
       "error": "Could not revoke. Try again.",
       "alreadyRevoked": "This certificate was already revoked."
+    }
+  },
+  "Challenge": {
+    "loading": "Loading the challenge…",
+    "loadError": "Could not load the challenge.",
+    "retry": "Try again",
+    "terms": {
+      "eyebrow": "Code challenge",
+      "title": "Terms and start",
+      "heading": "Before you start the code challenge",
+      "intro": "Read carefully. These rules apply to your score and to what appears on the certificate.",
+      "rules": {
+        "deadline": {
+          "title": "The 1-hour deadline starts when the repository is ready.",
+          "detail": "It cannot be paused."
+        },
+        "repo": {
+          "title": "The repository is public, on your account.",
+          "detail": "It is created from the template, with a name generated when you start.",
+          "detailWithLogin": "It lives on the GitHub account {login}, created from the template, with a name generated when you start."
+        },
+        "steps": {
+          "title": "There are 3 steps. To advance, 100% of the step's tests must pass.",
+          "detail": "Tests run on GitHub Actions on every push."
+        },
+        "files": {
+          "title": "Change only the files allowed for each step.",
+          "detail": "A submission that changes any other file is rejected."
+        },
+        "ai": {
+          "title": "You may use AI to code.",
+          "detail": "In the technical defense, the AI asks why the code is the way it is."
+        }
+      },
+      "accept": "I understand the repository and the assessment evidence will be public.",
+      "start": "Start challenge",
+      "clockHint": "The timer starts after this click.",
+      "githubRequired": "Connect your GitHub account to start the challenge.",
+      "connectGithub": "Connect GitHub",
+      "repoNote": "The repository name shows up once it is created.",
+      "scopesLabel": "GitHub scopes",
+      "actionError": "Could not start the challenge. Try again."
+    },
+    "provision": {
+      "eyebrow": "Code challenge",
+      "creatingTitle": "Preparing the challenge",
+      "failedTitle": "Could not create the repository",
+      "creating": "Creating the repository on your GitHub account…",
+      "creatingHint": "The 1-hour deadline only starts once the repository and the webhook are ready.",
+      "failedBody": "The deadline did not start and this try was not spent. GitHub answered:",
+      "retry": "Try again",
+      "actionError": "Could not try again. Please retry."
+    },
+    "closed": {
+      "eyebrow": "Code challenge",
+      "title": "Challenge closed",
+      "reason": {
+        "FINISHED": "You finished the challenge.",
+        "DEADLINE": "The 1-hour deadline is over."
+      },
+      "stepsDone": "{done} of {total} steps done",
+      "testsScore": "{score} of {max} points from tests",
+      "analyzing": "Analyzing the code of your solution…"
+    },
+    "steps": {
+      "eyebrow": "Code challenge",
+      "title": "Step {current} of {total}",
+      "timeLabel": "Time left",
+      "variant": "Variant {variant}",
+      "openRepo": "Open on GitHub",
+      "label": "Step {number}",
+      "state": {
+        "DONE": "Done",
+        "IN_PROGRESS": "In progress",
+        "LOCKED": "Locked"
+      },
+      "unlocksAfter": "unlocks after step {number}",
+      "testsCount": "{passed}/{total} tests",
+      "noPush": "no push yet",
+      "tests": {
+        "title": "Tests for push {sha}",
+        "summary": "{passed} of {total} passing",
+        "passed": "passed",
+        "failed": "failed",
+        "rule": "To advance, every test in the step must pass.",
+        "running": "The pipeline for the last push is running…",
+        "empty": "Push to the repository to see the step's tests."
+      },
+      "waitingPipeline": "Waiting for the pipeline",
+      "allowed": {
+        "title": "Files you can change",
+        "hint": "A submission that changes any other file is rejected and does not spend a try."
+      },
+      "lastPush": {
+        "title": "Last push",
+        "hint": "Time recorded by the Skillproof server when the webhook arrived.",
+        "afterDeadline": "Received after the deadline; it was recorded and ignored."
+      },
+      "submit": "Submit step {step}",
+      "finish": {
+        "button": "Finish challenge",
+        "confirm": "You have {done} of {total} steps done. After finishing, you cannot submit anything else.",
+        "confirmButton": "Confirm and finish",
+        "back": "Back"
+      },
+      "actionError": "Could not complete the action. Try again."
+    },
+    "decision": {
+      "filesTitle": "Submission rejected: {count, plural, one {# file} other {# files}} outside the scope of step {step}",
+      "filesBody": "The step only advances when the commit changes just the allowed files. The clock keeps running and this submission does not spend a try.",
+      "revert": "To undo",
+      "testsTitle": "Submission rejected: {count, plural, one {# test failed} other {# tests failed}} in step {step}",
+      "testsBody": "Fix it, push and submit again. The clock keeps running.",
+      "pipelineNotFound": "Pipeline not found for this commit",
+      "pipelineNotFoundBody": "GitHub has no grade.yml run for this commit. The step stays in progress: push again and resubmit."
+    }
+  },
+  "Analysis": {
+    "loading": "Loading the analysis…",
+    "loadError": "Could not load the analysis.",
+    "retry": "Try again",
+    "eyebrow": "Code challenge",
+    "pageTitle": "Code analysis",
+    "running": {
+      "title": "Analyzing your code",
+      "body": "It takes a few minutes. You can leave this page: the analysis keeps running and the defense unlocks when it ends."
+    },
+    "paused": {
+      "badge": "Paused",
+      "title": "Your assessment is paused",
+      "body": "Your assessment is paused because of a technical problem; no score was lost. Deadlines do not run while the attempt is paused.",
+      "notice": "The Skillproof team was notified and the assessment resumes where it stopped."
+    },
+    "steps": {
+      "collected": "Commit files collected",
+      "collectedSha": "Files from commit {sha} collected",
+      "review": "AI code review",
+      "questions": "Preparing the defense questions",
+      "inProgress": "in progress"
+    }
+  },
+  "Defense": {
+    "loading": "Loading the defense…",
+    "loadError": "Could not load the defense.",
+    "retry": "Try again",
+    "actionError": "Could not complete that. Try again.",
+    "eyebrow": "Stage 3 of 4",
+    "pageTitle": "Technical defense",
+    "start": {
+      "badge": "Code challenge passed",
+      "title": "An AI read your code. Now it wants to understand your decisions.",
+      "intro": "It will ask about decisions you made and what you would change. You have until {deadline} to start.",
+      "rules": {
+        "questions": "{total} questions about the code of your final commit, one at a time",
+        "time": "{minutes, plural, one {# minute} other {# minutes}} per answer; the clock does not pause if you leave the page",
+        "timeSeconds": "{seconds} seconds per answer; the clock does not pause if you leave the page",
+        "timeGeneric": "Each answer has a time limit counted on the server; it does not pause if you leave the page",
+        "paste": "Pasting is disabled in the answer field",
+        "content": "Technical content counts. Length, fluency and typos do not",
+        "retry": "Below 60, you get one more try with new questions"
+      },
+      "begin": "Start the defense",
+      "deadline": {
+        "label": "Time left to start",
+        "hours": "{hours} h {minutes} min",
+        "minutesOnly": "{minutes} min",
+        "note": "If the defense does not start within 24 hours, it counts as a failed try."
+      }
+    },
+    "interview": {
+      "title": "Question {index} of {total}",
+      "interviewer": "AI interviewer",
+      "you": "You",
+      "questionTag": "Question {index}",
+      "basedOnCode": "Based on your code",
+      "lines": "lines {start}-{end}",
+      "expired": "Time is up: the answer was recorded as empty.",
+      "waiting": "Waiting for your answer",
+      "generating": "The AI is preparing the next question…",
+      "timeLabel": "Time to answer",
+      "answerLabel": "Your answer",
+      "send": "Send answer",
+      "lockHint": "Pasting is disabled in this stage.",
+      "perAnswer": "Each answer's time is counted on the server.",
+      "rubricTitle": "How the defense is graded",
+      "rubricNote": "Technical content counts. Answer length, fluency and typos do not."
+    },
+    "evaluating": {
+      "title": "Answers submitted",
+      "body": "The AI is grading your {total} answers with the defense rubric. The final result follows shortly.",
+      "registered": "{total} answers recorded",
+      "criteria": "Grading by criterion",
+      "inProgress": "in progress",
+      "final": "Final score and certificate issuance"
+    }
+  },
+  "Result": {
+    "loading": "Loading your result…",
+    "pending": "Calculating your result…",
+    "loadError": "Could not load the result.",
+    "retry": "Try again",
+    "outOf": "out of 100",
+    "weight": "Weight {percent}%",
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "stages": {
+      "THEORY": "Theory assessment",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Technical defense"
+    },
+    "approved": {
+      "badge": "Approved",
+      "title": "{track} certification issued by Skillproof.",
+      "body": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate was issued and is valid until {expires}.",
+      "bodyIssuing": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate is being issued.",
+      "viewCertificate": "View certificate",
+      "copyLink": "Copy verification link",
+      "copied": "Link copied",
+      "copyError": "Could not copy the link."
+    },
+    "failed": {
+      "badge": "Not approved",
+      "titleFinal": "Final score {score}. The minimum is {minimum}.",
+      "bodyFinal": "Every stage reached {minimum} or above, but the weighted sum fell below {finalMinimum}. {cooldown}",
+      "titleStage": "Failed {stage}.",
+      "bodyStage": "You did not reach {minimum} points in {stage} in both attempts. {cooldown}",
+      "cooldown": "You can start a new attempt from {date}, in any track.",
+      "viewCriteria": "See scores by criterion",
+      "backToPanel": "Back to dashboard"
+    },
+    "breakdown": {
+      "title": "How the final score was calculated",
+      "stage": "Stage",
+      "score": "Score",
+      "weight": "Weight",
+      "points": "Points",
+      "final": "Final score"
+    },
+    "criteria": {
+      "defense": "Technical defense by criterion",
+      "challenge": "Code challenge",
+      "review": "AI code review"
     }
   }
 }

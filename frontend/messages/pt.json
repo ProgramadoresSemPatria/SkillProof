@@ -128,7 +128,7 @@
       "expiredNextShort": "A próxima questão já começou.",
       "map": {
         "title": "Questões",
-        "answered": "Respondida",
+        "closed": "Encerrada",
         "current": "Atual",
         "pending": "Pendente",
         "expired": "Expirada",
@@ -362,6 +362,251 @@
       "confirm": "Revogar certificado",
       "error": "Não foi possível revogar. Tente de novo.",
       "alreadyRevoked": "Este certificado já foi revogado."
+    }
+  },
+  "Challenge": {
+    "loading": "Carregando o desafio…",
+    "loadError": "Não foi possível carregar o desafio.",
+    "retry": "Tentar de novo",
+    "terms": {
+      "eyebrow": "Code challenge",
+      "title": "Termo e início",
+      "heading": "Antes de começar o code challenge",
+      "intro": "Leia com atenção. Estas regras valem para a nota e para o que aparece no certificado.",
+      "rules": {
+        "deadline": {
+          "title": "O prazo de 1 hora começa quando o repositório fica pronto.",
+          "detail": "Não dá para pausar."
+        },
+        "repo": {
+          "title": "O repositório é público, na sua conta.",
+          "detail": "Ele é criado a partir do template, com um nome gerado ao iniciar.",
+          "detailWithLogin": "Fica na conta {login} do GitHub, criado a partir do template, com um nome gerado ao iniciar."
+        },
+        "steps": {
+          "title": "São 3 etapas. Para avançar, 100% dos testes da etapa precisam passar.",
+          "detail": "Os testes rodam no GitHub Actions a cada push."
+        },
+        "files": {
+          "title": "Altere só os arquivos permitidos de cada etapa.",
+          "detail": "Um envio com outro arquivo alterado é recusado."
+        },
+        "ai": {
+          "title": "Você pode usar IA para programar.",
+          "detail": "Na defesa técnica, a IA pergunta por que o código é assim."
+        }
+      },
+      "accept": "Entendo que o repositório e as evidências da avaliação serão públicos.",
+      "start": "Iniciar desafio",
+      "clockHint": "O cronômetro começa depois deste clique.",
+      "githubRequired": "Conecte sua conta do GitHub para iniciar o desafio.",
+      "connectGithub": "Conectar GitHub",
+      "repoNote": "O nome do repositório aparece quando ele é criado.",
+      "scopesLabel": "Escopos do GitHub",
+      "actionError": "Não foi possível iniciar o desafio. Tente de novo."
+    },
+    "provision": {
+      "eyebrow": "Code challenge",
+      "creatingTitle": "Preparando o desafio",
+      "failedTitle": "Não foi possível criar o repositório",
+      "creating": "Criando o repositório na sua conta do GitHub…",
+      "creatingHint": "O prazo de 1 hora só começa quando o repositório e o webhook estiverem prontos.",
+      "failedBody": "O prazo não começou e esta tentativa não foi gasta. O GitHub respondeu:",
+      "retry": "Tentar de novo",
+      "actionError": "Não foi possível tentar de novo. Tente mais uma vez."
+    },
+    "closed": {
+      "eyebrow": "Code challenge",
+      "title": "Desafio encerrado",
+      "reason": {
+        "FINISHED": "Você finalizou o desafio.",
+        "DEADLINE": "O prazo de 1 hora acabou."
+      },
+      "stepsDone": "{done} de {total} etapas concluídas",
+      "testsScore": "{score} de {max} pontos nos testes",
+      "analyzing": "Analisando o código da sua solução…"
+    },
+    "steps": {
+      "eyebrow": "Code challenge",
+      "title": "Etapa {current} de {total}",
+      "timeLabel": "Tempo restante",
+      "variant": "Variante {variant}",
+      "openRepo": "Abrir no GitHub",
+      "label": "Etapa {number}",
+      "state": {
+        "DONE": "Concluída",
+        "IN_PROGRESS": "Em andamento",
+        "LOCKED": "Bloqueada"
+      },
+      "unlocksAfter": "libera após a etapa {number}",
+      "testsCount": "{passed}/{total} testes",
+      "noPush": "sem push ainda",
+      "tests": {
+        "title": "Testes do push {sha}",
+        "summary": "{passed} de {total} passando",
+        "passed": "passou",
+        "failed": "falhou",
+        "rule": "Para avançar, todos os testes da etapa precisam passar.",
+        "running": "O pipeline do último push está rodando…",
+        "empty": "Faça um push no repositório para ver os testes da etapa."
+      },
+      "waitingPipeline": "Aguardando pipeline",
+      "allowed": {
+        "title": "Arquivos que você pode alterar",
+        "hint": "Um envio que altere qualquer outro arquivo é recusado e não gasta tentativa."
+      },
+      "lastPush": {
+        "title": "Último push",
+        "hint": "Horário registrado pelo servidor do Skillproof quando o webhook chegou.",
+        "afterDeadline": "Recebido depois do prazo; foi registrado e ignorado."
+      },
+      "submit": "Enviar etapa {step}",
+      "finish": {
+        "button": "Finalizar desafio",
+        "confirm": "Você tem {done} de {total} etapas concluídas. Depois de finalizar, não é possível enviar mais nada.",
+        "confirmButton": "Confirmar e finalizar",
+        "back": "Voltar"
+      },
+      "actionError": "Não foi possível concluir a ação. Tente de novo."
+    },
+    "decision": {
+      "filesTitle": "Envio recusado: {count, plural, one {# arquivo fora do escopo} other {# arquivos fora do escopo}} da etapa {step}",
+      "filesBody": "A etapa só avança quando o commit altera apenas os arquivos permitidos. O tempo continua correndo e este envio não gasta tentativa.",
+      "revert": "Para desfazer",
+      "testsTitle": "Envio recusado: {count, plural, one {# teste falhou} other {# testes falharam}} na etapa {step}",
+      "testsBody": "Corrija, faça push e envie de novo. O tempo continua correndo.",
+      "pipelineNotFound": "Pipeline não encontrado para este commit",
+      "pipelineNotFoundBody": "O GitHub não tem nenhuma execução do grade.yml para este commit. A etapa segue em andamento: faça um novo push e envie de novo."
+    }
+  },
+  "Analysis": {
+    "loading": "Carregando a análise…",
+    "loadError": "Não foi possível carregar a análise.",
+    "retry": "Tentar de novo",
+    "eyebrow": "Code challenge",
+    "pageTitle": "Análise do código",
+    "running": {
+      "title": "Analisando seu código",
+      "body": "Leva poucos minutos. Você pode sair desta página: a análise continua e a defesa fica liberada quando terminar."
+    },
+    "paused": {
+      "badge": "Pausada",
+      "title": "Sua avaliação está pausada",
+      "body": "Sua avaliação está pausada por um problema técnico; nenhuma nota foi perdida. Os prazos não correm enquanto a tentativa está pausada.",
+      "notice": "A equipe do Skillproof foi avisada e a avaliação é retomada de onde parou."
+    },
+    "steps": {
+      "collected": "Arquivos do commit coletados",
+      "collectedSha": "Arquivos do commit {sha} coletados",
+      "review": "Revisão de código pela IA",
+      "questions": "Preparando as perguntas da defesa",
+      "inProgress": "em andamento"
+    }
+  },
+  "Defense": {
+    "loading": "Carregando a defesa…",
+    "loadError": "Não foi possível carregar a defesa.",
+    "retry": "Tentar de novo",
+    "actionError": "Não foi possível concluir. Tente de novo.",
+    "eyebrow": "Etapa 3 de 4",
+    "pageTitle": "Defesa técnica",
+    "start": {
+      "badge": "Code challenge aprovado",
+      "title": "Uma IA leu o seu código. Agora ela quer entender suas decisões.",
+      "intro": "Ela vai perguntar sobre decisões que você tomou e sobre o que mudaria. Você tem até {deadline} para começar.",
+      "rules": {
+        "questions": "{total} perguntas sobre o código do seu commit final, uma por vez",
+        "time": "{minutes, plural, one {# minuto} other {# minutos}} por resposta; o tempo não pausa se você sair da página",
+        "timeSeconds": "{seconds} segundos por resposta; o tempo não pausa se você sair da página",
+        "timeGeneric": "Cada resposta tem tempo limitado, contado no servidor; ele não pausa se você sair da página",
+        "paste": "Colar está desativado no campo de resposta",
+        "content": "Conta o conteúdo técnico. Tamanho, fluência e erros de digitação não",
+        "retry": "Abaixo de 60, você tem mais uma tentativa com perguntas novas"
+      },
+      "begin": "Começar a defesa",
+      "deadline": {
+        "label": "Prazo para começar",
+        "hours": "{hours} h {minutes} min",
+        "minutesOnly": "{minutes} min",
+        "note": "Se a defesa não começar em 24 horas, ela conta como uma tentativa reprovada."
+      }
+    },
+    "interview": {
+      "title": "Pergunta {index} de {total}",
+      "interviewer": "Entrevistador IA",
+      "you": "Você",
+      "questionTag": "Pergunta {index}",
+      "basedOnCode": "Baseada no seu código",
+      "lines": "linhas {start}-{end}",
+      "expired": "Tempo esgotado: resposta registrada como vazia.",
+      "waiting": "Aguardando sua resposta",
+      "generating": "A IA está preparando a próxima pergunta…",
+      "timeLabel": "Tempo para responder",
+      "answerLabel": "Sua resposta",
+      "send": "Enviar resposta",
+      "lockHint": "Colar está desativado nesta etapa.",
+      "perAnswer": "O tempo de cada resposta é contado no servidor.",
+      "rubricTitle": "Como a defesa é avaliada",
+      "rubricNote": "O conteúdo técnico conta. Tamanho da resposta, fluência e erros de digitação não."
+    },
+    "evaluating": {
+      "title": "Respostas enviadas",
+      "body": "A IA está avaliando suas {total} respostas com a rubrica da defesa. O resultado final sai em seguida.",
+      "registered": "{total} respostas registradas",
+      "criteria": "Avaliação por critério",
+      "inProgress": "em andamento",
+      "final": "Nota final e emissão do certificado"
+    }
+  },
+  "Result": {
+    "loading": "Carregando o resultado…",
+    "pending": "Calculando o resultado…",
+    "loadError": "Não foi possível carregar o resultado.",
+    "retry": "Tentar de novo",
+    "outOf": "de 100",
+    "weight": "Peso {percent}%",
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "stages": {
+      "THEORY": "Avaliação teórica",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Defesa técnica"
+    },
+    "approved": {
+      "badge": "Aprovada",
+      "title": "Certificação {track} emitida pelo Skillproof.",
+      "body": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado foi emitido e vale até {expires}.",
+      "bodyIssuing": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado está sendo emitido.",
+      "viewCertificate": "Ver certificado",
+      "copyLink": "Copiar link de verificação",
+      "copied": "Link copiado",
+      "copyError": "Não foi possível copiar o link."
+    },
+    "failed": {
+      "badge": "Não aprovada",
+      "titleFinal": "Nota final {score}. O mínimo é {minimum}.",
+      "bodyFinal": "Todas as etapas ficaram a partir de {minimum}, mas a soma ponderada ficou abaixo de {finalMinimum}. {cooldown}",
+      "titleStage": "Reprovada em {stage}.",
+      "bodyStage": "Você não chegou a {minimum} pontos em {stage} nas duas tentativas. {cooldown}",
+      "cooldown": "Você pode começar uma nova tentativa a partir de {date}, em qualquer trilha.",
+      "viewCriteria": "Ver notas por critério",
+      "backToPanel": "Voltar ao painel"
+    },
+    "breakdown": {
+      "title": "Como a nota final foi calculada",
+      "stage": "Etapa",
+      "score": "Nota",
+      "weight": "Peso",
+      "points": "Pontos",
+      "final": "Nota final"
+    },
+    "criteria": {
+      "defense": "Defesa técnica por critério",
+      "challenge": "Code challenge",
+      "review": "Revisão de código pela IA"
     }
   }
 }

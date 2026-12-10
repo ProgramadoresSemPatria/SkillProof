@@ -1,0 +1,211 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { browserApi } from '@/lib/api/browser';
+import type { Schemas } from '@/lib/api/client';
+import { ClosedView } from './closed-view';
+import { CHALLENGE_POLL_MS } from './poll';
+import { ProvisionView } from './provision-view';
+import { StepsView } from './steps-view';
+import { TermsView } from './terms-view';
+
+type ChallengeState = Schemas['ChallengeState'];
+
+const DASHBOARD_HREF = '/dashboard';
+const ANALYSIS_HREF = '/attempt/analysis';
+
+/** Repositório em criação, análise em andamento ou envio esperando o pipeline: o servidor muda, o web só acompanha. */
+function isTransient(state: ChallengeState): boolean {
+  if (state.status === 'PROVISIONING' || state.status === 'CLOSED') {
+    return true;
+  }
+  return state.steps.some((step) => step.lastSubmission?.status === 'PENDING_PIPELINE' && step.state === 'IN_PROGRESS');
+}
+
+/** Rota da próxima tela quando o desafio já saiu desta; `null` enquanto a tela é esta. */
+function leaveTarget(state: ChallengeState): string | null {
+  if (state.status === 'PASSED') {
+    return ANALYSIS_HREF;
+  }
+  // A tela de refazer e a de tentativa encerrada do desafio ainda não existem; o dashboard mostra a situação.
+  return state.status === 'RETRY_AVAILABLE' || state.status === 'FAILED' ? DASHBOARD_HREF : null;
+}
+
+/**
+ * Carrega o estado do desafio e escolhe a tela pelo que a API devolve (CHAL-01..06, CHAL-09..13, CHAL-17, CHAL-24).
+ * Nota, prazo e decisão de cada etapa são do servidor: o web só mostra e pede as ações.
+ */
+export function Challenge() {
+  const t = useTranslations('Challenge');
+  const router = useRouter();
+  const [state, setState] = useState<ChallengeState | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [actionError, setActionError] = useState(false);
+  const [pending, setPending] = useState(false);
+  // Quantas consultas já saíram: só a mais recente pode mudar a tela, ou uma resposta velha desfaz um estado novo.
+  const latestLoad = useRef(0);
+  // Cada rodada de consulta em segundo plano, com ou sem erro, agenda a próxima.
+  const [polls, setPolls] = useState(0);
+
+  /** Lê o estado; em segundo plano, a falha de rede é ignorada e o estado anterior fica. */
+  const load = useCallback(
+    async (background = false) => {
+      const id = ++latestLoad.current;
+      if (!background) {
+        setFailed(false);
+      }
+      try {
+        const { data, response } = await browserApi().GET('/v1/attempts/current/challenge');
+        if (id !== latestLoad.current) {
+          return;
+        }
+        if (response.status === 404) {
+          router.replace(DASHBOARD_HREF);
+          return;
+        }
+        if (data) {
+          setState(data);
+          return;
+        }
+      } catch {
+        // cai abaixo
+      }
+      if (!background && id === latestLoad.current) {
+        setFailed(true);
+      }
+    },
+    [router],
+  );
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial dos dados da tela
+    void load();
+  }, [load]);
+
+  const transient = state ? isTransient(state) : false;
+  useEffect(() => {
+    if (!transient) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void load(true).finally(() => setPolls((count) => count + 1));
+    }, CHALLENGE_POLL_MS);
+    return () => clearTimeout(timer);
+  }, [transient, state, polls, load]);
+
+  const target = state ? leaveTarget(state) : null;
+  useEffect(() => {
+    if (target) {
+      router.replace(target);
+    }
+  }, [target, router]);
+
+  /** Roda uma ação; `action` devolve o estado novo, ou `null` quando a API recusou. */
+  async function run(action: () => Promise<ChallengeState | null | 'reload'>) {
+    if (pending) {
+      return;
+    }
+    setPending(true);
+    setActionError(false);
+    try {
+      const next = await action();
+      if (next === 'reload') {
+        await load(true);
+      } else if (next) {
+        // A resposta da ação é mais nova que qualquer consulta que ainda esteja voando.
+        latestLoad.current += 1;
+        setState(next);
+      } else {
+        setActionError(true);
+      }
+    } catch {
+      setActionError(true);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const start = () =>
+    run(async () => {
+      const { data } = await browserApi().POST('/v1/attempts/current/challenge/start', {
+        body: { acceptTerms: true },
+      });
+      return data ?? null;
+    });
+
+  const retryProvision = () =>
+    run(async () => {
+      const { data } = await browserApi().POST('/v1/attempts/current/challenge/retry-provision');
+      return data ?? null;
+    });
+
+  const submitStep = (step: number) =>
+    run(async () => {
+      const { data } = await browserApi().POST('/v1/attempts/current/challenge/steps/{n}/submit', {
+        params: { path: { n: step } },
+      });
+      // A resposta é só o envio; o estado da etapa vem da consulta.
+      return data ? 'reload' : null;
+    });
+
+  const finish = () =>
+    run(async () => {
+      const { data } = await browserApi().POST('/v1/attempts/current/challenge/finish');
+      return data ?? null;
+    });
+
+  if (failed) {
+    return (
+      <div role="alert" className="flex items-center gap-4 text-small text-fail">
+        {t('loadError')}
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="rounded-control border border-card-border px-4 py-2 font-semibold text-fg hover:bg-option"
+        >
+          {t('retry')}
+        </button>
+      </div>
+    );
+  }
+
+  if (!state || target) {
+    return (
+      <p role="status" className="text-small text-fg-muted">
+        {t('loading')}
+      </p>
+    );
+  }
+
+  switch (state.status) {
+    case 'NOT_STARTED':
+      return <TermsView state={state} pending={pending} error={actionError} onStart={() => void start()} />;
+    case 'PROVISIONING':
+    case 'PROVISION_FAILED':
+      return (
+        <ProvisionView state={state} pending={pending} error={actionError} onRetry={() => void retryProvision()} />
+      );
+    case 'IN_PROGRESS':
+      return (
+        <StepsView
+          state={state}
+          pending={pending}
+          error={actionError}
+          onSubmit={(step) => void submitStep(step)}
+          onFinish={() => void finish()}
+          onExpire={() => void load(true)}
+        />
+      );
+    case 'CLOSED':
+      return <ClosedView state={state} />;
+    default:
+      // PASSED, RETRY_AVAILABLE e FAILED já estão a caminho de outra tela.
+      return (
+        <p role="status" className="text-small text-fg-muted">
+          {t('loading')}
+        </p>
+      );
+  }
+}
