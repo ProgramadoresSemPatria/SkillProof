@@ -83,10 +83,10 @@
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`).
 - **Branch**: `chore/api-versionamento-72`, com entrega parcial da #72.
-- **Concluído nesta branch**: caminho do webhook da T38 alinhado ao contrato; metadados Swagger alinhados à versão `0.1.0`; cobertura das operações presentes no Swagger e orientação para coexistência futura de versões.
-- **Pendente**: a #78 acompanha rotas implementadas ausentes do Swagger. T11 não está concluída: a comparação dos schemas ainda é parcial. As exceções das rotas da T38 e T54 dependem de suas implementações; T21 também segue pendente.
-- **Próximo passo**: revisar e integrar o PR da #72 sem fechá-la; acompanhar #78 e, quando as rotas existirem, validar seus caminhos e atualizar a #72.
-- **Validação**: 105 testes unitários, 52 e2e em PostgreSQL isolado, lint e typecheck do backend passaram; o gate da spec passou com 17 avisos.
+- **Concluído nesta branch**: T11, com comparação dos schemas das operações implementadas, Swagger OpenAPI 3.1 e rejeição de filtros globais desconhecidos; merge local da #78 em `846f1bf`. O caminho do webhook da T38 e os metadados Swagger já haviam sido alinhados.
+- **Pendente**: as exceções das rotas da T38 e T54 dependem de suas implementações; T21 também segue pendente. O PR #85 não contém o commit local `a49f2ef` nem a correção de filtro global feita nesta branch.
+- **Próximo passo**: revisar a coordenação entre os PRs #80 e #85 antes de publicar ou integrar qualquer alteração. Não fazer push, merge remoto nem fechar a #72 sem autorização.
+- **Validação**: 105 testes unitários, 74 e2e em PostgreSQL isolado, lint e typecheck do backend passaram; o gate prévio da spec passou com 17 avisos.
 - **Referência anterior**: T24/T25 foram integradas no PR #49 e a comparação de `feat/auth-conta` foi concluída na #44.
 
 ### Matheus
