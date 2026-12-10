@@ -10,6 +10,13 @@ import { StatusBadge } from './status-badge';
 
 type Detail = Schemas['AdminAttemptDetail'];
 type LoadState = 'loading' | 'ready' | 'forbidden' | 'notFound' | 'failed';
+
+/** Mensagem de cada estado de carga que não é a tela pronta. */
+const LOAD_MESSAGES: Record<Exclude<LoadState, 'loading' | 'ready'>, string> = {
+  forbidden: 'forbidden',
+  notFound: 'detail.notFound',
+  failed: 'loadError',
+};
 type SignalSummary = Detail['signals']['summary'][number];
 
 const ADMIN_HREF = '/admin';
@@ -105,10 +112,10 @@ export function AttemptDetail({ id }: { id: string }) {
       </p>
     );
   }
-  if (state !== 'ready' || !data) {
+  if (state !== 'ready') {
     return (
       <div role="alert" className="flex items-center gap-4 text-small text-fail">
-        {t(state === 'forbidden' ? 'forbidden' : state === 'notFound' ? 'detail.notFound' : 'loadError')}
+        {t(LOAD_MESSAGES[state])}
         {state === 'failed' ? (
           <button
             type="button"
@@ -120,6 +127,10 @@ export function AttemptDetail({ id }: { id: string }) {
         ) : null}
       </div>
     );
+  }
+
+  if (!data) {
+    return null;
   }
 
   const time = (iso: string) => format.dateTime(new Date(iso), { hour: '2-digit', minute: '2-digit' });

@@ -52,11 +52,14 @@ export function AttemptsList() {
           setData(page);
           setState('ready');
         } else {
+          // Não deixa a tabela de outros filtros ao lado do erro.
+          setData(null);
           setState(response.status === 403 ? 'forbidden' : 'failed');
         }
       })
       .catch(() => {
         if (!cancelled) {
+          setData(null);
           setState('failed');
         }
       });
@@ -144,13 +147,13 @@ export function AttemptsList() {
         </div>
       ) : null}
 
-      {data === null ? (
-        state === 'loading' ? (
-          <p role="status" className="text-small text-fg-muted">
-            {t('loading')}
-          </p>
-        ) : null
-      ) : (
+      {data === null && state === 'loading' ? (
+        <p role="status" className="text-small text-fg-muted">
+          {t('loading')}
+        </p>
+      ) : null}
+
+      {data !== null ? (
         <section
           aria-busy={state === 'loading'}
           className="rounded-card border border-card-border bg-card p-5"
@@ -235,7 +238,7 @@ export function AttemptsList() {
             </nav>
           ) : null}
         </section>
-      )}
+      ) : null}
     </div>
   );
 }
