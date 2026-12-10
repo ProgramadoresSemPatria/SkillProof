@@ -557,5 +557,56 @@
       "inProgress": "in progress",
       "final": "Final score and certificate issuance"
     }
+  },
+  "Result": {
+    "loading": "Loading your result…",
+    "pending": "Calculating your result…",
+    "loadError": "Could not load the result.",
+    "retry": "Try again",
+    "outOf": "out of 100",
+    "weight": "Weight {percent}%",
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "stages": {
+      "THEORY": "Theory assessment",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Technical defense"
+    },
+    "approved": {
+      "badge": "Approved",
+      "title": "{track} certification issued by Skillproof.",
+      "body": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate was issued and is valid until {expires}.",
+      "bodyIssuing": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate is being issued.",
+      "viewCertificate": "View certificate",
+      "copyLink": "Copy verification link",
+      "copied": "Link copied",
+      "copyError": "Could not copy the link."
+    },
+    "failed": {
+      "badge": "Not approved",
+      "titleFinal": "Final score {score}. The minimum is {minimum}.",
+      "bodyFinal": "Every stage reached {minimum} or above, but the weighted sum fell below {finalMinimum}. {cooldown}",
+      "titleStage": "Failed {stage}.",
+      "bodyStage": "You did not reach {minimum} points in {stage} in both attempts. {cooldown}",
+      "cooldown": "You can start a new attempt from {date}, in any track.",
+      "viewCriteria": "See scores by criterion",
+      "backToPanel": "Back to dashboard"
+    },
+    "breakdown": {
+      "title": "How the final score was calculated",
+      "stage": "Stage",
+      "score": "Score",
+      "weight": "Weight",
+      "points": "Points",
+      "final": "Final score"
+    },
+    "criteria": {
+      "defense": "Technical defense by criterion",
+      "challenge": "Code challenge",
+      "review": "AI code review"
+    }
   }
 }

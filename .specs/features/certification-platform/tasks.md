@@ -1974,8 +1974,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: os dois estados com a decomposição das notas
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: os dois estados com a decomposição das notas
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (187 de 187; build, typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web

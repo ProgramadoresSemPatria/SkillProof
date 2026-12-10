@@ -557,5 +557,56 @@
       "inProgress": "em andamento",
       "final": "Nota final e emissão do certificado"
     }
+  },
+  "Result": {
+    "loading": "Carregando o resultado…",
+    "pending": "Calculando o resultado…",
+    "loadError": "Não foi possível carregar o resultado.",
+    "retry": "Tentar de novo",
+    "outOf": "de 100",
+    "weight": "Peso {percent}%",
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "stages": {
+      "THEORY": "Avaliação teórica",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Defesa técnica"
+    },
+    "approved": {
+      "badge": "Aprovada",
+      "title": "Certificação {track} emitida pelo Skillproof.",
+      "body": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado foi emitido e vale até {expires}.",
+      "bodyIssuing": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado está sendo emitido.",
+      "viewCertificate": "Ver certificado",
+      "copyLink": "Copiar link de verificação",
+      "copied": "Link copiado",
+      "copyError": "Não foi possível copiar o link."
+    },
+    "failed": {
+      "badge": "Não aprovada",
+      "titleFinal": "Nota final {score}. O mínimo é {minimum}.",
+      "bodyFinal": "Todas as etapas ficaram a partir de {minimum}, mas a soma ponderada ficou abaixo de {finalMinimum}. {cooldown}",
+      "titleStage": "Reprovada em {stage}.",
+      "bodyStage": "Você não chegou a {minimum} pontos em {stage} nas duas tentativas. {cooldown}",
+      "cooldown": "Você pode começar uma nova tentativa a partir de {date}, em qualquer trilha.",
+      "viewCriteria": "Ver notas por critério",
+      "backToPanel": "Voltar ao painel"
+    },
+    "breakdown": {
+      "title": "Como a nota final foi calculada",
+      "stage": "Etapa",
+      "score": "Nota",
+      "weight": "Peso",
+      "points": "Pontos",
+      "final": "Nota final"
+    },
+    "criteria": {
+      "defense": "Defesa técnica por critério",
+      "challenge": "Code challenge",
+      "review": "Revisão de código pela IA"
+    }
   }
 }
