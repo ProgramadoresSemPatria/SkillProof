@@ -88,12 +88,14 @@ export function LoginForm({ next }: { next: string }) {
       {locked ? (
         <div
           role="alert"
-          className="flex gap-3 rounded-control border border-fail/40 bg-fail/10 p-4"
+          className="flex gap-3.5 rounded-control border border-fail-border bg-fail-bg p-[1.125rem]"
         >
-          <LockIcon className="mt-0.5 size-5 shrink-0 text-fail" />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-control border border-fail-border text-fail">
+            <LockIcon className="size-4" />
+          </span>
           <div>
             <p className="text-small font-bold">{t('locked.title')}</p>
-            <p className="mt-1 text-[0.8125rem] leading-5 text-fg-muted">
+            <p className="mt-1.5 text-[0.8125rem] leading-5 text-fg-muted">
               {t('locked.body', { time })}
             </p>
           </div>
@@ -127,7 +129,8 @@ export function LoginForm({ next }: { next: string }) {
       <button
         type="submit"
         disabled={pending || locked}
-        className="flex h-12 items-center justify-center gap-2 rounded-control bg-purple px-4 text-small font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        data-locked={locked ? '' : undefined}
+        className="flex h-12 items-center justify-center gap-2 rounded-control bg-purple px-4 text-small font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 data-[locked]:bg-option data-[locked]:text-fg-faint data-[locked]:opacity-100"
       >
         {locked ? <LockIcon className="size-4" /> : null}
         {pending ? t('submitting') : t('submit')}
