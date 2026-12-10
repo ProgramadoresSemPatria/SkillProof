@@ -41,5 +41,23 @@
       "trackTitle": "One track per person.",
       "trackBody": "After the certificate is issued, you cannot certify another track."
     }
+  },
+  "Login": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "noAccount": "Don't have an account yet?",
+    "signup": "Create account",
+    "locked": {
+      "title": "Login blocked for 15 minutes",
+      "body": "That was 5 wrong passwords in a row for this email. Try again at {time} or wait for password recovery, which comes in a later version."
+    },
+    "errors": {
+      "invalidCredentials": "Incorrect email or password",
+      "invalidField": "Enter your email and password.",
+      "generic": "Could not sign in. Please try again."
+    }
   }
 }

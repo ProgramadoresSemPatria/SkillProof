@@ -1774,7 +1774,7 @@ T88 → T89
 
 #### T73: Tela de login
 
-**What**: Formulário com o estado de login bloqueado e o horário de liberação.
+**What**: Formulário com o estado de login bloqueado e o horário de liberação (hora local, HH:mm; o botão reabilita sozinho na hora). O formulário fica em `frontend/src/features/login/login-form.tsx`.
 **Where**: `frontend/src/app/login/page.tsx`
 **Depends on**: T72
 **Reuses**: estado 00 do design
@@ -1783,8 +1783,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: bloqueio mostra o horário
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: bloqueio mostra o horário
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2149,9 +2149,11 @@ Proof: run api-e2e | ✓ AUTH-04
 
 **C5** - WHEN o usuário faz login com credenciais corretas THEN o sistema SHALL emitir um JWT de acesso válido por 15 minutos e um refresh token (AUTH-05, AC 5)
 Proof: run api-e2e | ✓ AUTH-05
+Proof: run web | ✓ AUTH-05
 
 **C6** - IF um e-mail acumula 5 senhas erradas consecutivas THEN o sistema SHALL bloquear novos logins desse e-mail por 15 minutos (AUTH-06, AC 6)
 Proof: run api-e2e | ✓ AUTH-06
+Proof: run web | ✓ AUTH-06
 
 **C7** - WHEN uma rota autenticada recebe um JWT ausente ou expirado THEN o sistema SHALL responder 401 e o frontend SHALL levar o usuário para o login (AUTH-07, AC 7)
 Proof: run api-e2e | ✓ AUTH-07
