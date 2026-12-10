@@ -104,7 +104,7 @@ function ApprovedHero({ state }: { state: ResultState }) {
 
   return (
     <>
-      <span className="inline-flex h-7 items-center rounded-full bg-pass-bg px-3 text-caption font-bold text-pass">
+      <span className="inline-flex h-7 items-center rounded-full whitespace-nowrap bg-pass-bg px-3 text-caption font-bold text-pass">
         {t('approved.badge')}
       </span>
       <h2 className="mt-3 font-title text-title-2 leading-tight font-bold">{t('approved.title', { track })}</h2>
@@ -136,7 +136,7 @@ function FailedHero({ state }: { state: ResultState }) {
 
   return (
     <>
-      <span className="inline-flex h-7 items-center rounded-full bg-fail-bg px-3 text-caption font-bold text-fail">
+      <span className="inline-flex h-7 items-center rounded-full whitespace-nowrap bg-fail-bg px-3 text-caption font-bold text-fail">
         {t('failed.badge')}
       </span>
       <h2 className="mt-3 font-title text-title-2 leading-tight font-bold">

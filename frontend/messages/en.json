@@ -110,7 +110,9 @@
     "navLabel": "Main navigation",
     "home": "Home",
     "tracks": "Certifications",
-    "certificates": "My certificates"
+    "certificates": "My certificates",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "Signup": {
     "title": "Create your account",

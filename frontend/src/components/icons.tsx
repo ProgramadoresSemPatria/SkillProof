@@ -1,4 +1,7 @@
-/** Ícones das telas de resultado de etapa (13-06): o aviso do selo "Abaixo do mínimo" e o "refazer" do botão. */
+/**
+ * Ícones de traço compartilhados: o aviso do selo "Abaixo do mínimo" e o "refazer" das telas de
+ * resultado de etapa (13-06), e o abrir/fechar do menu das molduras no celular.
+ */
 
 const ICON_PROPS = {
   viewBox: '0 0 24 24',
@@ -26,6 +29,22 @@ export function RedoIcon({ className = 'size-4' }: { className?: string }) {
     <svg {...ICON_PROPS} className={className}>
       <path d="M21 12a9 9 0 1 1-2.6-6.4" />
       <path d="M21 3v6h-6" />
+    </svg>
+  );
+}
+
+export function MenuIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className}>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className}>
+      <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   );
 }
