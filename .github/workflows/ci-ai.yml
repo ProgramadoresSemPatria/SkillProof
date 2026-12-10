@@ -29,8 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # A setup-uv não publica tag curta (`v10`); a versão vai completa.
-      - uses: astral-sh/setup-uv@v10.4.2
+      # Ação de terceiro fixada pelo SHA: uma tag pode ser movida.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
           enable-cache: true
