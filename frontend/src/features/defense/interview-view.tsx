@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CARD, PRIMARY_BUTTON } from '@/features/challenge/styles';
 import { formatCountdown, useCountdown } from '@/features/dashboard/use-countdown';
 import { useIntegrity } from '@/hooks/use-integrity';
@@ -182,6 +182,15 @@ export function InterviewView({ state, pending, error, onAnswer, onExpire }: Int
   const index = question?.index ?? state.turns.length + 1;
   const progress = (Math.min(index, state.totalQuestions) / state.totalQuestions) * PERCENT;
 
+  // A conversa rola por dentro e a caixa de resposta fica à vista; a pergunta nova entra no fim.
+  const conversation = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = conversation.current;
+    if (element) {
+      element.scrollTop = element.scrollHeight;
+    }
+  }, [state.turns.length, question?.index]);
+
   return (
     <div className="flex flex-col gap-6">
       <div
@@ -196,8 +205,8 @@ export function InterviewView({ state, pending, error, onAnswer, onExpire }: Int
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <section className="flex flex-col rounded-card border border-card-border bg-card">
-          <div className="flex flex-col gap-5 p-5">
+        <section className="flex max-h-[calc(100vh-20rem)] min-h-[28rem] flex-col rounded-card border border-card-border bg-card">
+          <div ref={conversation} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
             <PastTurns turns={state.turns} />
             {question ? (
               <div className="flex gap-3">
