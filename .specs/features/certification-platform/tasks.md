@@ -11,11 +11,16 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 **Design**: `.specs/features/certification-platform/design.md`
 **Status**: Approved
 **Approved**: 2026-12-09 - user: "ok, pode ajustar as dependências e eu aprovo o plano"
+**Atualização AD-007**: cada serviço tem dependências e lockfile próprios. Referências
+abaixo a `packages/` e Turborepo são históricas: clientes
+ficam no app consumidor; use `pnpm --dir backend` ou `pnpm --dir frontend`.
+**Atualização AD-008**: serviços em `frontend/`, `backend/` e `ai/`; contratos em
+`backend/contracts/api.openapi.yaml` e `ai/contracts/ai.openapi.yaml`.
 **Build**: `pnpm build; pnpm typecheck; pnpm lint`
-**Run api-unit**: `pnpm --filter @skillproof/api exec vitest run --project unit --reporter=verbose`
-**Run api-e2e**: `pnpm --filter @skillproof/api exec vitest run --project e2e --reporter=verbose`
-**Run ai**: `cd apps/ai && uv run pytest -v`
-**Run web**: `pnpm --filter @skillproof/web exec vitest run --reporter=verbose`
+**Run api-unit**: `pnpm --dir backend exec vitest run --project unit --reporter=verbose`
+**Run api-e2e**: `pnpm --dir backend exec vitest run --project e2e --reporter=verbose`
+**Run ai**: `cd ai && uv run pytest -v`
+**Run web**: `pnpm --dir frontend exec vitest run --reporter=verbose`
 
 **Escopo deste plano:** todo o P1 e o painel admin (P2). Ficam fora, para depois do hackathon: modificação ao vivo na defesa (LIVE), verificação de e-mail e recuperação de senha (ACC), LinkedIn e página "Como usamos IA" (SHARE) e o P3.
 
@@ -29,11 +34,11 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 | Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
 | ---------- | ------------------ | -------------------- | ---------------- | ----------- |
-| Domínio da API (funções puras) | unit | Todos os ramos; 1:1 com os critérios da spec; todos os edge cases listados | `apps/api/src/**/domain/*.spec.ts` | `pnpm --filter @skillproof/api exec vitest run --project unit --reporter=verbose` |
-| Endpoints, jobs e webhooks da API (Postgres local, GitHub e `apps/ai` simulados) | e2e | Todas as rotas e jobs do escopo: caminho feliz, cada edge case e cada erro | `apps/api/test/**/*.e2e-spec.ts` | `pnpm --filter @skillproof/api exec vitest run --project e2e --reporter=verbose` |
-| Cliente do GitHub e acesso a dados | integration | Cada método, com erros e rate limit | `apps/api/test/**/*.e2e-spec.ts` | `pnpm --filter @skillproof/api exec vitest run --project e2e --reporter=verbose` |
-| Serviço de IA (com `FakeLLM`) | unit | Cada endpoint e cada critério de REV/DEF que ele cobre; contrato contra o OpenAPI | `apps/ai/tests/test_*.py` | `cd apps/ai && uv run pytest -v` |
-| Telas e hooks do web (com mock) | unit | Cada estado obrigatório da tabela Screens da spec que a tela cobre | `apps/web/src/**/*.test.tsx` | `pnpm --filter @skillproof/web exec vitest run --reporter=verbose` |
+| Domínio da API (funções puras) | unit | Todos os ramos; 1:1 com os critérios da spec; todos os edge cases listados | `backend/src/**/domain/*.spec.ts` | `pnpm --dir backend exec vitest run --project unit --reporter=verbose` |
+| Endpoints, jobs e webhooks da API (Postgres local, GitHub e `ai` simulados) | e2e | Todas as rotas e jobs do escopo: caminho feliz, cada edge case e cada erro | `backend/test/**/*.e2e-spec.ts` | `pnpm --dir backend exec vitest run --project e2e --reporter=verbose` |
+| Cliente do GitHub e acesso a dados | integration | Cada método, com erros e rate limit | `backend/test/**/*.e2e-spec.ts` | `pnpm --dir backend exec vitest run --project e2e --reporter=verbose` |
+| Serviço de IA (com `FakeLLM`) | unit | Cada endpoint e cada critério de REV/DEF que ele cobre; contrato contra o OpenAPI | `ai/tests/test_*.py` | `cd ai && uv run pytest -v` |
+| Telas e hooks do web (com mock) | unit | Cada estado obrigatório da tabela Screens da spec que a tela cobre | `frontend/src/**/*.test.tsx` | `pnpm --dir frontend exec vitest run --reporter=verbose` |
 | Grader dos templates | unit / integration | Gerador determinístico; testes passam na solução de referência e falham nos stubs e numa solução com resposta fixa | `templates/*/grader/tests/` | `cd templates/<trilha>/grader && uv run pytest -v` |
 | Contratos, conteúdo, CI, Dockerfiles, infra | none | - (build gate; o conteúdo é validado pelo `content:sync`) | - | build gate only |
 
@@ -43,11 +48,11 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 | Gate Level | When to Use | Command |
 | ---------- | ----------- | ------- |
-| quick-api | Tarefa com teste unitário no `apps/api` | `pnpm --filter @skillproof/api exec vitest run --project unit` |
-| quick-ai | Tarefa no `apps/ai` | `cd apps/ai && uv run pytest` |
-| quick-web | Tarefa no `apps/web` | `pnpm --filter @skillproof/web exec vitest run` |
+| quick-api | Tarefa com teste unitário no `backend` | `pnpm --dir backend exec vitest run --project unit` |
+| quick-ai | Tarefa no `ai` | `cd ai && uv run pytest` |
+| quick-web | Tarefa no `frontend` | `pnpm --dir frontend exec vitest run` |
 | quick-grader | Tarefa no grader de um template | `cd templates/<trilha>/grader && uv run pytest` |
-| full | Tarefa com teste e2e/integração no `apps/api` | `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e` |
+| full | Tarefa com teste e2e/integração no `backend` | `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` |
 | build | Fim de fase, tarefa de configuração ou sem teste | `pnpm build && pnpm typecheck && pnpm lint && pnpm test` |
 
 ---
@@ -70,7 +75,7 @@ T5 → T6
 
 ### Phase 2: Contratos (dia 1)
 
-Contrato primeiro (AD-006). Revisado pelos três devs antes de seguir; depois disso o front e o serviço de IA trabalham em paralelo com o back.
+Contrato primeiro (AD-008). Revisado pelos três devs antes de seguir; depois disso o front e o serviço de IA trabalham em paralelo com o back.
 
 ```
 T7 → T8
@@ -81,7 +86,7 @@ T3 → T12
 T8 → T12
 ```
 
-O T10 também precisa do T1 (monorepo). O T12 compara o FastAPI com o `ai.openapi.yaml`, então depende do scaffold do `apps/ai` e do contrato, não do T11. A fase 3 depende do T11, o teste de contrato do próprio `apps/api`.
+O T10 também precisa do T1 (monorepo). O T12 compara o FastAPI com o `ai.openapi.yaml`, então depende do scaffold do `ai` e do contrato, não do T11. A fase 3 depende do T11, o teste de contrato do próprio `backend`.
 
 ### Phase 3: Domínio puro da API
 
@@ -250,10 +255,10 @@ T88 → T89
 
 ---
 
-#### T2: Scaffold do apps/api
+#### T2: Scaffold do backend
 
 **What**: NestJS com Vitest em dois projetos (`unit` para `src/**/domain/*.spec.ts`, `e2e` para `test/**/*.e2e-spec.ts`), `GET /v1/health` e o módulo `config` lendo variáveis de ambiente validadas.
-**Where**: `apps/api/`
+**Where**: `backend/`
 **Depends on**: T1
 **Reuses**: `packages/config`
 **Requirement**: AD-006
@@ -263,7 +268,7 @@ T88 → T89
 
 - [ ] `GET /v1/health` responde 200 em teste e2e
 - [ ] Os dois projetos do Vitest rodam com `--reporter=verbose`
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -272,10 +277,10 @@ T88 → T89
 
 ---
 
-#### T3: Scaffold do apps/ai
+#### T3: Scaffold do ai
 
 **What**: FastAPI gerenciado com uv, pytest, ruff e mypy, `GET /healthz`, a interface `LLMClient` e o `FakeLLM` dos testes. Um `package.json` com scripts que chamam o uv, para o Turborepo incluir o app no build, lint e test.
-**Where**: `apps/ai/`
+**Where**: `ai/`
 **Depends on**: T1 (só o `package.json` que liga o app ao Turborepo; a parte Python começa antes)
 **Reuses**: -
 **Requirement**: AD-006
@@ -285,7 +290,7 @@ T88 → T89
 
 - [x] `GET /healthz` testado com o cliente de teste do FastAPI
 - [x] `FakeLLM` devolve respostas fixas e registra as chamadas
-- [x] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Gate passa: `cd ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
@@ -294,12 +299,12 @@ T88 → T89
 
 ---
 
-#### T4: Scaffold do apps/web
+#### T4: Scaffold do frontend
 
-**What**: Next.js (App Router), next-intl com idioma pelo `Accept-Language` (`pt*` → pt, resto → en), tema escuro com os tokens do `design/` em Tailwind CSS e Vitest + Testing Library.
-**Where**: `apps/web/`
+**What**: Next.js (App Router), next-intl com idioma pelo `Accept-Language` (`pt*` → pt, resto → en), tema escuro com os tokens do `frontend/design/` em Tailwind CSS e Vitest + Testing Library.
+**Where**: `frontend/`
 **Depends on**: T1
-**Reuses**: tokens de `design/skillproof.figcraft`
+**Reuses**: tokens de `frontend/design/skillproof.figcraft`
 **Requirement**: I18N-01, I18N-02
 **Owner**: Vandilson (Next.js)
 
@@ -307,7 +312,7 @@ T88 → T89
 
 - [x] Teste do resolvedor de idioma: `pt-BR` → pt, `en-US` → en, `es` → en
 - [x] Página inicial renderiza com o tema
-- [x] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -319,7 +324,7 @@ T88 → T89
 #### T5: Schema Prisma e migration inicial
 
 **What**: Todos os modelos do design, a migration inicial com o índice único parcial `one_active_attempt`, o `docker-compose` de dev e teste com Postgres e a configuração de conexão (pooler no app, direta nas migrations).
-**Where**: `apps/api/prisma/schema.prisma`
+**Where**: `backend/prisma/schema.prisma`
 **Depends on**: T2
 **Reuses**: Data Models do design
 **Requirement**: ATT-02
@@ -330,7 +335,7 @@ T88 → T89
 - [ ] `prisma migrate dev` cria todas as tabelas no Postgres local
 - [ ] Teste de integração: inserir uma segunda tentativa ativa para o mesmo usuário falha no banco
 - [ ] `DATABASE_URL` e `DATABASE_URL_UNPOOLED` documentadas no `.env.example`
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: integration
 **Gate**: full
@@ -364,16 +369,16 @@ T88 → T89
 
 #### T7: Contrato web ↔ api
 
-**What**: `docs/contracts/api.openapi.yaml` com todos os endpoints P1 e de admin do design, schemas de erro por código e exemplos nomeados por estado de tela.
-**Where**: `docs/contracts/api.openapi.yaml`
+**What**: `backend/contracts/api.openapi.yaml` com todos os endpoints P1 e de admin do design, schemas de erro por código e exemplos nomeados por estado de tela.
+**Where**: `backend/contracts/api.openapi.yaml`
 **Depends on**: - (só arquivos YAML; adiantado para antes da fase 1)
-**Reuses**: Components e Error Handling do design; estados das telas em `design/exports/`
+**Reuses**: Components e Error Handling do design; estados das telas em `frontend/design/exports/`
 **Requirement**: AD-006
 **Owner**: Caio (NestJS)
 
 **Done when**:
 
-- [ ] Cobre os endpoints listados em apps/api no design
+- [ ] Cobre os endpoints listados em backend no design
 - [ ] Cada resposta com estados de tela tem exemplos nomeados (ex.: `tentativa-pausada`, `etapa-recusada-arquivos`)
 - [ ] `redocly lint` passa
 - [ ] Revisado pelos três devs
@@ -387,10 +392,10 @@ T88 → T89
 
 #### T8: Contrato api ↔ ai
 
-**What**: `docs/contracts/ai.openapi.yaml` com `/v1/review`, `/v1/defense/question`, `/v1/defense/evaluate` e `/healthz`, com os modelos de entrada, saída e `usage` do design.
-**Where**: `docs/contracts/ai.openapi.yaml`
+**What**: `ai/contracts/ai.openapi.yaml` com `/v1/review`, `/v1/defense/question`, `/v1/defense/evaluate` e `/healthz`, com os modelos de entrada, saída e `usage` do design.
+**Where**: `ai/contracts/ai.openapi.yaml`
 **Depends on**: T7
-**Reuses**: apps/ai no design
+**Reuses**: ai no design
 **Requirement**: AD-006
 **Owner**: Matheus (IA, conteúdo e templates)
 
@@ -412,7 +417,7 @@ T88 → T89
 **What**: `packages/api-client` gerado do `api.openapi.yaml` (tipos + cliente fetch) e o script `pnpm mock:api` com Prism.
 **Where**: `packages/api-client/`
 **Depends on**: T8
-**Reuses**: `docs/contracts/api.openapi.yaml`
+**Reuses**: `backend/contracts/api.openapi.yaml`
 **Requirement**: AD-006
 **Owner**: Vandilson (Next.js)
 
@@ -430,10 +435,10 @@ T88 → T89
 
 #### T10: Cliente gerado do ai
 
-**What**: `packages/ai-client` gerado do `ai.openapi.yaml`, usado pelo `apps/api`.
+**What**: `packages/ai-client` gerado do `ai.openapi.yaml`, usado pelo `backend`.
 **Where**: `packages/ai-client/`
 **Depends on**: T1, T8
-**Reuses**: `docs/contracts/ai.openapi.yaml`
+**Reuses**: `ai/contracts/ai.openapi.yaml`
 **Requirement**: AD-006
 **Owner**: Matheus (IA, conteúdo e templates)
 
@@ -448,10 +453,10 @@ T88 → T89
 
 ---
 
-#### T11: Teste de contrato do apps/api
+#### T11: Teste de contrato do backend
 
 **What**: Teste que compara o OpenAPI gerado pelo Nest com `api.openapi.yaml`: toda operação implementada existe no YAML com os mesmos schemas.
-**Where**: `apps/api/test/contract.e2e-spec.ts`
+**Where**: `backend/test/contract.e2e-spec.ts`
 **Depends on**: T10
 **Reuses**: `@nestjs/swagger`
 **Requirement**: AD-006
@@ -461,7 +466,7 @@ T88 → T89
 
 - [ ] Falha quando um endpoint implementado diverge do YAML
 - [ ] Passa com o `GET /v1/health`
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -470,10 +475,10 @@ T88 → T89
 
 ---
 
-#### T12: Teste de contrato do apps/ai
+#### T12: Teste de contrato do ai
 
 **What**: Teste pytest que compara `app.openapi()` do FastAPI com `ai.openapi.yaml`.
-**Where**: `apps/ai/tests/test_contract.py`
+**Where**: `ai/tests/test_contract.py`
 **Depends on**: T3, T8
 **Reuses**: -
 **Requirement**: AD-006
@@ -482,7 +487,7 @@ T88 → T89
 **Done when**:
 
 - [x] Falha quando um endpoint implementado diverge do YAML
-- [x] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Gate passa: `cd ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
@@ -496,7 +501,7 @@ T88 → T89
 #### T13: Máquina de estados da tentativa
 
 **What**: `transition(state, event)` com as transições de ATT-08 e `PAUSED` a partir dos estados assíncronos.
-**Where**: `apps/api/src/attempts/domain/attempt-state.ts`
+**Where**: `backend/src/attempts/domain/attempt-state.ts`
 **Depends on**: T11
 **Reuses**: -
 **Requirement**: ATT-08
@@ -505,7 +510,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Todas as transições válidas aceitas e as demais recusadas, em teste
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -517,7 +522,7 @@ T88 → T89
 #### T14: Elegibilidade para iniciar tentativa
 
 **What**: `canStartAttempt(user, now)`: tentativa ativa, carência, certificado válido e trava de role.
-**Where**: `apps/api/src/attempts/domain/eligibility.ts`
+**Where**: `backend/src/attempts/domain/eligibility.ts`
 **Depends on**: T13
 **Reuses**: -
 **Requirement**: ATT-01, ATT-02, ATT-03, ATT-05, CERT-05
@@ -526,7 +531,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Um teste por requisito, mais carência terminando exatamente agora
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -538,7 +543,7 @@ T88 → T89
 #### T15: Tentativas por etapa e carência
 
 **What**: `registerStageFailure(attempt, stage, timing)`: 1ª reprovação permite refazer, 2ª encerra como `FAILED` e calcula o fim da carência (0 no modo demo).
-**Where**: `apps/api/src/attempts/domain/stage-tries.ts`
+**Where**: `backend/src/attempts/domain/stage-tries.ts`
 **Depends on**: T14
 **Reuses**: -
 **Requirement**: ATT-04, ATT-06, ATT-07
@@ -547,7 +552,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Um teste por requisito, mais carência 0 no modo demo
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -559,7 +564,7 @@ T88 → T89
 #### T16: Congelar e retomar prazos
 
 **What**: `freezeDeadlines` e `resumeDeadlines` para `PAUSED`.
-**Where**: `apps/api/src/attempts/domain/deadlines.ts`
+**Where**: `backend/src/attempts/domain/deadlines.ts`
 **Depends on**: T13
 **Reuses**: -
 **Requirement**: ATT-10
@@ -568,7 +573,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Prazo retomado com exatamente o tempo que faltava; prazo já vencido não volta
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -580,7 +585,7 @@ T88 → T89
 #### T17: Domínio da teoria
 
 **What**: `drawQuestions` (15 do banco, nova seleção na refação), embaralhamento das alternativas por candidato e `scoreTheory`.
-**Where**: `apps/api/src/theory/domain/theory.ts`
+**Where**: `backend/src/theory/domain/theory.ts`
 **Depends on**: T11
 **Reuses**: -
 **Requirement**: THEO-01, THEO-02, THEO-07, THEO-08, THEO-10
@@ -589,7 +594,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Um teste por requisito; sorteio determinístico pela seed
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -601,7 +606,7 @@ T88 → T89
 #### T18: Julgamento do envio de etapa
 
 **What**: `judgeSubmission`: arquivos permitidos, run e artefato válidos, 100% dos testes, push dentro do prazo.
-**Where**: `apps/api/src/challenge/domain/submission.ts`
+**Where**: `backend/src/challenge/domain/submission.ts`
 **Depends on**: T11
 **Reuses**: -
 **Requirement**: CHAL-10, CHAL-12, CHAL-13, CHAL-14, CHAL-15, CHAL-16, CHAL-25
@@ -610,7 +615,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Um teste por requisito, mais run de outro workflow, de outro SHA, de evento manual e de runner próprio recusados
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -622,7 +627,7 @@ T88 → T89
 #### T19: Cálculo das notas
 
 **What**: `challengeScore`, `defenseScore`, `finalScore` e a decisão de aprovação.
-**Where**: `apps/api/src/results/domain/scores.ts`
+**Where**: `backend/src/results/domain/scores.ts`
 **Depends on**: T11
 **Reuses**: -
 **Requirement**: CHAL-18, REV-04, REV-05, DEF-08, RES-01, RES-02
@@ -631,7 +636,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Um teste por requisito, com os limites 59/60 e 69/70
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -643,7 +648,7 @@ T88 → T89
 #### T20: Assinatura do certificado
 
 **What**: Código `SKP-XXXX-XXXX`, payload canônico (JCS), hash SHA-256 e assinatura/verificação Ed25519.
-**Where**: `apps/api/src/certificates/domain/signing.ts`
+**Where**: `backend/src/certificates/domain/signing.ts`
 **Depends on**: T11
 **Reuses**: `node:crypto`
 **Requirement**: CERT-01, CERT-02, VER-02
@@ -652,7 +657,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Código não sequencial no formato; payload igual byte a byte para a mesma entrada; assinatura confere e falha com payload alterado
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -664,7 +669,7 @@ T88 → T89
 #### T21: Status do certificado
 
 **What**: `certificateStatus(cert, signatureValid, now)`.
-**Where**: `apps/api/src/certificates/domain/status.ts`
+**Where**: `backend/src/certificates/domain/status.ts`
 **Depends on**: T20
 **Reuses**: -
 **Requirement**: VER-03, VER-12, ADM-03
@@ -673,7 +678,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Válido, Revogado, Expirado e Assinatura inválida, com a precedência definida
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -685,7 +690,7 @@ T88 → T89
 #### T22: Tempos normais e do modo demo
 
 **What**: `timing(demoMode)` com os valores de DEMO-01.
-**Where**: `apps/api/src/config/timing.ts`
+**Where**: `backend/src/config/timing.ts`
 **Depends on**: T11
 **Reuses**: -
 **Requirement**: DEMO-01
@@ -694,7 +699,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste com os dois conjuntos de valores
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -708,7 +713,7 @@ T88 → T89
 #### T23: Cadastro
 
 **What**: `POST /v1/auth/signup` com argon2id e códigos de erro.
-**Where**: `apps/api/src/auth/signup.controller.ts`
+**Where**: `backend/src/auth/signup.controller.ts`
 **Depends on**: T22
 **Reuses**: T5
 **Requirement**: AUTH-01, AUTH-02, AUTH-03, AUTH-04
@@ -717,7 +722,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: um teste por requisito
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -729,7 +734,7 @@ T88 → T89
 #### T24: Login, refresh e bloqueio
 
 **What**: `POST /v1/auth/login`, `/refresh`, `/logout`, cookies httpOnly, refresh rotativo e bloqueio após 5 erros.
-**Where**: `apps/api/src/auth/session.controller.ts`
+**Where**: `backend/src/auth/session.controller.ts`
 **Depends on**: T23
 **Reuses**: -
 **Requirement**: AUTH-05, AUTH-06
@@ -738,7 +743,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: JWT de 15 min, refresh rotacionado, bloqueio de 15 min na 5ª senha errada
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -750,7 +755,7 @@ T88 → T89
 #### T25: Guards de autenticação e admin
 
 **What**: Guard de JWT (401) e guard de `role=ADMIN` (403).
-**Where**: `apps/api/src/auth/guards.ts`
+**Where**: `backend/src/auth/guards.ts`
 **Depends on**: T24
 **Reuses**: -
 **Requirement**: AUTH-07, ADM-05
@@ -759,7 +764,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: rota protegida sem token ou expirado → 401; rota admin com usuário comum → 403
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -771,7 +776,7 @@ T88 → T89
 #### T26: Conectar GitHub
 
 **What**: `GET /v1/github/connect` e `/callback`: OAuth com os escopos, token AES-256-GCM, conta já vinculada recusada.
-**Where**: `apps/api/src/github/oauth.controller.ts`
+**Where**: `backend/src/github/oauth.controller.ts`
 **Depends on**: T25
 **Reuses**: -
 **Requirement**: GH-01, GH-02, GH-03, GH-04
@@ -780,7 +785,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e com nock: um teste por requisito
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -792,7 +797,7 @@ T88 → T89
 #### T27: Fila e pausa por falha externa
 
 **What**: Módulo `jobs` com pg-boss (conexão direta), retry 3x com backoff e o helper que leva a tentativa a `PAUSED` com `AdminAlert` e prazos congelados.
-**Where**: `apps/api/src/jobs/jobs.module.ts`
+**Where**: `backend/src/jobs/jobs.module.ts`
 **Depends on**: T26
 **Reuses**: pg-boss, T16
 **Requirement**: REV-06, ATT-09, ATT-10
@@ -801,7 +806,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: job que falha 3 vezes pausa a tentativa, cria o alerta e congela os prazos
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -813,7 +818,7 @@ T88 → T89
 #### T28: Iniciar tentativa e /me
 
 **What**: `POST /v1/attempts` e `GET /v1/me` com tentativa ativa, carência (data de fim) e certificado.
-**Where**: `apps/api/src/attempts/attempts.controller.ts`
+**Where**: `backend/src/attempts/attempts.controller.ts`
 **Depends on**: T27
 **Reuses**: T14
 **Requirement**: ATT-01, ATT-02, ATT-03, ATT-05
@@ -822,7 +827,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: um teste por requisito, incluindo duas requisições simultâneas
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -834,7 +839,7 @@ T88 → T89
 #### T29: Estado pausado na leitura
 
 **What**: `GET /v1/attempts/current` devolve `PAUSED` com a mensagem de ATT-09 e os prazos congelados.
-**Where**: `apps/api/src/attempts/current.controller.ts`
+**Where**: `backend/src/attempts/current.controller.ts`
 **Depends on**: T28
 **Reuses**: T27
 **Requirement**: ATT-09
@@ -843,7 +848,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: tentativa pausada devolve a mensagem e nenhum prazo corre
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -855,7 +860,7 @@ T88 → T89
 #### T30: GET /config
 
 **What**: Modo demo e tempos efetivos para o web.
-**Where**: `apps/api/src/config/config.controller.ts`
+**Where**: `backend/src/config/config.controller.ts`
 **Depends on**: T29
 **Reuses**: T22
 **Requirement**: DEMO-01, DEMO-02
@@ -864,7 +869,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e com `DEMO_MODE=true` e `false`
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -876,7 +881,7 @@ T88 → T89
 #### T31: Sincronizar conteúdo
 
 **What**: `pnpm content:sync`: valida os YAML de `content/`, exige 40+ questões e 3 etapas com arquivos e testes, e faz upsert versionado em `Question`.
-**Where**: `apps/api/src/content/sync.ts`
+**Where**: `backend/src/content/sync.ts`
 **Depends on**: T30
 **Reuses**: -
 **Requirement**: THEO-01, CHAL-07
@@ -885,7 +890,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: banco com 39 questões recusado; questão alterada vira nova versão; etapa sem arquivos permitidos recusada
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -899,7 +904,7 @@ T88 → T89
 #### T32: Responder a teoria
 
 **What**: `GET /v1/attempts/current/theory` e `POST .../answer`: uma questão por vez, sem voltar, sem gabarito, tempo no servidor, aprovação leva a `CHALLENGE`.
-**Where**: `apps/api/src/theory/theory.controller.ts`
+**Where**: `backend/src/theory/theory.controller.ts`
 **Depends on**: T31
 **Reuses**: T17
 **Requirement**: THEO-02, THEO-03, THEO-04, THEO-06, THEO-09, THEO-11
@@ -908,7 +913,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: um teste por requisito; a resposta da API nunca contém a alternativa correta
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -920,7 +925,7 @@ T88 → T89
 #### T33: Vencimento da questão
 
 **What**: Job `deadline.theory-question` e aplicação do vencimento na leitura.
-**Where**: `apps/api/src/theory/theory-deadline.job.ts`
+**Where**: `backend/src/theory/theory-deadline.job.ts`
 **Depends on**: T32
 **Reuses**: T27
 **Requirement**: THEO-05, THEO-08
@@ -929,7 +934,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: questão vencida conta como errada e a próxima aparece, com o job e sem ele (leitura); reprovação aplica ATT-06/07
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -941,7 +946,7 @@ T88 → T89
 #### T34: Registrar sinais
 
 **What**: `POST /v1/attempts/current/signals` para troca de aba, perda de foco, copiar e colar, atualizando `hasIntegritySignals`.
-**Where**: `apps/api/src/integrity/signals.controller.ts`
+**Where**: `backend/src/integrity/signals.controller.ts`
 **Depends on**: T33
 **Reuses**: -
 **Requirement**: INT-01, INT-03, INT-04, INT-05, DEF-07
@@ -950,7 +955,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: sinais gravados com horário; nenhuma nota muda; sinais não aparecem em rotas do candidato nem na verificação
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -962,7 +967,7 @@ T88 → T89
 #### T35: Sinal de resposta logo depois de voltar à aba
 
 **What**: Na confirmação da resposta da teoria, grava `QUICK_ANSWER_AFTER_RETURN` se a resposta veio até 10 s depois do retorno à aba.
-**Where**: `apps/api/src/integrity/quick-answer.ts`
+**Where**: `backend/src/integrity/quick-answer.ts`
 **Depends on**: T34
 **Reuses**: T34
 **Requirement**: INT-06
@@ -971,7 +976,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: 9 s gera o sinal, 11 s não gera, sem troca de aba não gera
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -985,7 +990,7 @@ T88 → T89
 #### T36: Cliente do GitHub
 
 **What**: `GithubService` sobre Octokit: repo a partir de template, gravar arquivo, webhook, compare, runs, jobs, artefato e árvore de arquivos, com retry.
-**Where**: `apps/api/src/github/github.service.ts`
+**Where**: `backend/src/github/github.service.ts`
 **Depends on**: T35
 **Reuses**: Octokit
 **Requirement**: CHAL-02, CHAL-04, CHAL-12
@@ -994,7 +999,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Integração com nock para cada método, incluindo erro 422 e rate limit
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: integration
 **Gate**: full
@@ -1006,7 +1011,7 @@ T88 → T89
 #### T37: Provisionar o desafio
 
 **What**: `POST .../challenge/start` (termo aceito), `/retry-provision` e o job `challenge.provision`; o prazo de 1 h só começa com repo e webhook prontos.
-**Where**: `apps/api/src/challenge/provision.job.ts`
+**Where**: `backend/src/challenge/provision.job.ts`
 **Depends on**: T36
 **Reuses**: T36
 **Requirement**: CHAL-01, CHAL-02, CHAL-03, CHAL-04, CHAL-05, CHAL-06
@@ -1015,7 +1020,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: um teste por requisito, incluindo falha na criação do webhook sem prazo iniciado
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1027,7 +1032,7 @@ T88 → T89
 #### T38: Webhook de push
 
 **What**: `POST /v1/webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
-**Where**: `apps/api/src/webhooks/github-webhook.controller.ts`
+**Where**: `backend/src/webhooks/github-webhook.controller.ts`
 **Depends on**: T37
 **Reuses**: `@octokit/webhooks`
 **Requirement**: CHAL-08, CHAL-16, CHAL-22
@@ -1036,7 +1041,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: HMAC inválido → 401; push dentro e fora do prazo; force-push não muda etapa já concluída
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1048,7 +1053,7 @@ T88 → T89
 #### T39: Enviar etapa
 
 **What**: `POST .../steps/:n/submit` e o job `challenge.evaluate-step` usando `judgeSubmission`.
-**Where**: `apps/api/src/challenge/evaluate-step.job.ts`
+**Where**: `backend/src/challenge/evaluate-step.job.ts`
 **Depends on**: T38
 **Reuses**: T18, T36
 **Requirement**: CHAL-09, CHAL-10, CHAL-12, CHAL-13, CHAL-14, CHAL-15, CHAL-20, CHAL-21, CHAL-23, CHAL-25
@@ -1057,7 +1062,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: um teste por requisito; nenhuma escrita no repositório depois do commit de configuração
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1069,7 +1074,7 @@ T88 → T89
 #### T40: Pipeline em andamento e não encontrado
 
 **What**: Reavaliação no webhook `workflow_run` e o job `challenge.pipeline-timeout` (10 min).
-**Where**: `apps/api/src/challenge/pipeline-timeout.job.ts`
+**Where**: `backend/src/challenge/pipeline-timeout.job.ts`
 **Depends on**: T39
 **Reuses**: T39
 **Requirement**: CHAL-11, CHAL-24
@@ -1078,7 +1083,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: run rodando → aguardando; run concluído reavalia; sem run em 10 min → não encontrado
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1090,7 +1095,7 @@ T88 → T89
 #### T41: Encerrar o desafio
 
 **What**: `POST .../challenge/finish`, job `deadline.challenge` e `challenge.close`: SHA final, sinal de commit concentrado, `ANALYZING`.
-**Where**: `apps/api/src/challenge/close.job.ts`
+**Where**: `backend/src/challenge/close.job.ts`
 **Depends on**: T40
 **Reuses**: T38
 **Requirement**: CHAL-17, INT-02
@@ -1099,7 +1104,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: finalizar e prazo vencido fixam o último SHA no prazo; commit com 81% das linhas gera o sinal e com 80% não
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1111,7 +1116,7 @@ T88 → T89
 #### T42: Estado do desafio
 
 **What**: `GET .../challenge` com tempo restante, etapas e status de cada envio.
-**Where**: `apps/api/src/challenge/challenge.controller.ts`
+**Where**: `backend/src/challenge/challenge.controller.ts`
 **Depends on**: T41
 **Reuses**: -
 **Requirement**: CHAL-05, CHAL-11, CHAL-13
@@ -1120,7 +1125,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: cada status de etapa aparece com os dados do contrato
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1132,7 +1137,7 @@ T88 → T89
 #### T43: Refazer o desafio
 
 **What**: Refação cria novo `ChallengeRun` com nova seed e novo repositório.
-**Where**: `apps/api/src/challenge/retry.service.ts`
+**Where**: `backend/src/challenge/retry.service.ts`
 **Depends on**: T42
 **Reuses**: T15, T37
 **Requirement**: CHAL-19
@@ -1141,7 +1146,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: 2ª tentativa com seed e repo diferentes
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1155,7 +1160,7 @@ T88 → T89
 #### T44: Cliente do Claude
 
 **What**: Wrapper do SDK `anthropic`: modelo por variável de ambiente, `output_config.format` com schema do Pydantic, `cache_control` no prefixo, custo em `usage`, `stop_reason` diferente de `end_turn` vira erro 502.
-**Where**: `apps/ai/app/llm/claude.py`
+**Where**: `ai/app/llm/claude.py`
 **Depends on**: T12
 **Reuses**: SDK `anthropic`
 **Requirement**: REV-06
@@ -1164,7 +1169,7 @@ T88 → T89
 **Done when**:
 
 - [x] Testes com o SDK simulado: schema enviado, custo calculado, recusa vira erro
-- [x] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Gate passa: `cd ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
@@ -1176,7 +1181,7 @@ T88 → T89
 #### T45: Revisão de código
 
 **What**: `POST /v1/review`: rubrica base + critério da trilha, nota 0-40, citações de arquivo e linhas, pontos de investigação; contagem com `count_tokens` e corte em 60 mil tokens (fora de `allowedPaths` primeiro, depois os maiores), devolvendo `omittedFiles`.
-**Where**: `apps/ai/app/review.py`
+**Where**: `ai/app/review.py`
 **Depends on**: T44
 **Reuses**: T44
 **Requirement**: REV-02, REV-03, REV-07
@@ -1185,7 +1190,7 @@ T88 → T89
 **Done when**:
 
 - [x] Um teste por requisito; critério da trilha muda com a trilha; código enviado como dado delimitado
-- [x] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Gate passa: `cd ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
@@ -1197,7 +1202,7 @@ T88 → T89
 #### T46: Pergunta da defesa
 
 **What**: `POST /v1/defense/question`: pergunta citando arquivo e trecho do código, considerando o histórico.
-**Where**: `apps/ai/app/defense_question.py`
+**Where**: `ai/app/defense_question.py`
 **Depends on**: T45
 **Reuses**: T44
 **Requirement**: DEF-04
@@ -1206,7 +1211,7 @@ T88 → T89
 **Done when**:
 
 - [x] Teste: anchor aponta para arquivo e linhas existentes; histórico entra no pedido
-- [x] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Gate passa: `cd ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
@@ -1218,18 +1223,18 @@ T88 → T89
 #### T47: Avaliação da defesa
 
 **What**: `POST /v1/defense/evaluate`: nota por critério com justificativa citando as respostas; instrução para julgar só o conteúdo técnico.
-**Where**: `apps/ai/app/defense_evaluate.py`
+**Where**: `ai/app/defense_evaluate.py`
 **Depends on**: T46
 **Reuses**: T44
 **Requirement**: DEF-09, DEF-10
 **Owner**: Matheus (IA, conteúdo e templates)
 
-> **Decidido em 2026-12-09 (opção A):** a rubrica da defesa (DEF-08: descrições e pesos 25/25/20/15/15) fica no `apps/ai`, e o `/v1/defense/evaluate` não recebe `rubric`. O `maxScore` de cada critério na resposta leva o peso ao `apps/api`. Registrado no `context.md`, "Revisão do contrato api ↔ ai".
+> **Decidido em 2026-12-09 (opção A):** a rubrica da defesa (DEF-08: descrições e pesos 25/25/20/15/15) fica no `ai`, e o `/v1/defense/evaluate` não recebe `rubric`. O `maxScore` de cada critério na resposta leva o peso ao `backend`. Registrado no `context.md`, "Revisão do contrato api ↔ ai".
 
 **Done when**:
 
 - [x] Um teste por requisito
-- [x] Gate passa: `cd apps/ai && uv run pytest`
+- [x] Gate passa: `cd ai && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-ai
@@ -1240,8 +1245,8 @@ T88 → T89
 
 #### T48: Eval de qualidade do Haiku
 
-**What**: `apps/ai/evals/`: ~10 soluções de exemplo da trilha AI Engineer, ordenadas, e o script que confere se a ordem das notas se mantém. Roda à mão antes da demo, com a API real.
-**Where**: `apps/ai/evals/run_eval.py`
+**What**: `ai/evals/`: ~10 soluções de exemplo da trilha AI Engineer, ordenadas, e o script que confere se a ordem das notas se mantém. Roda à mão antes da demo, com a API real.
+**Where**: `ai/evals/run_eval.py`
 **Depends on**: T47
 **Reuses**: T45, T47
 **Requirement**: REV-07
@@ -1262,8 +1267,8 @@ T88 → T89
 
 #### T49: Análise do código
 
-**What**: Job `analysis.run` e `GET .../analysis`: arquivos de código do SHA final e `allowedPaths`, chamada ao `/v1/review` (o corte em 60 mil tokens é do `apps/ai`), gravação de `omittedFiles`, nota do desafio, teto de custo.
-**Where**: `apps/api/src/review/analysis.job.ts`
+**What**: Job `analysis.run` e `GET .../analysis`: arquivos de código do SHA final e `allowedPaths`, chamada ao `/v1/review` (o corte em 60 mil tokens é do `ai`), gravação de `omittedFiles`, nota do desafio, teto de custo.
+**Where**: `backend/src/review/analysis.job.ts`
 **Depends on**: T43, T47
 **Reuses**: T19, T27, `packages/ai-client`
 **Requirement**: REV-01, REV-04, REV-05, REV-06
@@ -1271,8 +1276,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e com o `apps/ai` simulado: um teste por requisito; teto de custo atingido pausa
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] e2e com o `ai` simulado: um teste por requisito; teto de custo atingido pausa
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1284,7 +1289,7 @@ T88 → T89
 #### T50: Conduzir a defesa
 
 **What**: `POST .../defense/start`, `GET .../defense`, `POST .../defense/answer` e o job `defense.question`.
-**Where**: `apps/api/src/defense/defense.controller.ts`
+**Where**: `backend/src/defense/defense.controller.ts`
 **Depends on**: T49
 **Reuses**: `packages/ai-client`
 **Requirement**: DEF-01, DEF-03, DEF-05, DEF-13
@@ -1293,7 +1298,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: 6 perguntas uma por vez (3 no modo demo); recarregar mostra a conversa e o tempo restante
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1305,7 +1310,7 @@ T88 → T89
 #### T51: Prazos da defesa
 
 **What**: Jobs `deadline.defense-start` (24 h) e `deadline.defense-answer`, também aplicados na leitura.
-**Where**: `apps/api/src/defense/defense-deadline.job.ts`
+**Where**: `backend/src/defense/defense-deadline.job.ts`
 **Depends on**: T50
 **Reuses**: T15, T27
 **Requirement**: DEF-02, DEF-06, DEF-14
@@ -1314,7 +1319,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: defesa não iniciada em 24 h reprova a etapa; resposta vencida fica vazia; 2ª tentativa ganha nova janela
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1326,7 +1331,7 @@ T88 → T89
 #### T52: Avaliar a defesa
 
 **What**: Job `defense.evaluate`: nota por critério, reprovação abaixo de 60 e refação com novas perguntas sobre o mesmo SHA.
-**Where**: `apps/api/src/defense/evaluate.job.ts`
+**Where**: `backend/src/defense/evaluate.job.ts`
 **Depends on**: T51
 **Reuses**: T19
 **Requirement**: DEF-08, DEF-09, DEF-11, DEF-12
@@ -1335,7 +1340,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: um teste por requisito
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1347,7 +1352,7 @@ T88 → T89
 #### T53: Resultado final
 
 **What**: Job `results.finalize` e `GET .../result` com a decomposição das notas.
-**Where**: `apps/api/src/results/results.controller.ts`
+**Where**: `backend/src/results/results.controller.ts`
 **Depends on**: T52
 **Reuses**: T19, T15
 **Requirement**: RES-01, RES-02, RES-03, RES-04, INT-03
@@ -1356,7 +1361,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: aprovado, reprovado por nota final, carência iniciada; sinais não alteram o resultado
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1368,7 +1373,7 @@ T88 → T89
 #### T54: Emitir certificado
 
 **What**: Job `certificates.issue`, trava de role e `GET /.well-known/skillproof-signing-key`.
-**Where**: `apps/api/src/certificates/issue.job.ts`
+**Where**: `backend/src/certificates/issue.job.ts`
 **Depends on**: T53
 **Reuses**: T20
 **Requirement**: CERT-01, CERT-02, CERT-03, CERT-05
@@ -1377,7 +1382,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: um teste por requisito
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1389,7 +1394,7 @@ T88 → T89
 #### T55: PDF do certificado
 
 **What**: `GET /v1/certificates/:code/pdf` com pdfkit e QR code, no idioma do `Accept-Language`.
-**Where**: `apps/api/src/certificates/pdf.service.ts`
+**Where**: `backend/src/certificates/pdf.service.ts`
 **Depends on**: T54
 **Reuses**: `pdfkit`, `qrcode`
 **Requirement**: CERT-04, I18N-01, I18N-02
@@ -1398,7 +1403,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: PDF de uma página com nome, trilha, datas, notas por etapa, SHA, código e QR para `/verify/<código>`; textos em pt e en
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1410,7 +1415,7 @@ T88 → T89
 #### T56: Verificação pública
 
 **What**: `GET /v1/verify/:code` sem login, com status, hash, assinatura conferida e evidências.
-**Where**: `apps/api/src/verification/verification.controller.ts`
+**Where**: `backend/src/verification/verification.controller.ts`
 **Depends on**: T55
 **Reuses**: T21
 **Requirement**: VER-01, VER-02, VER-03, VER-04, VER-05, VER-06, VER-07, VER-08, VER-09, VER-10, VER-11, VER-12, VER-13
@@ -1419,7 +1424,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: um teste por requisito; payload adulterado → assinatura inválida
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1433,7 +1438,7 @@ T88 → T89
 #### T57: Lista de tentativas
 
 **What**: `GET /v1/admin/attempts` com filtros por trilha, status e sinais, paginada.
-**Where**: `apps/api/src/admin/attempts-list.controller.ts`
+**Where**: `backend/src/admin/attempts-list.controller.ts`
 **Depends on**: T56
 **Reuses**: T25
 **Requirement**: ADM-01
@@ -1442,7 +1447,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: cada filtro e a combinação deles
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1454,7 +1459,7 @@ T88 → T89
 #### T58: Detalhe da tentativa
 
 **What**: `GET /v1/admin/attempts/:id` com etapas, notas, sinais e alertas.
-**Where**: `apps/api/src/admin/attempt-detail.controller.ts`
+**Where**: `backend/src/admin/attempt-detail.controller.ts`
 **Depends on**: T57
 **Reuses**: -
 **Requirement**: ADM-02, INT-04
@@ -1463,7 +1468,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: detalhe completo para admin, 403 para usuário comum
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1475,7 +1480,7 @@ T88 → T89
 #### T59: Revogar certificado
 
 **What**: `POST /v1/admin/certificates/:code/revoke` com motivo obrigatório.
-**Where**: `apps/api/src/admin/revoke.controller.ts`
+**Where**: `backend/src/admin/revoke.controller.ts`
 **Depends on**: T58
 **Reuses**: T21
 **Requirement**: ADM-03
@@ -1484,7 +1489,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: revogado aparece na verificação; sem motivo → 400
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1496,7 +1501,7 @@ T88 → T89
 #### T60: Zerar carência e retomar pausa
 
 **What**: `POST /v1/admin/users/:id/reset-cooldown` e `POST /v1/admin/attempts/:id/resume`.
-**Where**: `apps/api/src/admin/operations.controller.ts`
+**Where**: `backend/src/admin/operations.controller.ts`
 **Depends on**: T59
 **Reuses**: T16
 **Requirement**: ADM-04, ATT-10
@@ -1505,7 +1510,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: usuário sem carência inicia tentativa; retomada restaura os prazos
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1707,16 +1712,16 @@ T88 → T89
 #### T70: Layout e selo do modo demo
 
 **What**: Shell com sidebar e top bar do design e o selo "Modo demo" em todas as telas quando `GET /config` indica.
-**Where**: `apps/web/src/app/layout.tsx`
+**Where**: `frontend/src/app/layout.tsx`
 **Depends on**: T9
-**Reuses**: telas de `design/exports/`
+**Reuses**: telas de `frontend/design/exports/`
 **Requirement**: DEMO-02
 **Owner**: Vandilson (Next.js)
 
 **Done when**:
 
 - [x] Teste: selo aparece com modo demo e some sem
-- [x] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1728,7 +1733,7 @@ T88 → T89
 #### T71: Sessão e redirecionamento
 
 **What**: Cliente da API com cookies, refresh automático uma vez e redirecionamento para o login em 401.
-**Where**: `apps/web/src/lib/api.ts`
+**Where**: `frontend/src/lib/api.ts`
 **Depends on**: T70
 **Reuses**: `packages/api-client`
 **Requirement**: AUTH-07
@@ -1737,7 +1742,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: 401 tenta refresh e depois leva ao login
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1749,7 +1754,7 @@ T88 → T89
 #### T72: Tela de cadastro
 
 **What**: Formulário com as mensagens de e-mail duplicado e senha curta.
-**Where**: `apps/web/src/app/signup/page.tsx`
+**Where**: `frontend/src/app/signup/page.tsx`
 **Depends on**: T71
 **Reuses**: tela 02 do design
 **Requirement**: AUTH-01, AUTH-02, AUTH-03
@@ -1758,7 +1763,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: cada mensagem aparece para o código de erro da API
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1770,7 +1775,7 @@ T88 → T89
 #### T73: Tela de login
 
 **What**: Formulário com o estado de login bloqueado e o horário de liberação.
-**Where**: `apps/web/src/app/login/page.tsx`
+**Where**: `frontend/src/app/login/page.tsx`
 **Depends on**: T72
 **Reuses**: estado 00 do design
 **Requirement**: AUTH-05, AUTH-06
@@ -1779,7 +1784,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: bloqueio mostra o horário
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1791,7 +1796,7 @@ T88 → T89
 #### T74: Dashboard
 
 **What**: Estados: sem tentativa, em andamento, em carência (data de fim), certificado emitido e pausada.
-**Where**: `apps/web/src/app/dashboard/page.tsx`
+**Where**: `frontend/src/app/dashboard/page.tsx`
 **Depends on**: T73
 **Reuses**: estados 01-04 do design
 **Requirement**: ATT-03, ATT-09
@@ -1800,7 +1805,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: cada estado com o exemplo do mock
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1812,7 +1817,7 @@ T88 → T89
 #### T75: Escolha da trilha e GitHub
 
 **What**: Três trilhas, aviso de GitHub não conectado e mensagens do OAuth.
-**Where**: `apps/web/src/app/tracks/page.tsx`
+**Where**: `frontend/src/app/tracks/page.tsx`
 **Depends on**: T74
 **Reuses**: tela 03 do design
 **Requirement**: ATT-01, GH-03, GH-04, CHAL-01
@@ -1821,7 +1826,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: cada mensagem do OAuth; iniciar trilha chama a API
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1833,7 +1838,7 @@ T88 → T89
 #### T76: Telas do admin
 
 **What**: Lista com filtros, detalhe, revogação com motivo e zerar carência.
-**Where**: `apps/web/src/app/admin/`
+**Where**: `frontend/src/app/admin/`
 **Depends on**: T75
 **Reuses**: estados 18-20 do design
 **Requirement**: ADM-01, ADM-02, ADM-03, ADM-04
@@ -1842,7 +1847,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: filtros viram parâmetros da API; revogar exige motivo
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1856,7 +1861,7 @@ T88 → T89
 #### T77: Hook de integridade
 
 **What**: `useIntegrity`: troca de aba e perda de foco (com horário de saída e de volta), bloqueio de copiar, selecionar e menu de contexto, e bloqueio de colar, enviando os sinais.
-**Where**: `apps/web/src/hooks/use-integrity.ts`
+**Where**: `frontend/src/hooks/use-integrity.ts`
 **Depends on**: T71
 **Reuses**: -
 **Requirement**: INT-01, INT-05, DEF-07
@@ -1865,7 +1870,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: cada evento gera o sinal; copiar e colar são impedidos
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1877,7 +1882,7 @@ T88 → T89
 #### T78: Tela da teoria
 
 **What**: Questão com timer do servidor, sem voltar, estados de carregando, questão expirada e resultado da etapa.
-**Where**: `apps/web/src/app/attempt/theory/page.tsx`
+**Where**: `frontend/src/app/attempt/theory/page.tsx`
 **Depends on**: T77
 **Reuses**: tela 04 v2 e estados 05-07 do design
 **Requirement**: THEO-02, THEO-04, THEO-05, THEO-06
@@ -1886,7 +1891,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: timer vem da API; questão expirada mostra o aviso; não há botão de voltar
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1898,7 +1903,7 @@ T88 → T89
 #### T79: Tela do code challenge
 
 **What**: Termo, criando repositório, erro de criação, etapas (bloqueada, em andamento, aguardando pipeline, recusada por arquivos, recusada por testes, concluída), timer e encerrado.
-**Where**: `apps/web/src/app/attempt/challenge/page.tsx`
+**Where**: `frontend/src/app/attempt/challenge/page.tsx`
 **Depends on**: T78
 **Reuses**: telas 05-06 e estados 08-12 do design
 **Requirement**: CHAL-05, CHAL-06, CHAL-10, CHAL-11, CHAL-13, CHAL-24
@@ -1907,7 +1912,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: cada estado com o exemplo do mock
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1919,7 +1924,7 @@ T88 → T89
 #### T80: Tela da análise
 
 **What**: Analisando e pausado.
-**Where**: `apps/web/src/app/attempt/analysis/page.tsx`
+**Where**: `frontend/src/app/attempt/analysis/page.tsx`
 **Depends on**: T79
 **Reuses**: estados 04 e 13 do design
 **Requirement**: ATT-09
@@ -1928,7 +1933,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: os dois estados
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1940,7 +1945,7 @@ T88 → T89
 #### T81: Tela da defesa
 
 **What**: Prazo de 24 h, conversa com timer por resposta, colar bloqueado e concluída.
-**Where**: `apps/web/src/app/attempt/defense/page.tsx`
+**Where**: `frontend/src/app/attempt/defense/page.tsx`
 **Depends on**: T80
 **Reuses**: tela 07 e estados 14-15 do design
 **Requirement**: DEF-01, DEF-07, DEF-13
@@ -1949,7 +1954,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: prazo mostrado; recarregar mostra a conversa; colar bloqueado
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1961,7 +1966,7 @@ T88 → T89
 #### T82: Tela do resultado
 
 **What**: Aprovado com CTA do certificado e reprovado com notas e data da carência.
-**Where**: `apps/web/src/app/attempt/result/page.tsx`
+**Where**: `frontend/src/app/attempt/result/page.tsx`
 **Depends on**: T81
 **Reuses**: tela 08 e estado 16 do design
 **Requirement**: RES-04
@@ -1970,7 +1975,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: os dois estados com a decomposição das notas
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1982,7 +1987,7 @@ T88 → T89
 #### T83: Tela do certificado
 
 **What**: Detalhes, Baixar PDF e copiar link de verificação.
-**Where**: `apps/web/src/app/certificate/page.tsx`
+**Where**: `frontend/src/app/certificate/page.tsx`
 **Depends on**: T82
 **Reuses**: estado 17 do design
 **Requirement**: CERT-04
@@ -1991,7 +1996,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: link de verificação e download do PDF
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2003,7 +2008,7 @@ T88 → T89
 #### T84: Página de verificação
 
 **What**: `/verify/[code]` renderizada no servidor: Válido, Revogado, Expirado, Assinatura inválida, Não encontrado (404) e evidências com linha do tempo.
-**Where**: `apps/web/src/app/verify/[code]/page.tsx`
+**Where**: `frontend/src/app/verify/[code]/page.tsx`
 **Depends on**: T83
 **Reuses**: tela 10 e estados 21-24 do design
 **Requirement**: VER-01, VER-04, I18N-01, I18N-02
@@ -2012,7 +2017,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Teste: cada status; código inexistente devolve 404; idioma pelo navegador
-- [ ] Gate passa: `pnpm --filter @skillproof/web exec vitest run`
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2086,7 +2091,7 @@ T88 → T89
 #### T88: Seed do admin e dados da demo
 
 **What**: Script que cria o usuário admin e dados de exemplo para o painel.
-**Where**: `apps/api/prisma/seed.ts`
+**Where**: `backend/prisma/seed.ts`
 **Depends on**: T87
 **Reuses**: -
 **Requirement**: ADM-05
@@ -2095,7 +2100,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e: admin do seed acessa rotas de admin
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -2107,7 +2112,7 @@ T88 → T89
 #### T89: Contrato completo
 
 **What**: O teste de contrato passa a exigir que toda operação do `api.openapi.yaml` esteja implementada.
-**Where**: `apps/api/test/contract.e2e-spec.ts` (modificar)
+**Where**: `backend/test/contract.e2e-spec.ts` (modificar)
 **Depends on**: T88
 **Reuses**: T11
 **Requirement**: AD-006
@@ -2116,7 +2121,7 @@ T88 → T89
 **Done when**:
 
 - [ ] e2e falha se faltar uma operação do YAML
-- [ ] Gate passa: `pnpm --filter @skillproof/api exec vitest run --project unit && pnpm --filter @skillproof/api exec vitest run --project e2e`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -2489,6 +2494,6 @@ Proof: run api-e2e | ✓ CHAL-25
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** 2026-12-09: as tarefas do `apps/ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd apps/ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"
+**Settled mid-build:** 2026-12-09: as tarefas do `ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"
 **Dispatched:** none
 **Walked:** none

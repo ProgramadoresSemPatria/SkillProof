@@ -11,34 +11,21 @@ Costabeber.
 
 ```text
 .
-├── apps/
-│   ├── ai/                  # FastAPI; validacao e chamadas ao modelo de IA
-│   │   ├── app/             # Endpoints, schemas e clientes LLM
-│   │   └── tests/           # Testes com FakeLLM
-│   ├── api/                 # NestJS, Prisma e pg-boss
-│   │   ├── prisma/          # Schema e dados
-│   │   ├── src/             # Modulos por dominio da API
-│   │   └── test/            # Testes e2e e de contrato
-│   └── web/                 # Next.js; interface e componentes
-│       ├── messages/        # Traducoes pt-BR e en
-│       └── src/
-│           ├── app/         # Rotas do App Router
-│           ├── components/  # Componentes compartilhados
-│           ├── features/    # Funcionalidades por dominio
-│           ├── hooks/       # Hooks React
-│           ├── i18n/        # Localizacao e mensagens
-│           └── lib/         # Utilitarios compartilhados
+├── frontend/                # Next.js; interface e componentes
+│   ├── design/              # Telas, estados e gerador FigCraft
+│   ├── messages/            # Traducoes pt-BR e en
+│   └── src/                 # Rotas, componentes e cliente da API
+├── backend/                 # NestJS, Prisma e pg-boss
+│   ├── contracts/           # Contrato OpenAPI da API
+│   ├── prisma/              # Schema e dados
+│   ├── src/                 # Modulos por dominio
+│   └── test/                # Testes e2e e de contrato
+├── ai/                      # FastAPI; validacao e chamadas ao modelo de IA
+│   ├── app/                 # Endpoints, schemas e clientes LLM
+│   ├── contracts/           # Contrato OpenAPI da IA
+│   └── tests/               # Testes com FakeLLM
 ├── docs/
-│   ├── contracts/           # Contratos OpenAPI fonte da verdade
 │   └── prd.md               # Resumo de produto
-├── design/
-│   ├── exports/             # Exportacoes das telas e estados
-│   ├── generator/           # Scripts do gerador FigCraft
-│   └── skillproof.figcraft  # Fonte visual
-├── packages/
-│   ├── api-client/          # Cliente TypeScript gerado da API
-│   ├── ai-client/           # Cliente TypeScript gerado da IA
-│   └── config/              # TypeScript, ESLint e Prettier compartilhados
 └── .specs/
     ├── STATE.md             # Decisoes de arquitetura e handoff
     └── features/
@@ -66,19 +53,26 @@ quando as fases correspondentes forem implementadas:
   especificacao funcional.
 - [`.specs/features/certification-platform/design.md`](.specs/features/certification-platform/design.md):
   arquitetura e modelos.
-- [`docs/contracts/README.md`](docs/contracts/README.md): uso dos contratos
+- [`backend/contracts/README.md`](backend/contracts/README.md): uso dos contratos
   OpenAPI.
 
 ## Desenvolvimento
 
-Requisitos: Node.js 22 ou superior, pnpm e uv.
+Requisitos: Node.js 22 ou superior, pnpm, Python 3.12 ou superior e uv.
+Cada servico instala suas dependencias separadamente:
 
 ```bash
-pnpm install
+pnpm --dir frontend install --frozen-lockfile
+pnpm --dir backend install --frozen-lockfile
+(cd ai && uv sync --frozen)
 pnpm mock:api
 pnpm build
 pnpm test
 ```
+
+O cliente da API fica em `frontend/src/lib/api/` e seus tipos sao gerados
+de `backend/contracts/api.openapi.yaml`. O cliente do servico de IA sera
+gerado dentro de `backend/` a partir de `ai/contracts/ai.openapi.yaml`.
 
 Testes e validacoes especificas ficam documentados em
 [`.specs/features/certification-platform/tasks.md`](.specs/features/certification-platform/tasks.md).
