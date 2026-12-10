@@ -1932,8 +1932,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: os dois estados
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: os dois estados
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (163 de 163; build, typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web

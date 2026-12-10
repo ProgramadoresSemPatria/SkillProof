@@ -478,5 +478,29 @@
       "pipelineNotFound": "Pipeline not found for this commit",
       "pipelineNotFoundBody": "GitHub has no grade.yml run for this commit. The step stays in progress: push again and resubmit."
     }
+  },
+  "Analysis": {
+    "loading": "Loading the analysis…",
+    "loadError": "Could not load the analysis.",
+    "retry": "Try again",
+    "eyebrow": "Code challenge",
+    "pageTitle": "Code analysis",
+    "running": {
+      "title": "Analyzing your code",
+      "body": "It takes a few minutes. You can leave this page: the analysis keeps running and the defense unlocks when it ends."
+    },
+    "paused": {
+      "badge": "Paused",
+      "title": "Your assessment is paused",
+      "body": "Your assessment is paused because of a technical problem; no score was lost. Deadlines do not run while the attempt is paused.",
+      "notice": "The Skillproof team was notified and the assessment resumes where it stopped."
+    },
+    "steps": {
+      "collected": "Commit files collected",
+      "collectedSha": "Files from commit {sha} collected",
+      "review": "AI code review",
+      "questions": "Preparing the defense questions",
+      "inProgress": "in progress"
+    }
   }
 }
