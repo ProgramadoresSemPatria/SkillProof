@@ -162,14 +162,27 @@ handoff.
 
 - Siga as convenções do projeto: branches de feature/fix/chore a partir de
   `develop`, PR para `develop` e nunca `main` sem pedido explícito.
+- Antes de criar uma branch nova (pedido explícito) ou de começar uma
+  modificação depois que tudo do trabalho anterior já foi commitado, pushado
+  e mergeado nos PRs abertos, atualize a `develop` local primeiro
+  (`git fetch origin develop && git checkout -b <branch> origin/develop`) —
+  nunca crie a partir de uma `develop` local desatualizada.
 - Commits atômicos Conventional Commits em português, no infinitivo e com
   escopo `api`, por exemplo `feat(api): implementar ...`.
 - PR em português com `Summary`, `Evidence`, `Merge Danger` e `Blast Radius`.
   Sempre com pelo menos um label (ex.: `bug`, `enhancement`, `chore`,
   `documentation`) — nunca abra um PR sem label.
+- Antes de abrir PR, informe o escopo, os arquivos envolvidos e o total de
+  linhas do diff (adições + remoções). Mantenha cada PR em até 900 linhas;
+  se houver muitas mudanças, proponha como separá-las em PRs menores e detalhe
+  a divisão antes. Se algum PR ainda precisar passar de 900 linhas, explique
+  o motivo e peça autorização explícita antes de abri-lo.
 - Ao reportar um bug, débito técnico ou achado de revisão/audit, sempre abra
   uma issue com label e type (`Bug`, `Task` ou `Feature`, via
   `gh api graphql` com `updateIssue`/`issueTypeId`) — nunca sem os dois.
+- Ao criar issues, preencha os campos `Priority` e `Effort` com base no impacto
+  e no tamanho do trabalho descritos na própria issue. Use os valores disponíveis
+  no projeto e explique a classificação no corpo quando não houver opção óbvia.
 - Ao terminar trabalho de feature, atualize somente a subseção `### Caio` em
   `.specs/STATE.md`, de acordo com o protocolo de handoff do repositório. Não
   commite, faça push ou abra PR sem solicitação explícita.
