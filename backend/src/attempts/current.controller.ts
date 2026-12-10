@@ -7,6 +7,7 @@ import { problemResponse, responseExample } from '../common/openapi-contract';
 import { PrismaService } from '../prisma/prisma.service';
 import { attemptSummarySchema } from './attempts.controller';
 import { attemptSummary } from './domain/attempt-summary';
+import { currentAttempt } from './user-state';
 
 @Controller('attempts/current')
 @UseGuards(JwtAuthGuard)
@@ -27,10 +28,7 @@ export class CurrentAttemptController {
   @ApiResponse(problemResponse('/v1/attempts/current', 'get', 401, 'JWT ausente ou expirado (AUTH-07)', ['nao-autenticado']))
   @ApiResponse(problemResponse('/v1/attempts/current', 'get', 404, 'Nenhuma tentativa', ['sem-tentativa']))
   async get(@Req() req: Request) {
-    const userId = req.user!.sub;
-    const attempt =
-      (await this.prisma.attempt.findFirst({ where: { userId, status: { notIn: ['APPROVED', 'FAILED'] } } })) ??
-      (await this.prisma.attempt.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' } }));
+    const attempt = await currentAttempt(this.prisma, req.user!.sub);
     if (!attempt) throw new DomainError(404, 'NO_ACTIVE_ATTEMPT', 'Nenhuma tentativa');
     return attemptSummary(attempt);
   }

@@ -20,6 +20,9 @@ const IMPLEMENTED_OPERATIONS: Array<{ method: 'get' | 'post'; path: string; stat
   { method: 'post', path: '/v1/attempts', status: '201' },
   { method: 'get', path: '/v1/attempts/current', status: '200' },
   { method: 'get', path: '/v1/config', status: '200' },
+  { method: 'post', path: '/v1/attempts/current/theory/start', status: '200' },
+  { method: 'get', path: '/v1/attempts/current/theory', status: '200' },
+  { method: 'post', path: '/v1/attempts/current/theory/answer', status: '200' },
 ];
 
 // As três que devolvem o shape `Me` no corpo (signup, login, /me); refresh e
@@ -72,6 +75,15 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'get', path: '/v1/attempts/current', status: '401' },
   { method: 'get', path: '/v1/attempts/current', status: '404' },
   { method: 'post', path: '/v1/auth/refresh', status: '401' },
+  { method: 'post', path: '/v1/attempts/current/theory/start', status: '401' },
+  { method: 'post', path: '/v1/attempts/current/theory/start', status: '404' },
+  { method: 'post', path: '/v1/attempts/current/theory/start', status: '409' },
+  { method: 'get', path: '/v1/attempts/current/theory', status: '401' },
+  { method: 'get', path: '/v1/attempts/current/theory', status: '404' },
+  { method: 'post', path: '/v1/attempts/current/theory/answer', status: '400' },
+  { method: 'post', path: '/v1/attempts/current/theory/answer', status: '401' },
+  { method: 'post', path: '/v1/attempts/current/theory/answer', status: '404' },
+  { method: 'post', path: '/v1/attempts/current/theory/answer', status: '409' },
 ];
 
 describe('T11 contrato OpenAPI', () => {
