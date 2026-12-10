@@ -4,6 +4,15 @@ O SkillProof é um projeto de hackathon para certificar habilidades técnicas. A
 
 **Estado atual:** já é possível criar uma conta em `/signup` e manter a sessão com cookies. O NestJS persiste contas e sessões no PostgreSQL; o serviço de IA expõe rotas de revisão e defesa. A jornada de certificação ainda não funciona de ponta a ponta.
 
+**Sumário:** [Endpoints da API](#endpoints-da-api-backend) ·
+[Arquitetura atual](#arquitetura-atual) ·
+[Arquitetura planejada](#arquitetura-planejada-para-a-certificação) ·
+[Executar localmente](#executar-localmente) ·
+[Testes e CI](#testes-e-ci) ·
+[Documentação do projeto](#documentação-do-projeto)
+
+---
+
 ## Endpoints da API (backend)
 
 Todas as rotas vivem sob o prefixo `/v1`. Erros seguem RFC 9457
@@ -25,6 +34,8 @@ Com a API local rodando (veja "Executar localmente" abaixo), abra
 exemplos de requisição/resposta, status e `code` de erro por rota. Localmente
 dá pra testar as chamadas direto pela UI ("Try it out"); em produção
 (`NODE_ENV=production`) o Swagger fica somente leitura, sem envio pela UI.
+
+---
 
 ## Arquitetura atual
 
@@ -95,6 +106,8 @@ flowchart LR
     AI -->|"HTTPS: inferência"| Anthropic
 ```
 
+---
+
 ## Executar localmente
 
 Use Node.js 24 LTS, pnpm 12.16.1, Python 3.12 ou superior e `uv`. Instale as dependências a partir da raiz:
@@ -131,6 +144,8 @@ O exemplo usa `skillproof_dev` na porta `5432`; se já tiver um `.env`, confira 
 
 **Para executar a IA**, rode `pnpm --dir ai dev` na raiz e consulte `curl http://localhost:8000/healthz`. As chamadas reais de revisão e defesa exigem `ANTHROPIC_API_KEY` e o modelo da rota (`REVIEW_MODEL`, `INTERVIEW_MODEL` ou `EVALUATE_MODEL`). A suíte de testes não chama a API paga.
 
+---
+
 ## Testes e CI
 
 Os testes unitários do Nest não precisam de banco: `pnpm --dir backend exec vitest run --project unit`. Os e2e **apagam dados**: use um PostgreSQL exclusivo, nunca o banco de desenvolvimento ou produção. Com o `.env` local preparado como acima, execute a partir da raiz:
@@ -145,6 +160,8 @@ pnpm test
 ```
 
 Na raiz, `pnpm build`, `pnpm typecheck`, `pnpm lint` e `pnpm test` percorrem os três serviços. No GitHub Actions, cada serviço tem seu workflow: [frontend](.github/workflows/ci-web.yml), [NestJS](.github/workflows/ci-backend.yml) e [IA](.github/workflows/ci-ai.yml). O CI do Nest aplica as migrations em um PostgreSQL descartável antes de rodar os testes unitários e e2e.
+
+---
 
 ## Documentação do projeto
 
