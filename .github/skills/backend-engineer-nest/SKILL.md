@@ -65,6 +65,12 @@ handoff.
 - Em qualquer mudança de API, edite primeiro o OpenAPI de origem, depois
   regenere os clientes necessários e então implemente o servidor. Nunca edite
   os tipos gerados dos clientes manualmente.
+- Sempre versione a API: todo endpoint vive sob o prefixo de versão atual
+  (`/v1`, via `setGlobalPrefix`). Adicionar campo opcional não exige bump;
+  remover/renomear campo, mudar tipo, ou adicionar valor a um enum fechado
+  (`ErrorCode`, `AttemptStatus` etc.) é breaking e exige uma versão nova
+  (`/v2`) ou uma AD explícita em `.specs/STATE.md` — nunca mude o
+  comportamento de uma rota já publicada in-place.
 - Mantenha controllers finos, serviços de aplicação para I/O e regras de
   domínio em funções puras, sem dependência de NestJS ou Prisma. Reutilize os
   módulos/nomes existentes em `backend/src/` e os padrões já adotados.
@@ -159,6 +165,11 @@ handoff.
 - Commits atômicos Conventional Commits em português, no infinitivo e com
   escopo `api`, por exemplo `feat(api): implementar ...`.
 - PR em português com `Summary`, `Evidence`, `Merge Danger` e `Blast Radius`.
+  Sempre com pelo menos um label (ex.: `bug`, `enhancement`, `chore`,
+  `documentation`) — nunca abra um PR sem label.
+- Ao reportar um bug, débito técnico ou achado de revisão/audit, sempre abra
+  uma issue com label e type (`Bug`, `Task` ou `Feature`, via
+  `gh api graphql` com `updateIssue`/`issueTypeId`) — nunca sem os dois.
 - Ao terminar trabalho de feature, atualize somente a subseção `### Caio` em
   `.specs/STATE.md`, de acordo com o protocolo de handoff do repositório. Não
   commite, faça push ou abra PR sem solicitação explícita.
