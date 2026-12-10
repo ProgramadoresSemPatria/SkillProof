@@ -3,6 +3,13 @@ import type { Response } from 'express';
 import { DomainError } from './domain-error';
 import { buildProblem, type ProblemDetails } from './problem-details';
 
+const HTTP_ERROR_CODES: Partial<Record<number, string>> = {
+  400: 'VALIDATION_FAILED',
+  401: 'UNAUTHENTICATED',
+  403: 'FORBIDDEN',
+  404: 'NOT_FOUND',
+};
+
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
@@ -19,7 +26,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       const status = exception.getStatus();
       const body = exception.getResponse();
       const title = typeof body === 'string' ? body : ((body as { message?: string }).message ?? exception.message);
-      return buildProblem(status, 'VALIDATION_FAILED', title);
+      return buildProblem(status, HTTP_ERROR_CODES[status] ?? 'SERVICE_UNAVAILABLE', title);
     }
     console.error(exception);
     return buildProblem(500, 'SERVICE_UNAVAILABLE', 'Erro interno');
