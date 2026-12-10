@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSessionApi, safeNext } from './browser';
+import { REFRESH_TIMEOUT_MS, createSessionApi, safeNext } from './browser';
 
 const ORIGIN = window.location.origin;
 
@@ -158,6 +158,159 @@ describe('AUTH-07: sessão e redirecionamento ao login', () => {
     const request = impl.mock.calls[0]?.[0];
     expect(request?.url).toBe(`${ORIGIN}/api/v1/me`);
     expect(request?.credentials).toBe('include');
+  });
+});
+
+/** Cadeado em memória no lugar do `navigator.locks`: quem pede espera o anterior terminar, como entre abas. */
+function memoryLocks() {
+  let tail: Promise<unknown> = Promise.resolve();
+  return {
+    request<T>(_name: string, callback: () => Promise<T>): Promise<T> {
+      const run = tail.then(callback);
+      tail = run.catch(() => undefined);
+      return run;
+    },
+  };
+}
+
+describe('AUTH-07: renovação coordenada entre abas', () => {
+  const navigateA = vi.fn();
+  const navigateB = vi.fn();
+
+  beforeEach(() => {
+    goTo('/dashboard/teoria?q=2');
+  });
+
+  afterEach(() => {
+    navigateA.mockReset();
+    navigateB.mockReset();
+  });
+
+  /** Duas abas: cada uma com o próprio cliente e o próprio `fetch`, compartilhando só o cadeado e o "cookie". */
+  function twoTabs(options: { refreshOk: boolean; coordinated?: boolean }) {
+    const locks = options.coordinated === false ? undefined : memoryLocks();
+    let cookie = 1; // versão do refresh token rotativo, que vale para as duas abas
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const refreshSent: number[] = [];
+    const refresh: Handler = async () => {
+      const sent = cookie;
+      refreshSent.push(sent);
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      // O servidor só aceita o token da versão atual; aceitar roda a versão.
+      if (!options.refreshOk || sent !== cookie) {
+        return unauthenticated();
+      }
+      cookie += 1;
+      return refreshed();
+    };
+    const tab = (navigate: typeof navigateA) => {
+      const { impl, calls } = fakeFetch({
+        'GET /api/v1/me': [unauthenticated, me],
+        'POST /api/v1/auth/refresh': refresh,
+      });
+      return { calls, api: createSessionApi({ fetch: impl, navigate, locks }) };
+    };
+    return { a: tab(navigateA), b: tab(navigateB), refreshSent, maxInFlight: () => maxInFlight };
+  }
+
+  it('AUTH-07 duas abas com 401 ao mesmo tempo renovam em fila e as duas refazem a chamada', async () => {
+    const { a, b, refreshSent, maxInFlight } = twoTabs({ refreshOk: true });
+
+    const [resultA, resultB] = await Promise.all([a.api.GET('/v1/me'), b.api.GET('/v1/me')]);
+
+    expect(maxInFlight()).toBe(1);
+    // A segunda aba manda o token já rotacionado pela primeira, nunca o antigo.
+    expect(refreshSent).toEqual([1, 2]);
+    expect(resultA.response.status).toBe(200);
+    expect(resultB.response.status).toBe(200);
+    expect(a.calls).toEqual(['GET /api/v1/me', 'POST /api/v1/auth/refresh', 'GET /api/v1/me']);
+    expect(b.calls).toEqual(['GET /api/v1/me', 'POST /api/v1/auth/refresh', 'GET /api/v1/me']);
+    expect(navigateA).not.toHaveBeenCalled();
+    expect(navigateB).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-07 sem cadeado as duas abas mandam o mesmo token e uma delas cai no login (o defeito da #76)', async () => {
+    const { a, b, refreshSent } = twoTabs({ refreshOk: true, coordinated: false });
+
+    await Promise.all([a.api.GET('/v1/me'), b.api.GET('/v1/me')]);
+
+    expect(refreshSent).toEqual([1, 1]);
+    expect(navigateA.mock.calls.length + navigateB.mock.calls.length).toBe(1);
+  });
+
+  it('AUTH-07 renovação recusada leva as duas abas ao login', async () => {
+    const { a, b } = twoTabs({ refreshOk: false });
+
+    await Promise.all([a.api.GET('/v1/me'), b.api.GET('/v1/me')]);
+
+    expect(navigateA).toHaveBeenCalledWith('/login?next=%2Fdashboard%2Fteoria%3Fq%3D2');
+    expect(navigateB).toHaveBeenCalledWith('/login?next=%2Fdashboard%2Fteoria%3Fq%3D2');
+  });
+
+  it('AUTH-07 duas chamadas na mesma aba continuam fazendo um único refresh', async () => {
+    const locks = memoryLocks();
+    const request = vi.spyOn(locks, 'request');
+    const { impl, calls } = fakeFetch({
+      'GET /api/v1/me': [unauthenticated, unauthenticated, me, me],
+      'POST /api/v1/auth/refresh': refreshed,
+    });
+    const api = createSessionApi({ fetch: impl, navigate: navigateA, locks });
+
+    await Promise.all([api.GET('/v1/me'), api.GET('/v1/me')]);
+
+    expect(request).toHaveBeenCalledOnce();
+    expect(calls.filter((call) => call.startsWith('POST'))).toHaveLength(1);
+  });
+
+  it('AUTH-07 refresh que trava é abortado no tempo limite e libera o cadeado para a outra aba', async () => {
+    vi.useFakeTimers();
+    try {
+      const locks = memoryLocks();
+      const hanging: Handler = (request) =>
+        new Promise<Response>((_, reject) => {
+          request.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        });
+      const tab = (refresh: Handler, navigate: typeof navigateA) => {
+        const { impl } = fakeFetch({
+          'GET /api/v1/me': [unauthenticated, me],
+          'POST /api/v1/auth/refresh': refresh,
+        });
+        return createSessionApi({ fetch: impl, navigate, locks });
+      };
+      const a = tab(hanging, navigateA);
+      const b = tab(async () => refreshed(), navigateB);
+
+      const pending = Promise.all([a.GET('/v1/me'), b.GET('/v1/me')]);
+      await vi.advanceTimersByTimeAsync(REFRESH_TIMEOUT_MS - 1);
+      expect(navigateA).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      const [, resultB] = await pending;
+
+      expect(navigateA).toHaveBeenCalledOnce();
+      expect(resultB.response.status).toBe(200);
+      expect(navigateB).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('AUTH-07 se o cadeado falhar, renova sem ele em vez de derrubar a sessão', async () => {
+    const broken = { request: () => Promise.reject(new Error('SecurityError')) };
+    const { impl, calls } = fakeFetch({
+      'GET /api/v1/me': [unauthenticated, me],
+      'POST /api/v1/auth/refresh': refreshed,
+    });
+    const api = createSessionApi({ fetch: impl, navigate: navigateA, locks: broken });
+
+    const { response } = await api.GET('/v1/me');
+
+    expect(response.status).toBe(200);
+    expect(calls).toEqual(['GET /api/v1/me', 'POST /api/v1/auth/refresh', 'GET /api/v1/me']);
+    expect(navigateA).not.toHaveBeenCalled();
   });
 });
 
