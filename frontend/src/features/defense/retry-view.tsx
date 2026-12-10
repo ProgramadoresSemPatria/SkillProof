@@ -68,8 +68,8 @@ export function RetryView({ state, pending, error, onRedo }: RetryViewProps) {
           </div>
         ) : null}
 
-        <div className="min-w-0 flex-1">
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-warn-bg px-3 text-caption font-bold text-warn">
+        <div className="min-w-0 flex-1 basis-60">
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full whitespace-nowrap bg-warn-bg px-3 text-caption font-bold text-warn">
             <WarningIcon />
             {t('badge')}
           </span>
