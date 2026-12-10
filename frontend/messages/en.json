@@ -97,7 +97,7 @@
       "scoreEmpty": "No score yet",
       "triesTitle": "Tries in this stage",
       "tries": "{current} of {max}",
-      "triesHint": "Failing the same stage twice starts a 3-day waiting period.",
+      "triesHint": "Failing the same stage twice starts a waiting period before a new attempt.",
       "repoTitle": "Repository",
       "openRepo": "Open on GitHub"
     },

@@ -97,7 +97,7 @@
       "scoreEmpty": "Ainda sem nota",
       "triesTitle": "Tentativas nesta etapa",
       "tries": "{current} de {max}",
-      "triesHint": "Reprovar duas vezes na mesma etapa abre uma espera de 3 dias.",
+      "triesHint": "Reprovar duas vezes na mesma etapa abre uma espera antes de uma nova tentativa.",
       "repoTitle": "Repositório",
       "openRepo": "Abrir no GitHub"
     },
