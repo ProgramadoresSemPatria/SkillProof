@@ -25,8 +25,8 @@ function SignupScreen({ next }: { next: string }) {
   return (
     <>
       <PublicHeader prompt={t('haveAccount')} actionLabel={t('login')} actionHref="/login" />
-      <main className="mx-auto grid max-w-263 grid-cols-[28.75rem_1fr] items-center gap-24 px-12 py-16">
-        <section className="rounded-card border border-card-border bg-card p-9">
+      <main className="mx-auto grid max-w-263 grid-cols-1 items-center gap-10 px-4 py-8 md:grid-cols-[28.75rem_1fr] md:gap-24 md:px-12 md:py-16">
+        <section className="rounded-card border border-card-border bg-card p-6 sm:p-9">
           <h1 className="font-title text-[1.875rem] leading-9 font-bold">{t('title')}</h1>
           <p className="mt-5 mb-6 text-small text-fg-muted">{t('lead')}</p>
           <SignupForm next={next} />

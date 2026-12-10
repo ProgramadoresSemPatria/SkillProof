@@ -21,7 +21,7 @@ export function CodeForm({ defaultCode = '' }: { defaultCode?: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
       <label className="sr-only" htmlFor={inputId}>
         {t('label')}
       </label>
@@ -34,7 +34,7 @@ export function CodeForm({ defaultCode = '' }: { defaultCode?: string }) {
         autoComplete="off"
         spellCheck={false}
         placeholder="SKP-XXXX-XXXX"
-        className="h-12 min-w-0 flex-1 rounded-control border border-card-border bg-canvas px-4 font-mono text-small text-fg outline-none focus:border-purple"
+        className="h-12 min-w-0 rounded-control sm:flex-1 border border-card-border bg-canvas px-4 font-mono text-small text-fg outline-none focus:border-purple"
       />
       <button type="submit" className={PRIMARY_BUTTON}>
         {t('submit')}

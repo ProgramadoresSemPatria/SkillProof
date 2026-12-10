@@ -11,8 +11,8 @@ export function NotFoundCard() {
   const code = params?.code ?? '';
 
   return (
-    <main className="mx-auto w-[38.75rem] max-w-full px-6 pt-20 pb-16">
-      <section className="rounded-card border border-card-border bg-card p-9">
+    <main className="mx-auto w-[38.75rem] max-w-full px-4 pt-10 pb-16 sm:px-6 sm:pt-20">
+      <section className="rounded-card border border-card-border bg-card p-6 sm:p-9">
         <span className="flex size-[3.25rem] items-center justify-center rounded-option bg-chip text-fg-muted">
           <svg
             viewBox="0 0 24 24"

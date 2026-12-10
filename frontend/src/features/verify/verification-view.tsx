@@ -407,12 +407,13 @@ function Timeline({ timeline, track }: { timeline: Evidence['timeline']; track: 
       <p className="mt-2 text-small text-fg-muted">{t('lead')}</p>
       <ol className="mt-5 flex flex-col gap-3">
         {timeline.map((event) => (
-          <li key={`${event.kind}-${event.at}`} className="flex items-center gap-4 text-small">
+          <li key={`${event.kind}-${event.at}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small">
             <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${event.kind === 'CERT_ISSUED' ? 'bg-pass' : 'bg-purple'}`} />
-            <time dateTime={event.at} className="w-44 shrink-0 text-fg-subtle">
+            <time dateTime={event.at} className="shrink-0 text-fg-subtle sm:w-44">
               {format.dateTime(new Date(event.at), DATE_TIME)}
             </time>
-            <span>
+            {/* No celular o evento desce para a linha de baixo, alinhado com a data. */}
+            <span className="basis-full pl-6 sm:basis-auto sm:pl-0">
               {t(event.kind, {
                 track: tTrack(track),
                 score: numberData(event, 'score') ?? '—',

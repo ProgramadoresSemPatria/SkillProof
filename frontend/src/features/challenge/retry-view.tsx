@@ -35,7 +35,7 @@ export function RetryView({ state, onRedo }: RetryViewProps) {
       </header>
 
       <section className={CARD}>
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-warn-bg px-3 text-caption font-bold text-warn">
+        <span className="inline-flex h-7 items-center gap-1.5 rounded-full whitespace-nowrap bg-warn-bg px-3 text-caption font-bold text-warn">
           <WarningIcon />
           {t('badge')}
         </span>
