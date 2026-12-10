@@ -81,10 +81,13 @@
 
 ### Caio
 
-- **Na `develop`**: schema e migration (#41), banco e CI (#43), cadastro e sessão inicial na mesma transação (T23, #46).
-- **Branch `feat/api-sessao-guards`**: T24 cobre login, bloqueio, rotação de refresh e logout; T25 adiciona os guards e protege `GET /v1/me`.
-- **Após o merge**: comparar o `backend/` com `feat/auth-conta` antes de remover a referência (#44).
-- **Próximo trabalho**: T11 (teste de contrato do Nest) e T21 (precedência do status do certificado) seguem pendentes. T26–T31 não fazem parte desta entrega; os dados de tentativa, certificado e GitHub em `/me` dependem das próximas etapas.
+- **Feature**: certification-platform (`.specs/features/certification-platform/`).
+- **Branch**: `chore/api-versionamento-72`, com entrega parcial da #72.
+- **Concluído nesta branch**: T11, com comparação dos schemas das operações implementadas, Swagger OpenAPI 3.1 e rejeição de filtros globais desconhecidos; merge local da #78 em `846f1bf`. O caminho do webhook da T38 e os metadados Swagger já haviam sido alinhados.
+- **Pendente**: as exceções das rotas da T38 e T54 dependem de suas implementações; T21 também segue pendente. O PR #85 não contém o commit local `a49f2ef` nem a correção de filtro global feita nesta branch.
+- **Próximo passo**: revisar a coordenação entre os PRs #80 e #85 antes de publicar ou integrar qualquer alteração. Não fazer push, merge remoto nem fechar a #72 sem autorização.
+- **Validação**: 105 testes unitários, 74 e2e em PostgreSQL isolado, lint e typecheck do backend passaram; o gate prévio da spec passou com 17 avisos.
+- **Referência anterior**: T24/T25 foram integradas no PR #49 e a comparação de `feat/auth-conta` foi concluída na #44.
 
 ### Matheus
 

@@ -44,6 +44,7 @@ As rotas autenticadas exigem o cookie `access_token`, mas no mock qualquer valor
 ## Convenções
 
 - Prefixo `/v1`, exceto `/.well-known/skillproof-signing-key` e `/webhooks/github`.
+- `info.version` descreve a versão do documento OpenAPI, não o prefixo das rotas; o Swagger publicado deve usar o mesmo valor do contrato.
 - JSON em camelCase; enums em `UPPER_SNAKE`; datas ISO-8601 UTC.
 - Sessão em cookies `httpOnly` (`access_token` e `refresh_token`); sem header `Authorization`.
 - Erros no formato RFC 9457 (`application/problem+json`), com `code` estável. O web traduz pelo `code`.
@@ -53,6 +54,12 @@ As rotas autenticadas exigem o cookie `access_token`, mas no mock qualquer valor
 - Conteúdo (questões, instruções, critérios, perguntas da IA) vem no idioma do `Accept-Language`.
 - `POST /webhooks/github` tem a tag `internal` e `x-internal: true`. O gerador do `api-client` deve ignorá-la.
 - Dados de exemplo repetidos ficam em `x-fixtures`, no topo do `api.openapi.yaml`, como âncoras YAML (`&nome` e `*nome`). O `$ref` não funciona dentro de valores de exemplo.
+
+Quando uma nova versão de API for necessária, defina primeiro seus caminhos e
+contratos, mantendo `/v1` compatível durante a coexistência. Ajuste o
+versionamento do Nest e os clientes para atender as duas versões sem duplicar
+prefixos; preserve os caminhos de raiz do webhook e da chave pública. Não crie
+`/v2` antes dessa necessidade.
 
 ## Estado de tela → endpoint → exemplo
 

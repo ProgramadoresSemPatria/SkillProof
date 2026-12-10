@@ -32,6 +32,7 @@ export class SessionController {
   })
   @ApiOkResponse({
     description: 'Autenticado; cookies de sessão definidos',
+    headers: { 'Set-Cookie': officialContract.components.headers.SetSessionCookies },
     schema: meResponseSchema,
     examples: {
       'dashboard-em-andamento': {
@@ -107,7 +108,11 @@ export class SessionController {
 
   @Post('refresh')
   @HttpCode(204)
-  @ApiResponse({ status: 204, description: 'Novos cookies de sessão definidos' })
+  @ApiResponse({
+    status: 204,
+    description: 'Novos cookies de sessão definidos',
+    headers: { 'Set-Cookie': officialContract.components.headers.SetSessionCookies },
+  })
   @ApiResponse({
     status: 401,
     description: 'Refresh ausente, revogado ou expirado (AUTH-07)',
@@ -130,6 +135,11 @@ export class SessionController {
 
   @Post('logout')
   @HttpCode(204)
+  @ApiResponse({
+    status: 204,
+    description: 'Sessão encerrada',
+    headers: { 'Set-Cookie': officialContract.components.headers.ClearSessionCookies },
+  })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const refreshToken = req.cookies?.refresh_token as string | undefined;
     await this.sessionService.logout(refreshToken);

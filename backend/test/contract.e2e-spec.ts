@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { Controller, Get, Module, type INestApplication } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { Controller, Get, Module, type ArgumentsHost, type INestApplication } from '@nestjs/common';
+import { ApplicationConfig, NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { ApiExcludeEndpoint, DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
@@ -10,6 +10,7 @@ import request from 'supertest';
 import { parse } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app';
+import { ProblemDetailsFilter } from '../src/common/problem-details.filter';
 
 const cookieParsers = vi.hoisted(() => new WeakMap<object, boolean>());
 
@@ -170,8 +171,22 @@ function infrastructureSignatures(layers: RouteLayer[], routerPrototype: object,
 }
 
 let infrastructureMiddleware: string[];
+const problemFilterCatch = ProblemDetailsFilter.prototype.catch;
+const problemFilterToProblem = Reflect.get(ProblemDetailsFilter.prototype, 'toProblem');
 
 function registeredOperations(app: INestApplication): string[] {
+  const config = app.get(ApplicationConfig);
+  if (
+    config.getGlobalRequestFilters().length ||
+    config.getGlobalFilters().some((filter) =>
+      Object.getPrototypeOf(filter) !== ProblemDetailsFilter.prototype ||
+      Reflect.ownKeys(filter).length > 0 ||
+      filter.catch !== problemFilterCatch ||
+      Reflect.get(ProblemDetailsFilter.prototype, 'toProblem') !== problemFilterToProblem,
+    )
+  ) {
+    throw new Error('Filtro global não reconhecido');
+  }
   const server = app.getHttpAdapter().getInstance() as ExpressServer;
   const routerPrototype = Object.getPrototypeOf(Object.getPrototypeOf(server.router)) as object;
   const operations: string[] = [];
@@ -400,7 +415,8 @@ describe('T11 contrato OpenAPI', () => {
 
     app = await createApp();
     await app.init();
-    generated = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('SkillProof API').setVersion('1').build());
+    const response = await request(app.getHttpServer()).get('/v1/docs-json').expect(200);
+    generated = response.body as OpenAPIObject;
     official = parse(readFileSync(join(__dirname, '../contracts/api.openapi.yaml'), 'utf-8'));
   });
 
@@ -441,6 +457,19 @@ describe('T11 contrato OpenAPI', () => {
     return op?.responses?.[status]?.content?.['application/problem+json']?.examples ?? {};
   }
 
+  it('T11 versão dos metadados publicados coincide com o contrato', () => {
+    expect(generated.info.version).toBe(official.info.version);
+  });
+
+  it('T11 todas as operações implementadas têm cobertura de contrato', () => {
+    const methods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
+    const operations = Object.entries(generated.paths).flatMap(([path, item]) =>
+      methods.filter((method) => item?.[method as keyof typeof item]).map((method) => `${method} ${path}`),
+    );
+    const covered = IMPLEMENTED_OPERATIONS.map(({ method, path }) => `${method} ${path}`);
+    expect(operations.sort()).toEqual(covered.sort());
+  });
+
   it('T11 toda rota implementada está documentada e coberta pelo teste de contrato', () => {
     const covered = IMPLEMENTED_OPERATIONS.map(({ method, path }) => `${method} ${path}`);
     expect(uncoveredOperations(app, generated, covered)).toEqual([]);
@@ -462,6 +491,42 @@ describe('T11 contrato OpenAPI', () => {
       expect(document.paths['/v1/coverage-probe/undocumented']).toBeUndefined();
       expect(uncoveredOperations(probe, document, [documented, undocumented, parameterized])).toEqual([undocumented]);
       expect(uncoveredOperations(probe, document, [undocumented, parameterized])).toEqual([documented, undocumented]);
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita filtro global que transforma rota inexistente em endpoint', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      probe.useGlobalFilters({
+        catch: (_exception: unknown, host: ArgumentsHost) => {
+          host.switchToHttp().getResponse<{ status: (code: number) => { send: (body: string) => void } }>()
+            .status(200).send('hidden');
+        },
+      });
+      await probe.init();
+      await request(probe.getHttpServer()).get('/v1/hidden').expect(200, 'hidden');
+      expect(() => registeredOperations(probe)).toThrow('Filtro global não reconhecido');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita filtro permitido com comportamento substituído', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      const filter = new ProblemDetailsFilter();
+      filter.catch = (_exception, host) => {
+        host.switchToHttp().getResponse<{ status: (code: number) => { send: (body: string) => void } }>()
+          .status(200).send('hidden');
+      };
+      probe.useGlobalFilters(filter);
+      await probe.init();
+      await request(probe.getHttpServer()).get('/v1/hidden').expect(200, 'hidden');
+      expect(() => registeredOperations(probe)).toThrow('Filtro global não reconhecido');
     } finally {
       await probe.close();
     }

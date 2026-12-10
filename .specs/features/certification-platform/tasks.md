@@ -456,7 +456,7 @@ T88 → T89
 #### T11: Teste de contrato do backend
 
 **What**: Teste que compara o OpenAPI gerado pelo Nest com `api.openapi.yaml`: toda operação implementada existe no YAML com os mesmos schemas.
-**Where**: `backend/test/contract.e2e-spec.ts`
+**Where**: `backend/test/contract.e2e-spec.ts`, `backend/test/contract-schemas.e2e-spec.ts`
 **Depends on**: T10
 **Reuses**: `@nestjs/swagger`
 **Requirement**: AD-006
@@ -464,9 +464,9 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Falha quando um endpoint implementado diverge do YAML
-- [ ] Passa com o `GET /v1/health`
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] Falha quando um endpoint implementado diverge do YAML
+- [x] Passa com o `GET /v1/health`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1031,7 +1031,7 @@ T88 → T89
 
 #### T38: Webhook de push
 
-**What**: `POST /v1/webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
+**What**: `POST /webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
 **Where**: `backend/src/webhooks/github-webhook.controller.ts`
 **Depends on**: T37
 **Reuses**: `@octokit/webhooks`
@@ -2509,6 +2509,6 @@ Proof: run api-e2e | ✓ CHAL-25
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** 2026-12-09: as tarefas do `ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"
+**Settled mid-build:** 2026-12-09: as tarefas do `ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"; 2026-12-10: publicar o Swagger em OpenAPI 3.1 para comparar os schemas completos da T11. - user: "3.1"
 **Dispatched:** none
 **Walked:** none
