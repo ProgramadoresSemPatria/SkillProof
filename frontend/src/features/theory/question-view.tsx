@@ -14,6 +14,13 @@ const EXPIRE_RELOAD_DELAY_MS = 1000;
 
 const OPTION_LETTERS = 'ABCDEFGH';
 
+const MAP_TONE = {
+  answered: 'border-pass-border bg-pass-bg text-pass',
+  expired: 'border-fail-border bg-fail-bg text-fail',
+  current: 'border-purple bg-purple text-white',
+  pending: 'border-card-border bg-option text-fg-muted',
+} as const;
+
 interface QuestionViewProps {
   state: TheoryState;
   question: TheoryQuestion;
@@ -147,13 +154,6 @@ function QuestionMap({ state, current }: { state: TheoryState; current: number }
     return number === state.lastExpiredIndex ? 'expired' : 'answered';
   }
 
-  const TONE = {
-    answered: 'border-pass-border bg-pass-bg text-pass',
-    expired: 'border-fail-border bg-fail-bg text-fail',
-    current: 'border-purple bg-purple text-white',
-    pending: 'border-card-border bg-option text-fg-muted',
-  } as const;
-
   return (
     <aside aria-label={t('title')} className="h-fit rounded-card border border-card-border bg-card p-6">
       <h2 className="font-title text-title-3 font-bold">{t('title')}</h2>
@@ -165,7 +165,7 @@ function QuestionMap({ state, current }: { state: TheoryState; current: number }
               key={number}
               aria-current={status === 'current' ? 'step' : undefined}
               title={t(status)}
-              className={`flex h-9 items-center justify-center rounded-control border text-caption font-bold ${TONE[status]}`}
+              className={`flex h-9 items-center justify-center rounded-control border text-caption font-bold ${MAP_TONE[status]}`}
             >
               {number}
             </li>
