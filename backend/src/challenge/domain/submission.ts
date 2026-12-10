@@ -25,7 +25,7 @@ export interface SubmissionInput {
   expectedTests: readonly string[];
   run?: WorkflowRun | null;
   results?: StepResults | null;
-  pushReceivedAt: Date;
+  pushReceivedAt?: Date | null;
   now: Date;
   pipelineTimeoutMs: number;
   deadline: Date;
@@ -53,12 +53,14 @@ export function judgeSubmission(input: SubmissionInput): SubmissionVerdict {
   const { run, results, deadline } = input;
 
   // Vale o push recebido no prazo; o pipeline pode terminar depois dele (CHAL-25).
-  if (input.pushReceivedAt > deadline) return { status: 'IGNORED_LATE' };
+  if (input.pushReceivedAt && input.pushReceivedAt > deadline) return { status: 'IGNORED_LATE' };
 
   const forbiddenFiles = input.changedFiles.filter((f) => !isAllowed(f, input.allowedFiles));
   if (forbiddenFiles.length > 0) return { status: 'REJECTED_FILES', forbiddenFiles };
 
   if (!run) {
+    // Sem webhook nem run, não há horário confiável para contar o timeout do push.
+    if (!input.pushReceivedAt) return { status: 'PENDING_PIPELINE' };
     const elapsed = input.now.getTime() - input.pushReceivedAt.getTime();
     return { status: elapsed >= input.pipelineTimeoutMs ? 'PIPELINE_NOT_FOUND' : 'PENDING_PIPELINE' };
   }

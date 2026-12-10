@@ -247,6 +247,10 @@ Decisões do Vandilson antes do T71, em entrevista.
 - **Um refresh por vez.** O refresh token é rotativo, então 401s simultâneos esperam o mesmo refresh. `login`, `signup`, `logout` e o próprio `refresh` nunca disparam refresh.
 - **O arquivo é `frontend/src/lib/api/browser.ts`**, e não `frontend/src/lib/api.ts` como no T71 original, porque já existe a pasta `lib/api/`. O `tasks.md` foi ajustado.
 
+### Escopo do eval dos modelos (2026-12-09)
+
+- **O eval do T48 cobre só a revisão de código.** O D2-Q5 previa as duas funções que dão nota sobre as ~10 soluções, mas o `evals/run_eval.py` avalia só a revisão, e o critério de troca para o Sonnet 5.5 vale para ela. A avaliação da defesa fica no Haiku 5.5 sem eval próprio. Descartado: estender o eval à defesa (exige respostas de exemplo ordenadas e gasta mais tokens). - user: "sobre a divergência, quero seguir sua recomendação."
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
