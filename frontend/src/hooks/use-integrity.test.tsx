@@ -79,6 +79,17 @@ describe('useIntegrity', () => {
     );
   });
 
+  it('na defesa, o sinal referencia a pergunta por turnIndex (DEF-07)', async () => {
+    render(<Harness stage="DEFENSE" send={send} />);
+
+    fireEvent.paste(screen.getByLabelText('resposta'));
+    await flush();
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'PASTE_ATTEMPT', stage: 'DEFENSE', ref: { turnIndex: 4 } }),
+    );
+  });
+
   it('copiar é impedido e gera COPY_ATTEMPT', async () => {
     render(<Harness send={send} />);
 

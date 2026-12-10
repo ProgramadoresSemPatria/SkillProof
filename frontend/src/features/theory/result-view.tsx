@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { RedoIcon, WarningIcon } from '@/components/icons';
 import type { Schemas } from '@/lib/api/client';
 
 type TheoryState = Schemas['TheoryState'];
@@ -67,7 +68,7 @@ export function ResultView({ state, result, pending, error, onRedo }: ResultView
         <h1 className="mt-1 font-title text-title-2 leading-tight font-bold">{t('title')}</h1>
       </header>
 
-      <section className="flex flex-wrap items-center gap-8 rounded-card border border-card-border bg-card p-8">
+      <section className="flex flex-wrap items-center gap-8 rounded-card border border-card-border bg-card p-5 sm:p-8">
         <div className="relative size-44 shrink-0">
           <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true" focusable="false">
             <circle cx="60" cy="60" r={RING_RADIUS} fill="none" strokeWidth="10" className="stroke-line" />
@@ -89,8 +90,9 @@ export function ResultView({ state, result, pending, error, onRedo }: ResultView
           </div>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <span className={`inline-flex h-7 items-center rounded-full px-3 text-caption font-bold ${tone.badge}`}>
+        <div className="min-w-0 flex-1 basis-60">
+          <span className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 whitespace-nowrap text-caption font-bold ${tone.badge}`}>
+            {status === 'RETRY_AVAILABLE' ? <WarningIcon /> : null}
             {t(`badge.${status}`)}
           </span>
           <h2 className="mt-3 font-title text-title-2 leading-tight font-bold">
@@ -111,6 +113,7 @@ export function ResultView({ state, result, pending, error, onRedo }: ResultView
             {status === 'RETRY_AVAILABLE' ? (
               <button type="button" onClick={onRedo} disabled={pending} className={PRIMARY_BUTTON}>
                 {t('redo')}
+                <RedoIcon />
               </button>
             ) : null}
             {status === 'PASSED' ? null : (

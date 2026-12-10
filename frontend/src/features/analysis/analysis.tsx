@@ -12,6 +12,9 @@ type AnalysisState = Schemas['AnalysisState'];
 export const ANALYSIS_POLL_MS = 3000;
 
 const DASHBOARD_HREF = '/dashboard';
+const DEFENSE_HREF = '/attempt/defense';
+const CHALLENGE_HREF = '/attempt/challenge';
+const RESULT_HREF = '/attempt/result';
 const SHORT_SHA_LENGTH = 7;
 /** Posição da revisão pela IA na lista de etapas, a única que mostra "em andamento". */
 const REVIEW_STEP_INDEX = 1;
@@ -27,6 +30,24 @@ function stepTones(status: AnalysisState['status']): StepTone[] {
     return ['done', 'failed', 'waiting'];
   }
   return ['done', 'done', 'done'];
+}
+
+/** Próxima tela com a análise pronta, pelo `outcome` do desafio; `null` enquanto a análise não terminou. */
+function doneTarget(state: AnalysisState): string | null {
+  if (state.status !== 'DONE') {
+    return null;
+  }
+  switch (state.result?.outcome) {
+    // 1ª reprovação (ATT-06): o desafio mostra a tela de refazer.
+    case 'RETRY_AVAILABLE':
+      return CHALLENGE_HREF;
+    // 2ª reprovação (ATT-07): a tentativa terminou e o resultado mostra o motivo.
+    case 'ATTEMPT_FAILED':
+      return RESULT_HREF;
+    // Aprovado, ou sem resultado no corpo: a defesa está liberada.
+    default:
+      return DEFENSE_HREF;
+  }
 }
 
 function StepIcon({ tone }: { tone: StepTone }) {
@@ -53,7 +74,7 @@ function StepIcon({ tone }: { tone: StepTone }) {
 
 /**
  * Acompanha a análise do código (ATT-09, REV-01): analisando ou pausada por problema técnico.
- * O estado é do servidor; o web só consulta e mostra. Com a análise pronta, segue para a defesa.
+ * O estado é do servidor; o web só consulta e mostra. Com a análise pronta, segue pelo `outcome` do desafio.
  */
 export function Analysis() {
   const t = useTranslations('Analysis');
@@ -110,13 +131,14 @@ export function Analysis() {
     return () => clearTimeout(timer);
   }, [running, state, polls, load]);
 
-  // A tela da defesa ainda não existe (T81); até lá o dashboard mostra a tentativa.
-  const done = state?.status === 'DONE';
+  // Com a análise pronta, o `outcome` decide entre defesa, refazer o desafio ou resultado.
+  const target = state ? doneTarget(state) : null;
+  const done = target !== null;
   useEffect(() => {
-    if (done) {
-      router.replace(DASHBOARD_HREF);
+    if (target) {
+      router.replace(target);
     }
-  }, [done, router]);
+  }, [target, router]);
 
   if (failed) {
     return (

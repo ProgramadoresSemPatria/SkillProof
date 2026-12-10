@@ -110,11 +110,35 @@ describe('tela da análise', () => {
     expect(fetchMock.mock.calls.length).toBe(before);
   });
 
-  it('sai da tela quando a análise termina', async () => {
+  it('segue para a defesa quando a análise termina', async () => {
     fetchMock.mockImplementation(async () => Response.json(CONCLUIDA));
     await renderAnalysis();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/defense'));
+  });
+
+  it.each([
+    ['ADVANCED', '/attempt/defense'],
+    ['RETRY_AVAILABLE', '/attempt/challenge'],
+    ['ATTEMPT_FAILED', '/attempt/result'],
+  ] as const)('com a análise pronta e outcome %s segue para %s', async (outcome, href) => {
+    const passed = outcome === 'ADVANCED';
+    const state: AnalysisState = {
+      ...CONCLUIDA,
+      result: { ...CONCLUIDA.result!, testsScore: passed ? 60 : 20, challengeScore: passed ? 78 : 38, passed, outcome },
+    };
+    fetchMock.mockImplementation(async () => Response.json(state));
+    await renderAnalysis();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(href));
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('com a análise pronta e sem resultado no corpo segue para a defesa', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ ...CONCLUIDA, result: null }));
+    await renderAnalysis();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/defense'));
   });
 
   it.each([404, 409])('volta ao dashboard quando a API responde %s', async (status) => {

@@ -217,6 +217,7 @@ T80 → T81
 T81 → T82
 T82 → T83
 T83 → T84
+T84 → T90
 ```
 
 ### Phase 14: Infra e entrega
@@ -456,7 +457,7 @@ T88 → T89
 #### T11: Teste de contrato do backend
 
 **What**: Teste que compara o OpenAPI gerado pelo Nest com `api.openapi.yaml`: toda operação implementada existe no YAML com os mesmos schemas.
-**Where**: `backend/test/contract.e2e-spec.ts`
+**Where**: `backend/test/contract.e2e-spec.ts`, `backend/test/contract-schemas.e2e-spec.ts`
 **Depends on**: T10
 **Reuses**: `@nestjs/swagger`
 **Requirement**: AD-006
@@ -464,9 +465,9 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Falha quando um endpoint implementado diverge do YAML
-- [ ] Passa com o `GET /v1/health`
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] Falha quando um endpoint implementado diverge do YAML
+- [x] Passa com o `GET /v1/health`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1031,7 +1032,7 @@ T88 → T89
 
 #### T38: Webhook de push
 
-**What**: `POST /v1/webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
+**What**: `POST /webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
 **Where**: `backend/src/webhooks/github-webhook.controller.ts`
 **Depends on**: T37
 **Reuses**: `@octokit/webhooks`
@@ -1953,8 +1954,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: prazo mostrado; recarregar mostra a conversa; colar bloqueado
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: prazo mostrado; recarregar mostra a conversa; colar bloqueado
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (179 de 179; build, typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1974,8 +1975,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: os dois estados com a decomposição das notas
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: os dois estados com a decomposição das notas
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (187 de 187; build, typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1995,8 +1996,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: link de verificação e download do PDF
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: link de verificação e download do PDF
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (197 de 197; build, typecheck e lint do frontend verdes)
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2016,13 +2017,34 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: cada status; código inexistente devolve 404; idioma pelo navegador
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: cada status; código inexistente devolve 404; idioma pelo navegador
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
 
 **Commit**: `feat(web): pagina de verificacao`
+
+---
+
+#### T90: Botões da página inicial
+
+**What**: Na página inicial, os botões Criar conta (`/signup`), Entrar (`/login`) e Verificar um certificado, que abre o campo do código e leva a `/verify/<código>`. A landing completa da captura 01 (como funciona, trilhas, exemplo de certificado) e o atalho para o dashboard do usuário logado ficam para uma tarefa futura.
+**Where**: `frontend/src/app/page.tsx`
+**Depends on**: T84
+**Reuses**: `CodeForm` de `frontend/src/features/verify/`, `PRIMARY_BUTTON` e `SECONDARY_BUTTON`, captura 01-landing
+**Requirement**: Screens: Landing (estado visitante)
+**Owner**: Vandilson (Next.js)
+
+**Done when**:
+
+- [x] Teste: visitante vê Criar conta, Entrar e Verificar um certificado com os destinos certos
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (241 de 241; typecheck e lint do frontend verdes)
+
+**Tests**: unit
+**Gate**: quick-web
+
+**Commit**: `feat(web): botoes de entrar, criar conta e verificar na pagina inicial`
 
 ---
 
@@ -2509,6 +2531,6 @@ Proof: run api-e2e | ✓ CHAL-25
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** 2026-12-09: as tarefas do `ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"
+**Settled mid-build:** 2026-12-09: as tarefas do `ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"; 2026-12-10: publicar o Swagger em OpenAPI 3.1 para comparar os schemas completos da T11. - user: "3.1"
 **Dispatched:** none
 **Walked:** none

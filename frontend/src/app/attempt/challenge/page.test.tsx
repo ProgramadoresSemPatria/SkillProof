@@ -211,6 +211,12 @@ const DESAFIO_ENCERRADO: ChallengeState = {
   },
   serverTime: '2026-12-12T15:06:00Z',
 };
+// Exemplo `desafio-refazer`: 1ª reprovação, com o resumo do desafio encerrado.
+const DESAFIO_REFAZER: ChallengeState = {
+  ...DESAFIO_ENCERRADO,
+  status: 'RETRY_AVAILABLE',
+  serverTime: '2026-12-12T15:10:00Z',
+};
 
 function problem(status: number, code: string) {
   return Response.json(
@@ -434,11 +440,56 @@ describe('tela do code challenge', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/analysis'));
   });
 
-  it.each(['RETRY_AVAILABLE', 'FAILED'] as const)('%s volta ao dashboard até a tela dessa situação existir', async (status) => {
-    serve({ ...DESAFIO_ENCERRADO, status });
+  it('ATT-06 1ª reprovação mostra a tela de refazer com as tentativas da etapa e o resumo do desafio', async () => {
+    serve(DESAFIO_REFAZER);
     await renderChallenge();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+    expect(
+      await screen.findByRole('heading', { name: 'Seu code challenge ficou abaixo do mínimo de 60.' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Tentativas nesta etapa').nextElementSibling).toHaveTextContent('1 de 2');
+    expect(screen.getByText('Etapas concluídas').nextElementSibling).toHaveTextContent('1 de 3');
+    expect(screen.getByText('Pontos nos testes').nextElementSibling).toHaveTextContent('20 de 60');
+    expect(screen.getByText(/cria um repositório novo/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refazer o desafio' })).toBeEnabled();
+    expect(screen.getByRole('link', { name: 'Voltar ao painel' })).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('ATT-06 1ª reprovação não redireciona ao dashboard, que mandaria de volta para o desafio', async () => {
+    serve(DESAFIO_REFAZER);
+    await renderChallenge();
+
+    await screen.findByRole('button', { name: 'Refazer o desafio' });
+    expect(replace).not.toHaveBeenCalled();
+    expect(calls('POST')).toEqual([]);
+  });
+
+  it('CHAL-19 "Refazer o desafio" passa pelo termo e o aceite chama o start com acceptTerms', async () => {
+    serve(DESAFIO_REFAZER, {
+      '/start': () => Response.json({ ...DESAFIO_CRIANDO_REPO, tryNumber: 2 }, { status: 202 }),
+    });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Refazer o desafio' }));
+    const start = screen.getByRole('button', { name: /Iniciar desafio/ });
+    expect(start).toBeDisabled();
+    expect(calls('POST')).toEqual([]);
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(start);
+
+    expect(await screen.findByText('Criando o repositório na sua conta do GitHub…')).toBeInTheDocument();
+    expect(calls('POST')).toEqual(['/start']);
+    const post = fetchMock.mock.calls.map(([input]) => input as Request).find((r) => r.method === 'POST')!;
+    expect(await post.json()).toEqual({ acceptTerms: true });
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('ATT-07 2ª reprovação segue para o resultado da tentativa', async () => {
+    serve({ ...DESAFIO_REFAZER, status: 'FAILED', tryNumber: 2 });
+    await renderChallenge();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/result'));
+    expect(replace).not.toHaveBeenCalledWith('/dashboard');
   });
 
   it('sem tentativa ativa volta ao dashboard', async () => {

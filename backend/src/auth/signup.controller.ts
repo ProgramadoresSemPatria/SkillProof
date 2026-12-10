@@ -27,6 +27,7 @@ export class SignupController {
   })
   @ApiCreatedResponse({
     description: 'Conta criada; cookies de sessão definidos',
+    headers: { 'Set-Cookie': officialContract.components.headers.SetSessionCookies },
     schema: meResponseSchema,
     examples: { cadastro: { summary: 'cadastro', value: responseExample('/v1/auth/signup', 'post', '201', 'cadastro') } },
   })
