@@ -102,3 +102,28 @@ do repositório `tech-leads-club/agent-skills` para `~/.claude/skills/`.
     (one-way door), e como reverter.
   - **Blast Radius**: o que mais pode ser afetado (outros apps, contratos,
     banco, deploy).
+
+### Revisão antes de cada PR
+
+Todo PR passa pela skill `open-code-review-delegate` antes de ser aberto, e de
+novo quando receber commits novos. Ela usa o modelo da própria sessão; o modo
+nativo (`ocr review`) gasta uma chave de API à parte, então só com pedido
+explícito.
+
+1. Com o trabalho em commit, revise o intervalo `--from origin/develop` (num
+   PR para `main`, `--from origin/main`). Pronto quando cada arquivo que o
+   `preview` listar estiver revisado, ou pulado com o motivo.
+2. Corrija os achados críticos e altos e faça commit antes do push.
+3. No **Evidence** do PR, registre: arquivos revisados e pulados, achados
+   corrigidos e o que ficou em aberto, com o porquê. Se não houver arquivo
+   revisável, escreva isso.
+
+Para instalar:
+
+```bash
+npm install -g @alibaba-group/open-code-review
+npx skills add alibaba/open-code-review -g -a claude-code --skill open-code-review-delegate
+```
+
+Se a skill não puder rodar, diga no Evidence que o PR não foi revisado e por
+quê.
