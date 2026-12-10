@@ -674,6 +674,43 @@ paths:
                     code: ALREADY_CERTIFIED
                     details: { track: AI_ENGINEER }
 
+  /v1/attempts/current:
+    get:
+      tags: [attempts]
+      operationId: getCurrentAttempt
+      summary: Resumo da tentativa atual (ATT-09)
+      description: |
+        Mesmo `AttemptSummary` de `GET /v1/me` → `activeAttempt`. Em `PAUSED` traz `paused`
+        com o tempo congelado e `nextDeadlineAt: null` (ATT-09, ATT-10); o web mostra
+        "Sua avaliação está pausada por um problema técnico; nenhuma nota foi perdida".
+      responses:
+        '200':
+          description: Tentativa ativa ou, se não houver, a última encerrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptSummary'
+              examples:
+                tentativa-pausada:
+                  value:
+                    id: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f
+                    track: AI_ENGINEER
+                    status: PAUSED
+                    pausedFrom: DEFENSE
+                    paused: { since: '2026-12-12T15:36:30Z', frozenRemainingSeconds: 142 }
+                    startedAt: '2026-12-12T13:58:00Z'
+                    currentStage: DEFENSE
+                    nextDeadlineAt: null
+                    stages:
+                      theory: { state: PASSED, tryNumber: 1, maxTries: 2, score: 87, progress: null }
+                      challenge: { state: PASSED, tryNumber: 1, maxTries: 2, score: 78, progress: null }
+                      defense: { state: IN_PROGRESS, tryNumber: 1, maxTries: 2, score: null, progress: null }
+                    challenge: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+
   /v1/attempts/current/signals:
     post:
       tags: [attempts]

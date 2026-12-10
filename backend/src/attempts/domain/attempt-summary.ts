@@ -1,4 +1,5 @@
 import type { AttemptStatus } from './attempt-state';
+import type { FrozenDeadline } from './deadlines';
 import type { Track } from './eligibility';
 
 export type Stage = 'THEORY' | 'CHALLENGE' | 'DEFENSE';
@@ -15,7 +16,9 @@ export interface AttemptRecord {
   theoryScore: number | null;
   challengeScore: number | null;
   defenseScore: number | null;
+  frozenDeadlines: unknown;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface StageProgress {
@@ -49,6 +52,17 @@ const STAGE_OF: Partial<Record<AttemptStatus, Stage>> = {
   EVALUATING: 'DEFENSE',
 };
 
+// ATT-09/ATT-10: sem coluna pausedAt; em PAUSED a última escrita na Attempt é a própria pausa.
+// O prazo ativo é o mais próximo de vencer entre os congelados.
+function pausedInfo(attempt: AttemptRecord): NonNullable<AttemptSummary['paused']> {
+  const frozen = (attempt.frozenDeadlines ?? []) as FrozenDeadline[];
+  const remaining = frozen.map((d) => d.remainingMs);
+  return {
+    since: attempt.updatedAt.toISOString(),
+    frozenRemainingSeconds: remaining.length ? Math.ceil(Math.min(...remaining) / 1000) : null,
+  };
+}
+
 /**
  * Resumo da tentativa (contrato `AttemptSummary`) só com o que a própria
  * Attempt guarda. Progresso, prazos e o resumo do desafio vêm das sessões de
@@ -77,7 +91,7 @@ export function attemptSummary(attempt: AttemptRecord): AttemptSummary {
     track: attempt.track,
     status: attempt.status,
     pausedFrom: attempt.pausedFrom,
-    paused: null,
+    paused: attempt.status === 'PAUSED' ? pausedInfo(attempt) : null,
     startedAt: attempt.createdAt.toISOString(),
     currentStage,
     nextDeadlineAt: null,
