@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { INestApplication } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import { Controller, Get, Module, type INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { ApiExcludeEndpoint, DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import request from 'supertest';
 import { parse } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
@@ -63,6 +65,99 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/auth/refresh', status: '401' },
 ];
 
+interface RouteLayer {
+  rawPath?: string | string[];
+  route?: { path: string | string[]; methods: Record<string, boolean> };
+  handle?: { stack?: RouteLayer[] };
+}
+
+const INFRASTRUCTURE_OPERATIONS = new Set([
+  'get /v1/docs/swagger-ui-init.js',
+  'get /v1/docs/docs/swagger-ui-init.js',
+  'get /v1/docs',
+  'get /v1/docs/index.html',
+  'get /v1/docs/LICENSE',
+  'get /v1/docs/',
+  'get /v1/docs-json',
+  'get /v1/docs-yaml',
+]);
+
+function paths(value: string | string[] | undefined): string[] {
+  if (value === undefined) return ['/'];
+  const result = Array.isArray(value) ? value : [value];
+  if (!result.every((path) => typeof path === 'string')) {
+    throw new Error('Não é possível verificar uma rota Express com caminho não textual');
+  }
+  return result;
+}
+
+function registeredOperations(app: INestApplication): string[] {
+  const server = app.getHttpAdapter().getInstance() as { router: { stack: RouteLayer[] } };
+  const operations: string[] = [];
+  let notFoundHandlers = 0;
+
+  function collect(layers: RouteLayer[], prefix = '') {
+    for (const layer of layers) {
+      if (layer.route) {
+        for (const routePath of paths(layer.route.path)) {
+          for (const [method, enabled] of Object.entries(layer.route.methods)) {
+            if (!enabled) continue;
+            // O Nest registra esse wildcard interno para responder 404.
+            if (prefix === '/v1' && routePath === '*path' && method === '_all') {
+              notFoundHandlers += 1;
+              continue;
+            }
+            const path = `${prefix}/${routePath}`.replace(/\/+/g, '/').replace(/:([A-Za-z0-9_]+)/g, '{$1}');
+            const operation = `${method} ${path}`;
+            if (!INFRASTRUCTURE_OPERATIONS.has(operation)) operations.push(operation);
+          }
+        }
+      } else if (layer.handle?.stack) {
+        for (const mount of paths(layer.rawPath)) {
+          collect(layer.handle.stack, `${prefix}/${mount}`.replace(/\/+/g, '/').replace(/\/$/, ''));
+        }
+      }
+    }
+  }
+
+  collect(server.router.stack);
+  if (notFoundHandlers > 1) throw new Error('Rota wildcard adicional coincide com o fallback interno do Nest');
+  return [...new Set(operations)].sort();
+}
+
+function uncoveredOperations(app: INestApplication, document: OpenAPIObject, covered: string[]): string[] {
+  const coverage = new Set(covered);
+  return registeredOperations(app).filter((operation) => {
+    const separator = operation.indexOf(' ');
+    const method = operation.slice(0, separator);
+    const path = operation.slice(separator + 1);
+    const item = document.paths[path];
+    return !coverage.has(operation) || !item?.[method as keyof typeof item];
+  });
+}
+
+@Controller('coverage-probe')
+class CoverageProbeController {
+  @Get('documented')
+  documented() {
+    return { ok: true };
+  }
+
+  @Get('undocumented')
+  @ApiExcludeEndpoint()
+  undocumented() {
+    return { ok: true };
+  }
+
+  @Get('item/:id')
+  item() {
+    return { ok: true };
+  }
+}
+
+@Module({ controllers: [CoverageProbeController] })
+class CoverageProbeModule {}
+
 describe('T11 contrato OpenAPI', () => {
   let app: INestApplication;
   let generated: OpenAPIObject;
@@ -109,6 +204,32 @@ describe('T11 contrato OpenAPI', () => {
     };
     return op?.responses?.[status]?.content?.['application/problem+json']?.examples ?? {};
   }
+
+  it('T11 toda rota implementada está documentada e coberta pelo teste de contrato', () => {
+    const covered = IMPLEMENTED_OPERATIONS.map(({ method, path }) => `${method} ${path}`);
+    expect(uncoveredOperations(app, generated, covered)).toEqual([]);
+  });
+
+  it('T11 detecta rota HTTP implementada ausente do Swagger e preserva rota documentada', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      await probe.init();
+      const document = SwaggerModule.createDocument(probe, new DocumentBuilder().setTitle('probe').setVersion('1').build());
+      const documented = 'get /v1/coverage-probe/documented';
+      const undocumented = 'get /v1/coverage-probe/undocumented';
+      const parameterized = 'get /v1/coverage-probe/item/{id}';
+
+      await request(probe.getHttpServer()).get('/v1/coverage-probe/documented').expect(200, { ok: true });
+      await request(probe.getHttpServer()).get('/v1/coverage-probe/undocumented').expect(200, { ok: true });
+      await request(probe.getHttpServer()).get('/v1/coverage-probe/item/123').expect(200, { ok: true });
+      expect(document.paths['/v1/coverage-probe/undocumented']).toBeUndefined();
+      expect(uncoveredOperations(probe, document, [documented, undocumented, parameterized])).toEqual([undocumented]);
+      expect(uncoveredOperations(probe, document, [undocumented, parameterized])).toEqual([documented, undocumented]);
+    } finally {
+      await probe.close();
+    }
+  });
 
   it.each(IMPLEMENTED_OPERATIONS)('T11 $method $path responde $status no YAML e no documento gerado', ({ method, path, status }) => {
     expect(official.paths[path]?.[method]?.responses?.[status], `${path} sem resposta ${status} no YAML oficial`).toBeDefined();
