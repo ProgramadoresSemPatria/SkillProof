@@ -1,0 +1,26 @@
+# Postgres local para desenvolvimento e para a suíte e2e (T5). Bancos
+# separados para que rodar os testes nunca apague dados de dev (AD-004
+# usa Neon em produção; aqui é só para rodar localmente sem depender dele).
+services:
+  postgres-dev:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: skillproof
+      POSTGRES_PASSWORD: skillproof
+      POSTGRES_DB: skillproof_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - skillproof-postgres-dev:/var/lib/postgresql/data
+
+  postgres-e2e:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: skillproof
+      POSTGRES_PASSWORD: skillproof
+      POSTGRES_DB: skillproof_e2e
+    ports:
+      - '5433:5432'
+
+volumes:
+  skillproof-postgres-dev:
