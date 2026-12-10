@@ -203,6 +203,8 @@
       "titleStep": "Hi, {name}. Your {track} certification is at step {current} of {total} of the {stage}.",
       "timeLeft": "Time left",
       "cta": "Continue {stage}",
+      "ctaRetry": "Redo {stage}",
+      "retryNotice": "Your 1st try in this stage did not reach the minimum. You have one more.",
       "scoreTitle": "Theory assessment",
       "scoreEmpty": "No score yet",
       "triesTitle": "Tries in this stage",

@@ -150,6 +150,42 @@ describe('dashboard', () => {
     );
   });
 
+  it('no caso normal o CTA continua a etapa e não mostra o aviso de refazer', async () => {
+    fetchMock.mockResolvedValue(Response.json(EM_ANDAMENTO));
+    await renderDashboard();
+
+    expect(await screen.findByRole('link', { name: 'Continuar code challenge' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Refazer/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/não atingiu o mínimo/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['THEORY', 'THEORY', 'theory', 'Refazer avaliação teórica', '/attempt/theory'],
+    ['CHALLENGE', 'CHALLENGE', 'challenge', 'Refazer code challenge', '/attempt/challenge'],
+    ['ANALYZING', 'CHALLENGE', 'challenge', 'Refazer code challenge', '/attempt/analysis'],
+    ['DEFENSE', 'DEFENSE', 'defense', 'Refazer defesa técnica', '/attempt/defense'],
+    ['EVALUATING', 'DEFENSE', 'defense', 'Refazer defesa técnica', '/attempt/defense'],
+  ] as const)(
+    'ATT-06 com a etapa de %s em RETRY_AVAILABLE o CTA vira "Refazer" e leva à rota da etapa',
+    async (status, currentStage, key, cta, href) => {
+      const attempt: NonNullable<Me['activeAttempt']> = {
+        ...ATTEMPT,
+        status,
+        currentStage,
+        stages: {
+          ...ATTEMPT.stages,
+          [key]: { state: 'RETRY_AVAILABLE', tryNumber: 1, maxTries: 2, score: 48, progress: null },
+        },
+      };
+      fetchMock.mockResolvedValue(Response.json({ ...EM_ANDAMENTO, activeAttempt: attempt }));
+      await renderDashboard();
+
+      expect(await screen.findByRole('link', { name: cta })).toHaveAttribute('href', href);
+      expect(screen.queryByRole('link', { name: /^Continuar/ })).not.toBeInTheDocument();
+      expect(screen.getByText(/Sua 1ª tentativa nesta etapa não atingiu o mínimo/)).toBeInTheDocument();
+    },
+  );
+
   it('em andamento a contagem regressiva anda de segundo em segundo e para em zero', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fetchMock.mockResolvedValue(Response.json({ ...EM_ANDAMENTO, serverTime: '2026-12-12T15:35:58Z' }));

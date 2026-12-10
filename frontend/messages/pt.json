@@ -203,6 +203,8 @@
       "titleStep": "Olá, {name}. Sua certificação {track} está na etapa {current} de {total} do {stage}.",
       "timeLeft": "Tempo restante",
       "cta": "Continuar {stage}",
+      "ctaRetry": "Refazer {stage}",
+      "retryNotice": "Sua 1ª tentativa nesta etapa não atingiu o mínimo. Você tem mais uma.",
       "scoreTitle": "Avaliação teórica",
       "scoreEmpty": "Ainda sem nota",
       "triesTitle": "Tentativas nesta etapa",

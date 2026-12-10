@@ -31,6 +31,15 @@ const ATTEMPT_ROUTES: Record<Schemas['AttemptStatus'], string> = {
 
 const STAGE_KEY = { THEORY: 'theory', CHALLENGE: 'challenge', DEFENSE: 'defense' } as const;
 
+/** Etapa que a rota de `ATTEMPT_ROUTES` abre, pelo status da tentativa. */
+const STATUS_STAGE_KEY: Partial<Record<Schemas['AttemptStatus'], keyof Attempt['stages']>> = {
+  THEORY: 'theory',
+  CHALLENGE: 'challenge',
+  ANALYZING: 'challenge',
+  DEFENSE: 'defense',
+  EVALUATING: 'defense',
+};
+
 function useDateFormat() {
   const locale = useLocale();
   return {
@@ -119,6 +128,9 @@ function ActiveCard({ me, attempt }: { me: Me; attempt: Attempt }) {
       : t('active.title', values);
   const theoryScore = attempt.stages.theory.score;
   const repo = attempt.challenge?.repoFullName;
+  // A 1ª reprovação da etapa libera refazer (ATT-06): o CTA leva à mesma rota, que oferece refazer.
+  const routeStage = STATUS_STAGE_KEY[attempt.status];
+  const retry = routeStage !== undefined && attempt.stages[routeStage].state === 'RETRY_AVAILABLE';
 
   return (
     <div className="flex flex-col gap-5">
@@ -131,7 +143,10 @@ function ActiveCard({ me, attempt }: { me: Me; attempt: Attempt }) {
         </div>
         <h2 className="mt-5 mb-6 font-title text-title-2 leading-tight font-bold">{title}</h2>
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-option border border-card-border bg-option p-4">
-          <p className="min-w-0 text-small font-bold">{stageLabel}</p>
+          <div className="min-w-0">
+            <p className="text-small font-bold">{stageLabel}</p>
+            {retry ? <p className="mt-1 text-caption text-warn">{t('active.retryNotice')}</p> : null}
+          </div>
           <div className="flex items-center gap-4">
             {remaining !== null ? (
               <div className="flex items-center gap-3 text-small text-fg-muted">
@@ -145,7 +160,7 @@ function ActiveCard({ me, attempt }: { me: Me; attempt: Attempt }) {
               </div>
             ) : null}
             <Link href={ATTEMPT_ROUTES[attempt.status]} className={PRIMARY_BUTTON}>
-              {t('active.cta', { stage: stageLabel })}
+              {t(retry ? 'active.ctaRetry' : 'active.cta', { stage: stageLabel })}
             </Link>
           </div>
         </div>
