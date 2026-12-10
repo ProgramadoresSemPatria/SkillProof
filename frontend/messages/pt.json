@@ -41,5 +41,23 @@
       "trackTitle": "Uma trilha por pessoa.",
       "trackBody": "Depois da emissão, não é possível certificar outra trilha."
     }
+  },
+  "Login": {
+    "title": "Entrar",
+    "email": "E-mail",
+    "password": "Senha",
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "noAccount": "Ainda não tem conta?",
+    "signup": "Criar conta",
+    "locked": {
+      "title": "Login bloqueado por 15 minutos",
+      "body": "Foram 5 senhas erradas seguidas neste e-mail. Tente de novo às {time} ou aguarde a recuperação de senha, que chega numa próxima versão."
+    },
+    "errors": {
+      "invalidCredentials": "E-mail ou senha incorretos",
+      "invalidField": "Informe o e-mail e a senha.",
+      "generic": "Não foi possível entrar. Tente novamente."
+    }
   }
 }

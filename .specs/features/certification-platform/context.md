@@ -262,6 +262,17 @@ Decisões do Vandilson antes do T72, em entrevista. A tela de referência é `fr
 - **Lacuna no contrato:** os códigos de campo do `VALIDATION_FAILED` (`INVALID_EMAIL`, `INVALID_ENUM`…) não são enumerados. O web mapeia a mensagem pelo nome do campo (`name`, `email`, `password`) e não pelo código do campo.
 - **O título do design usa Space Grotesk Bold a 30 px com um contorno artificial** (`design/generator/skp_ui.py`, `title()`), um truque do Figma para parecer mais pesado. O web usa o peso 700 sem o contorno.
 
+### Login do web, T73 (2026-12-10)
+
+Decisões do Vandilson antes do T73. A tela de referência é `frontend/design/exports/13-estados-00-login-bloqueado.png`.
+
+- **A branch da T73 sai da `feat/web-cadastro`**, porque a T73 usa o `public-header` e o padrão do formulário da T72. - user: "Da feat/web-cadastro (Recomendado)".
+- **O horário de liberação sai na hora local do navegador, HH:mm** (o `lockedUntil` vem em UTC). - user: "Hora local do navegador, HH:mm (Recomendado)". Descartado: hora com data.
+- **O botão fica desabilitado e reabilita sozinho no `lockedUntil`**, com o aviso saindo junto. A API segue decidindo: se ainda estiver bloqueado, responde 423 de novo. - user: "Desabilitado e reabilita sozinho no horário (Recomendado)". Descartado: desabilitado até recarregar.
+- **Depois do login vai para `/dashboard`, ou para `?next=` quando é caminho interno** (`safeNext`), o que mantém o redirecionamento da T71. - user: "/dashboard, ou `?next=` interno (Recomendado)".
+- **O bloqueio só aparece depois de uma tentativa que volta 423.** O contrato não tem rota para consultar o estado, então recarregar a página limpa o aviso. Sem `lockedUntil` válido no 423, a tela mostra a mensagem genérica.
+- **Verificação visual:** o card tem 460 px como na captura; o botão bloqueado usa `bg-option` e `text-fg-faint`; o aviso usa `fail-bg` e `fail-border`. Sobram cerca de 2 px de deslocamento do card, e a logo do cabeçalho difere da captura (pendência da logo correta).
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.

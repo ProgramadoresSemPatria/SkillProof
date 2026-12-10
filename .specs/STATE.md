@@ -71,13 +71,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phases 1 e 2 do web concluídas: T1 (monorepo, PR #12, feito no lugar do Caio), T4 (`apps/web`, PR #14) e T9 (`packages/api-client` e `pnpm mock:api`, branch `feat/api-client`). Parado antes do T70: as telas do `design/` estão desatualizadas
-- **Completed**: T1: raiz com Turborepo e `packages/config` (TypeScript `~6.0.3` e ESLint 9). T4: Next.js 16, next-intl pelo `Accept-Language`, tema Tailwind com os tokens do `design/`, 9 testes I18N-01/02. T9: `@skillproof/api-client` gera os tipos do `api.openapi.yaml` no `pnpm build` (openapi-typescript) e expõe `createApiClient` (openapi-fetch, `credentials: 'include'`); `pnpm mock:api` sobe o Prism em `localhost:4010` e responde aos exemplos de `Prefer: example=`. Decisões no `context.md`, "Início do web"
+- **Phase / Task**: Phase 12 do web (`frontend/`): T73 (tela de login) concluída na `feat/web-login`, ainda sem PR. Próxima é a T74
+- **Completed**: T1, T4, T9 (fundação do web, ver `context.md`, "Início do web"), T70 (layout e selo do modo demo), T71 (sessão: refresh uma vez e redirecionamento ao login, PR #37), T72 (cadastro, PR #38, já na `develop`) e T73: `frontend/src/app/login/page.tsx` e `frontend/src/features/login/login-form.tsx`, 12 testes AUTH-05/AUTH-06. Login com `?next=` interno (`safeNext`), 401 com "E-mail ou senha incorretos" e 423 `LOGIN_LOCKED` com o horário local (HH:mm) e o botão desabilitado, que reabilita sozinho no `lockedUntil`. Conferida no navegador contra `13-estados-00-login-bloqueado.png` (1440x778, estado bloqueado). Decisões no `context.md`, "Login do web, T73"
 - **In-progress** (file:line): none
-- **Next step**: atualizar as telas do `design/` antes do T70 (layout e selo do modo demo). A logo correta entra depois, pelo Vandilson (hoje "Skillproof" é texto em `apps/web/src/app/page.tsx`). O T10 do Matheus segue a mesma escolha do T9 (openapi-typescript + openapi-fetch)
-- **Blockers**: telas desatualizadas bloqueiam o T70 em diante. Em aberto para o time: nenhuma tarefa monta a landing completa (`/`, `design/exports/01-landing.png`). T7 e T8 seguem desmarcados até o Caio revisar os contratos
+- **Next step**: abrir o PR da `feat/web-login` para a `develop` e, depois do merge, T74 (dashboard, estados 01-04 do design). Rodar a revisão de novo se o PR receber commits
+- **Blockers**: a linha `**Build**:` do `tasks.md` (`pnpm build; pnpm typecheck; pnpm lint` na raiz) falha desde a AD-007; usei os scripts do `frontend`. O `design/` segue sem a logo correta (hoje o web usa a do `components/logo.tsx`). T7 e T8 seguem desmarcados até o Caio revisar os contratos
 - **Uncommitted files**: none
-- **Branch**: `feat/api-client` (sai da `feat/web-scaffold`, que sai da `chore/monorepo-pnpm-turborepo`; merge na ordem #12, #14, este)
+- **Branch**: `feat/web-login` (sai da `feat/web-cadastro`, com a `develop` mesclada em 2026-12-10)
 
 ### Caio
 
