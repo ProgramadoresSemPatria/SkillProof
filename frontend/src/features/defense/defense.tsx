@@ -153,7 +153,7 @@ export function Defense() {
   const answer = (turnIndex: number, text: string) =>
     run(async () => {
       try {
-        const { data, error } = await browserApi().POST('/v1/attempts/current/defense/answer', {
+        const { data, error, response } = await browserApi().POST('/v1/attempts/current/defense/answer', {
           body: { turnIndex, text },
         });
         if (data) {
@@ -164,8 +164,8 @@ export function Defense() {
           router.replace(DASHBOARD_HREF);
           return true;
         }
-        if (error?.code === 'TURN_INDEX_MISMATCH') {
-          // A pergunta venceu antes da resposta chegar: o servidor já tem a seguinte.
+        if (response.status === 409) {
+          // Pergunta que não é mais a atual (TURN_INDEX_MISMATCH) ou tempo esgotado: o servidor já tem o estado novo.
           await load();
           return true;
         }

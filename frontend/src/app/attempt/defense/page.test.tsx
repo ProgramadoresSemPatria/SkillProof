@@ -272,6 +272,25 @@ describe('tela da defesa', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('recarrega a tela também quando o servidor recusa a resposta por tempo esgotado (409)', async () => {
+    let current = EM_ANDAMENTO;
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      if (request.method === 'POST' && request.url.endsWith('/defense/answer')) {
+        current = { ...EM_ANDAMENTO, current: { ...EM_ANDAMENTO.current!, index: 4, question: 'Pergunta seguinte' } };
+        return problem(409, 'ANSWER_TIME_EXPIRED');
+      }
+      return Response.json(current);
+    });
+    await renderDefense();
+
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Sua resposta' }), { target: { value: 'Em cima da hora' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar resposta' }));
+
+    expect(await screen.findByText('Pergunta seguinte')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('mostra "Respostas enviadas" e consulta de novo enquanto avalia (DEF-08, 13-15)', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let current: DefenseState = AVALIANDO;
