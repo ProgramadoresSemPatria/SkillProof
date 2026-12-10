@@ -2,17 +2,18 @@
 
 O SkillProof é um projeto de hackathon para certificar habilidades técnicas. A proposta é combinar uma prova teórica, um desafio de código no GitHub do candidato e uma defesa sobre o código entregue. Quem for aprovado recebe um certificado assinado e verificável.
 
-**Estado atual:** os três serviços já rodam separadamente. Há uma página inicial, regras de avaliação testadas no NestJS e rotas de revisão e defesa na IA. A jornada de certificação ainda não funciona de ponta a ponta.
+**Estado atual:** já é possível criar uma conta em `/signup` e manter a sessão com cookies. O NestJS persiste contas e sessões no PostgreSQL; o serviço de IA expõe rotas de revisão e defesa. A jornada de certificação ainda não funciona de ponta a ponta.
 
 ## Arquitetura atual
 
 ```mermaid
 flowchart LR
     Browser["Navegador"] --> Web["Next.js · frontend"]
-    Web -->|"GET /v1/config em desenvolvimento"| Mock["Prism · mock da API"]
+    Web -->|"Proxy /api/*: cadastro e sessão"| API["NestJS · backend"]
+    API -->|"Prisma: contas e sessões"| DB[("PostgreSQL")]
+    Web -->|"Alternativa local via API_URL"| Mock["Prism · mock da API"]
     Spec["backend/contracts/api.openapi.yaml"] -->|"exemplos"| Mock
     Spec -->|"gera tipos no build"| Web
-    Probe["Consulta de saúde"] -->|"GET /v1/health"| API["NestJS · backend"]
     API -.- Domain["Regras de domínio testadas sem banco"]
     AiSpec["ai/contracts/ai.openapi.yaml"] -->|"gera tipos no build"| AiClient["Cliente de IA no backend"]
     Caller["Cliente HTTP"] -->|"Revisão e defesa"| AI["FastAPI · ai"]
@@ -21,8 +22,8 @@ flowchart LR
 
 | Diretório | Responsável | O que existe hoje |
 |---|---|---|
-| [`frontend/`](frontend/) | Vandilson Brito | Página inicial em português e inglês, componentes e [telas de referência](frontend/design/exports/). O selo de modo demo consulta `GET /v1/config` no servidor Next.js quando `API_URL` está definida. |
-| [`backend/`](backend/) | Caio Seniuk | `GET /v1/health` e funções de domínio para tentativas, prazos, teoria, julgamento de envios, notas e assinatura Ed25519. Essas funções ainda não são uma API completa de certificação. |
+| [`frontend/`](frontend/) | Vandilson Brito | Página inicial em português e inglês, tela de cadastro e cliente que tenta renovar a sessão ao receber `401`. O selo demo consulta `GET /v1/config` no servidor Next.js. Veja as [telas de referência](frontend/design/exports/). |
+| [`backend/`](backend/) | Caio Seniuk | Saúde (`GET /v1/health`) e `POST /v1/auth/signup`, que cria a conta e já devolve sessão autenticada via cookies. Login, refresh e logout ainda não têm rota própria. Há regras de domínio testadas para prazos, teoria, envios, notas e assinatura Ed25519. |
 | [`ai/`](ai/) | Matheus Costabeber | Serviço sem estado e sem banco. Expõe `GET /healthz`, `POST /v1/review`, `POST /v1/defense/question` e `POST /v1/defense/evaluate`. Os testes usam `FakeLLM`. |
 
 Cada serviço mantém suas dependências e seu lockfile. O [contrato do Nest](backend/contracts/api.openapi.yaml) alimenta o cliente do frontend e o Prism. O [contrato da IA](ai/contracts/ai.openapi.yaml) gera os tipos do [cliente HTTP do backend](backend/src/ai-client/client.ts); as rotas do Nest ainda não o usam. **Uma rota no contrato não significa que ela já está implementada**: por exemplo, hoje o frontend consegue consultar `/v1/config` no mock, mas não no Nest.
@@ -40,9 +41,9 @@ flowchart LR
     AI -->|"chamada ao modelo"| Claude["Claude"]
 ```
 
-Só o Nest acessará o banco e executará a fila. Para julgar um envio, ele consultará o run de `.github/workflows/grade.yml` e o artefato `skillproof-results` no SHA avaliado; uma nota enviada pelo candidato não será aceita. A IA avaliará o conteúdo, mas não gravará resultados nem emitirá certificados.
+Só o Nest acessa o banco. Também caberá a ele executar a fila. Para julgar um envio, ele consultará o run de `.github/workflows/grade.yml` e o artefato `skillproof-results` no SHA avaliado; uma nota enviada pelo candidato não será aceita. A IA avaliará o conteúdo, mas não gravará resultados nem emitirá certificados.
 
-PostgreSQL, fila, integração com o GitHub e deploy no Azure Container Apps fazem parte do [desenho da solução](.specs/features/certification-platform/design.md). As pastas `content/`, `templates/` e `infra/` ainda não fazem parte do repositório.
+A fila, a integração com o GitHub e o deploy no Azure Container Apps continuam no [desenho da solução](.specs/features/certification-platform/design.md). As pastas `content/`, `templates/` e `infra/` ainda não fazem parte do repositório.
 
 ### Diagrama de contêineres (C4 · nível 2)
 
@@ -92,16 +93,36 @@ pnpm mock:api
 API_URL=http://127.0.0.1:4010 pnpm --dir frontend dev
 ```
 
-**Para executar os serviços reais**, use um terminal para cada um. O endpoint de saúde não exige banco nem credenciais:
+**Para usar o Nest real**, você precisa de Docker com Compose. A rota de saúde é pública, mas a API abre conexão com o banco ao iniciar e exige `JWT_SECRET` e `FRONTEND_ORIGIN`. A partir da raiz, prepare o ambiente local:
 
-| Serviço | Comando na raiz | Verificação |
-|---|---|---|
-| NestJS | `pnpm --dir backend start:dev` | `curl http://localhost:3001/v1/health` |
-| FastAPI | `pnpm --dir ai dev` | `curl http://localhost:8000/healthz` |
+```bash
+cd backend
+cp -n .env.example .env
+docker compose up -d postgres-dev
+# Quando o Postgres aceitar conexões:
+pnpm exec prisma migrate deploy
+pnpm build
+node --env-file=.env dist/main.js
+```
 
-As chamadas reais de revisão e defesa exigem `ANTHROPIC_API_KEY` e o modelo da rota (`REVIEW_MODEL`, `INTERVIEW_MODEL` ou `EVALUATE_MODEL`). A suíte de testes não chama a API paga.
+O exemplo usa `skillproof_dev` na porta `5432`; se já tiver um `.env`, confira o destino antes de aplicar as migrations. Em outro terminal, na raiz, verifique `curl http://localhost:3001/v1/health` e rode `API_URL=http://localhost:3001 pnpm --dir frontend dev`. Abra <http://localhost:3000/signup> para criar uma conta sem o Prism.
 
-Na raiz, `pnpm build`, `pnpm typecheck`, `pnpm lint` e `pnpm test` percorrem os três serviços. Para testar só um, use `pnpm --dir backend test`, `pnpm --dir frontend test` ou `(cd ai && uv run --frozen pytest)`. O [workflow de CI atual](.github/workflows/ci-web.yml) cobre o frontend.
+**Para executar a IA**, rode `pnpm --dir ai dev` na raiz e consulte `curl http://localhost:8000/healthz`. As chamadas reais de revisão e defesa exigem `ANTHROPIC_API_KEY` e o modelo da rota (`REVIEW_MODEL`, `INTERVIEW_MODEL` ou `EVALUATE_MODEL`). A suíte de testes não chama a API paga.
+
+## Testes e CI
+
+Os testes unitários do Nest não precisam de banco: `pnpm --dir backend exec vitest run --project unit`. Os e2e **apagam dados**: use um PostgreSQL exclusivo, nunca o banco de desenvolvimento ou produção. Com o `.env` local preparado como acima, execute a partir da raiz:
+
+```bash
+cd backend
+docker compose up -d postgres-e2e
+# Quando o Postgres de teste aceitar conexões na porta 5433:
+export DATABASE_URL_E2E=postgresql://skillproof:skillproof@localhost:5433/skillproof_e2e
+DATABASE_URL="$DATABASE_URL_E2E" DATABASE_URL_UNPOOLED="$DATABASE_URL_E2E" pnpm exec prisma migrate deploy
+pnpm test
+```
+
+Na raiz, `pnpm build`, `pnpm typecheck`, `pnpm lint` e `pnpm test` percorrem os três serviços. No GitHub Actions, cada serviço tem seu workflow: [frontend](.github/workflows/ci-web.yml), [NestJS](.github/workflows/ci-backend.yml) e [IA](.github/workflows/ci-ai.yml). O CI do Nest aplica as migrations em um PostgreSQL descartável antes de rodar os testes unitários e e2e.
 
 ## Documentação do projeto
 
