@@ -68,6 +68,11 @@ describe('tela de login', () => {
     vi.unstubAllGlobals();
   });
 
+  it('AUTH-05 o formulário usa POST, para a senha nunca ir na URL se o JavaScript não carregar', async () => {
+    await renderLogin();
+    expect(screen.getByLabelText('E-mail').closest('form')).toHaveAttribute('method', 'post');
+  });
+
   it('AUTH-05 envia e-mail e senha e leva ao dashboard depois de entrar', async () => {
     fetchMock.mockResolvedValue(Response.json(ME));
     await renderLogin();

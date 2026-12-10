@@ -66,6 +66,11 @@ describe('tela de cadastro', () => {
     vi.unstubAllGlobals();
   });
 
+  it('AUTH-01 o formulário usa POST, para a senha nunca ir na URL se o JavaScript não carregar', async () => {
+    await renderSignup();
+    expect(screen.getByLabelText('E-mail').closest('form')).toHaveAttribute('method', 'post');
+  });
+
   it('AUTH-01 envia nome, e-mail e senha e leva ao dashboard depois de criar a conta', async () => {
     fetchMock.mockResolvedValue(Response.json(ME, { status: 201 }));
     await renderSignup();

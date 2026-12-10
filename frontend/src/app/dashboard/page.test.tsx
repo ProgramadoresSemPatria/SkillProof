@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 process.env.TZ = 'UTC';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
-vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard' }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard', useRouter: () => ({ push: vi.fn() }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
 

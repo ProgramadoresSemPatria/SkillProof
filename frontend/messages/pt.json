@@ -117,7 +117,9 @@
     "tracks": "Certificações",
     "certificates": "Meus certificados",
     "openMenu": "Abrir menu",
-    "closeMenu": "Fechar menu"
+    "closeMenu": "Fechar menu",
+    "logout": "Sair",
+    "logoutError": "Não foi possível sair. Tente novamente."
   },
   "Signup": {
     "title": "Crie sua conta",

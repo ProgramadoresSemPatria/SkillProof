@@ -117,7 +117,9 @@
     "tracks": "Certifications",
     "certificates": "My certificates",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "logout": "Log out",
+    "logoutError": "Could not log out. Please try again."
   },
   "Signup": {
     "title": "Create your account",
