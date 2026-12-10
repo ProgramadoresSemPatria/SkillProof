@@ -63,6 +63,12 @@ interface SessionApiOptions {
   locks?: RefreshLocks;
 }
 
+/**
+ * Tempo máximo do refresh. Ele roda sob o cadeado, então um refresh que trava seguraria a
+ * renovação de todas as abas; estourado, conta como falha, como uma queda de rede.
+ */
+export const REFRESH_TIMEOUT_MS = 10_000;
+
 /** Nome do cadeado da renovação, igual em todas as abas. */
 const REFRESH_LOCK = 'skillproof-session-refresh';
 
@@ -88,9 +94,14 @@ export function createSessionApi({
   let refreshing: Promise<boolean> | null = null;
 
   function requestRefresh(): Promise<boolean> {
-    return baseFetch(new Request(`${baseUrl}${REFRESH_PATH}`, { method: 'POST', credentials: 'include' }))
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS);
+    return baseFetch(
+      new Request(`${baseUrl}${REFRESH_PATH}`, { method: 'POST', credentials: 'include', signal: controller.signal }),
+    )
       .then((response) => response.ok)
-      .catch(() => false);
+      .catch(() => false)
+      .finally(() => clearTimeout(timer));
   }
 
   function refreshSession(): Promise<boolean> {

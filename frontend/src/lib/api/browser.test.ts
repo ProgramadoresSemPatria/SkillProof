@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSessionApi, safeNext } from './browser';
+import { REFRESH_TIMEOUT_MS, createSessionApi, safeNext } from './browser';
 
 const ORIGIN = window.location.origin;
 
@@ -264,6 +264,38 @@ describe('AUTH-07: renovação coordenada entre abas', () => {
 
     expect(request).toHaveBeenCalledOnce();
     expect(calls.filter((call) => call.startsWith('POST'))).toHaveLength(1);
+  });
+
+  it('AUTH-07 refresh que trava é abortado no tempo limite e libera o cadeado para a outra aba', async () => {
+    vi.useFakeTimers();
+    try {
+      const locks = memoryLocks();
+      const hanging: Handler = (request) =>
+        new Promise<Response>((_, reject) => {
+          request.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        });
+      const tab = (refresh: Handler, navigate: typeof navigateA) => {
+        const { impl } = fakeFetch({
+          'GET /api/v1/me': [unauthenticated, me],
+          'POST /api/v1/auth/refresh': refresh,
+        });
+        return createSessionApi({ fetch: impl, navigate, locks });
+      };
+      const a = tab(hanging, navigateA);
+      const b = tab(async () => refreshed(), navigateB);
+
+      const pending = Promise.all([a.GET('/v1/me'), b.GET('/v1/me')]);
+      await vi.advanceTimersByTimeAsync(REFRESH_TIMEOUT_MS - 1);
+      expect(navigateA).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      const [, resultB] = await pending;
+
+      expect(navigateA).toHaveBeenCalledOnce();
+      expect(resultB.response.status).toBe(200);
+      expect(navigateB).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('AUTH-07 se o cadeado falhar, renova sem ele em vez de derrubar a sessão', async () => {
