@@ -86,10 +86,10 @@ Sem handoff ainda.
 ### Matheus
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: T10 concluída na branch `feat/ai-client` (sai da `develop`). T48 segue parcial: o script e as soluções entraram pelo PR #19, mas o eval não rodou com a API real
-- **Completed**: T3, T10, T12, T44, T45, T46 e T47. T10: `backend/src/ai-client/client.ts` (`createAiClient`, openapi-fetch) e `pnpm --dir backend generate:ai`, que gera os tipos de `ai/contracts/ai.openapi.yaml` e roda antes de `build`, `typecheck`, `test` e `start:dev`. O cliente fica no `backend` pela AD-007. Decidido que o eval do T48 cobre só a revisão (`context.md`, "Escopo do eval dos modelos")
+- **Phase / Task**: CI do `ai/` (a parte da T6 que é de quem toca o `ai/`) na branch `chore/ci-ai`. T10 mergeada pelo PR #35. T48 em stand-by a pedido do Matheus
+- **Completed**: T3, T10, T12, T44, T45, T46 e T47. `.github/workflows/ci-ai.yml`: `uv sync --locked`, ruff (lint e formatação), mypy e pytest, em PR que toque `ai/` e em push na `main`. A T6 segue desmarcada: falta o `ci-api.yml` (Caio)
 - **In-progress** (file:line): none
-- **Next step**: fechar o T48 numa branch nova da `develop`, quando a `ANTHROPIC_API_KEY` estiver disponível: `cd ai && uv run python -m evals.run_eval --model claude-haiku-5-5 --model claude-sonnet-5-5` (pedir autorização antes, porque gasta tokens; não gravar a chave no repositório). Depois registrar a decisão Haiku/Sonnet no `context.md` e marcar o T48 no `tasks.md`
-- **Blockers**: `ANTHROPIC_API_KEY` não configurada. T61 depende do T6 (CI), que está em aberto. A linha `**Build**:` do `tasks.md` (`pnpm build; pnpm typecheck; pnpm lint` na raiz) falha desde a AD-007; usei os scripts do `backend`. `EVALUATE_MODEL` e `INTERVIEW_MODEL` não têm default (as rotas respondem 500 sem elas). Divergência de contrato do 413 (só `/v1/review` o lista) segue com o Caio
+- **Next step**: T61 (template AI Engineer), que precisa do Docker instalado (não está nesta máquina) e depende formalmente da T6: confirmar se segue sem o `ci-api.yml`. T48, quando sair do stand-by: `cd ai && uv run python -m evals.run_eval --model claude-haiku-5-5 --model claude-sonnet-5-5` (precisa de `ANTHROPIC_API_KEY` e autorização; não gravar a chave no repositório), registrar a decisão no `context.md` e marcar o T48
+- **Blockers**: Docker ausente (T61). `EVALUATE_MODEL` e `INTERVIEW_MODEL` não têm default (as rotas respondem 500 sem elas). Divergência de contrato do 413 (só `/v1/review` o lista) segue com o Caio. Correção do handoff anterior: o gate `pnpm build; pnpm typecheck; pnpm lint` da raiz **não** está quebrado; falhou só porque o `frontend` estava sem `pnpm install` nesta máquina
 - **Uncommitted files**: none
-- **Branch**: feat/ai-client
+- **Branch**: chore/ci-ai
