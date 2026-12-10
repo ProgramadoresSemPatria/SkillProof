@@ -1911,8 +1911,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: cada estado com o exemplo do mock
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: cada estado com o exemplo do mock
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (147 de 147; build, typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2239,9 +2239,11 @@ Proof: run api-e2e | ✓ THEO-11
 
 **C33** - IF o usuário não conectou o GitHub THEN o sistema SHALL bloquear o início do desafio e oferecer "Conectar GitHub" (CHAL-01, AC 1)
 Proof: run api-e2e | ✓ CHAL-01
+Proof: run web | ✓ CHAL-01
 
 **C34** - WHEN o candidato aceita o termo de publicidade ("o repositório e as evidências da avaliação serão públicos") e usa "Iniciar desafio" THEN o sistema SHALL criar, via Octokit, um repositório **público** na conta do candidato a partir do template da role (CHAL-02, AC 2)
 Proof: run api-e2e | ✓ CHAL-02
+Proof: run web | ✓ CHAL-02
 
 **C35** - WHEN o repositório é criado THEN o sistema SHALL gravar no repositório a configuração derivada da seed da tentativa e o `STEPS.md` personalizado, e registrar o SHA base do template (CHAL-03, AC 3)
 Proof: run api-e2e | ✓ CHAL-03
@@ -2251,9 +2253,11 @@ Proof: run api-e2e | ✓ CHAL-04
 
 **C37** - WHEN o repositório e o webhook estão prontos THEN o sistema SHALL iniciar um prazo de 1 hora contado no servidor e mostrar o tempo restante (CHAL-05, AC 5)
 Proof: run api-e2e | ✓ CHAL-05
+Proof: run web | ✓ CHAL-05
 
 **C38** - IF a criação do repositório ou do webhook falha THEN o sistema SHALL não iniciar o prazo e mostrar o erro com a opção de tentar de novo (CHAL-06, AC 6)
 Proof: run api-e2e | ✓ CHAL-06
+Proof: run web | ✓ CHAL-06
 
 **C39** - The system SHALL dividir o desafio em 3 etapas sequenciais, cada uma com instruções, lista de arquivos permitidos e testes próprios (CHAL-07, AC 7)
 Proof: run api-e2e | ✓ CHAL-07
@@ -2263,18 +2267,22 @@ Proof: run api-e2e | ✓ CHAL-08
 
 **C41** - WHEN o candidato usa "Enviar etapa N" THEN o sistema SHALL avaliar o último SHA registrado para essa tentativa (CHAL-09, AC 9)
 Proof: run api-e2e | ✓ CHAL-09
+Proof: run web | ✓ CHAL-09
 
 **C42** - IF o diff entre o SHA base e o SHA avaliado, obtido via API de compare do GitHub, contém um arquivo fora da lista permitida da etapa N THEN o sistema SHALL recusar o envio, listar os arquivos proibidos e manter a etapa N em andamento (CHAL-10, AC 10)
 Proof: run api-e2e | ✓ CHAL-10
+Proof: run web | ✓ CHAL-10
 
 **C43** - WHILE o workflow `.github/workflows/grade.yml` do SHA avaliado ainda está rodando o sistema SHALL mostrar "Aguardando pipeline" na etapa N (CHAL-11, AC 11)
 Proof: run api-e2e | ✓ CHAL-11
+Proof: run web | ✓ CHAL-11
 
 **C44** - The system SHALL obter o resultado dos testes somente pela API do GitHub, lendo o run de `.github/workflows/grade.yml` daquele SHA e o artefato de resultados, e nunca de um valor enviado ao sistema pelo repositório ou pelo candidato (CHAL-12, AC 12)
 Proof: run api-e2e | ✓ CHAL-12
 
 **C45** - IF algum teste da etapa N falhou THEN o sistema SHALL recusar o avanço, listar os nomes dos testes que falharam e manter a etapa N em andamento (CHAL-13, AC 13)
 Proof: run api-e2e | ✓ CHAL-13
+Proof: run web | ✓ CHAL-13
 
 **C46** - WHEN o diff está dentro da lista permitida e 100% dos testes da etapa N passaram THEN o sistema SHALL marcar a etapa N como concluída e liberar a etapa N+1 (CHAL-14, AC 14)
 Proof: run api-e2e | ✓ CHAL-14
@@ -2287,6 +2295,7 @@ Proof: run api-e2e | ✓ CHAL-16
 
 **C49** - WHEN o candidato usa "Finalizar desafio" ou o prazo termina THEN o sistema SHALL encerrar o desafio, fixar o último SHA recebido dentro do prazo como SHA final e mover a tentativa para `ANALYZING` (CHAL-17, AC 17)
 Proof: run api-e2e | ✓ CHAL-17
+Proof: run web | ✓ CHAL-17
 
 **C50** - The system SHALL calcular a parte de testes do desafio como 20 pontos por etapa concluída, até 60 (CHAL-18, AC 18)
 Proof: run api-unit | ✓ CHAL-18
@@ -2489,6 +2498,7 @@ Proof: run api-e2e | ✓ CHAL-23
 
 **C114** - IF o GitHub não tem nenhum run de `grade.yml` para o SHA avaliado 10 minutos após o push THEN o sistema SHALL mostrar "Pipeline não encontrado para este commit" e manter a etapa em andamento (CHAL-24, edge case)
 Proof: run api-e2e | ✓ CHAL-24
+Proof: run web | ✓ CHAL-24
 
 **C115** - WHEN o prazo do desafio termina durante a execução de um pipeline THEN o sistema SHALL aceitar o resultado desse pipeline se o push foi recebido dentro do prazo (CHAL-25, edge case)
 Proof: run api-e2e | ✓ CHAL-25
