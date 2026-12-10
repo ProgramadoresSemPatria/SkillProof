@@ -37,6 +37,16 @@ const base: SubmissionInput = {
 const judge = (patch: Partial<SubmissionInput>) => judgeSubmission({ ...base, ...patch });
 
 describe('judgeSubmission', () => {
+  it('CHAL-21 sem webhook, usa a criação do run validado, não a hora da consulta', () => {
+    const now = new Date(deadline.getTime() + 1);
+    const missingWebhook = { pushReceivedAt: null, now };
+    expect(judge({ ...missingWebhook, run: { ...run, createdAt: deadline } }).status).toBe('ACCEPTED');
+    expect(judge({ ...missingWebhook, run: { ...run, createdAt: now } }).status).toBe('IGNORED_LATE');
+    expect(judge({ ...missingWebhook, run: { ...run, headSha: 'b'.repeat(40), createdAt: now } }))
+      .toEqual({ status: 'REJECTED_RUN', reason: 'WRONG_SHA' });
+    expect(judge({ ...missingWebhook, run: null }).status).toBe('PENDING_PIPELINE');
+  });
+
   it('CHAL-12 um run tardio de outro workflow não torna o push atrasado', () => {
     expect(judge({ run: { ...run, path: '.github/workflows/docs.yml', createdAt: new Date(deadline.getTime() + 1) } }))
       .toEqual({ status: 'REJECTED_RUN', reason: 'WRONG_WORKFLOW' });
