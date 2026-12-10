@@ -318,6 +318,18 @@ Decisões do Vandilson antes da T76. As telas de referência são `13-estados-18
 - **O contrato só tem `ref.questionIndex`.** Na defesa (T81), passar o número do turno como `questionIndex`; o `turnIndex` do exemplo do contrato não existe no schema.
 - **O envio usa `browserApi()`**: um 401 tenta renovar a sessão e, se não der, leva ao login, como no resto do web.
 
+### Tela da teoria do web, T78 (2026-12-10)
+
+Referências: `04-teoria` e `13-estados-05` a `07` em `frontend/design/exports/`.
+
+- **Sem as etiquetas da questão.** O design mostra "RAG", nível e tipo, mas `TheoryQuestion` só traz `index`, `prompt`, `options` e `deadlineAt`. - user: "sua recomendação" (omitir).
+- **Painel "Questões" aproximado.** A API não devolve o estado de cada questão: as anteriores à atual aparecem como respondidas, só `lastExpiredIndex` aparece como expirada e as seguintes como pendentes. Uma expirada antiga aparece como respondida. Estado exato exigiria mudar o contrato com o Caio. - user: "sua recomendação".
+- **`DASHBOARD_HREF` de `tracks.tsx` virou `THEORY_HREF`** depois de criar a tentativa (ATT-01); o redirecionamento de quem está bloqueado segue no dashboard. - user: "sua recomendação".
+- **Textos sem prazos fixos.** O design diz "3 minutos", "3 dias" e "1 hora"; esses tempos vêm de `config.timing()` e mudam com `DEMO_MODE`, então os textos dizem só "tempo limite" e "uma espera". A nota mínima 60 é a constante `PASSING_SCORE` (THEO-08), porque o contrato não a devolve.
+- **Os cartões "GitHub conectado" e "O que vem a seguir"** do estado aprovado (design 07) ficam de fora: o `/v1/theory` não traz o GitHub e as etapas seguintes ainda não existem. O botão "Ir para o code challenge" leva ao dashboard até a T79.
+- **O tempo restante usa `useCountdown` (T74)**, contado pelo `serverTime` da API. Ao zerar, a tela espera 1 s e pede o estado de novo; `QUESTION_INDEX_MISMATCH` também recarrega o estado, e `ATTEMPT_PAUSED` leva ao dashboard.
+- **Os testes precisam de um `useRouter` estável** no mock: `load` depende do `router`, e um objeto novo por render reinicia a carga em loop (o do Next é estável).
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
