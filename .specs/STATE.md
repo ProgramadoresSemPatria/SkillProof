@@ -86,10 +86,10 @@ Sem handoff ainda.
 ### Matheus
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 7 do `apps/ai`: T48 parcial na branch `feat/ai-eval` (sai da `develop`; T47 entrou pelo PR #18)
-- **Completed**: T3, T12, T44, T45, T46 e T47. T48 só em parte: `apps/ai/evals/samples.py` (10 soluções AI Engineer, da melhor para a pior, com uma injeção na S09) e `apps/ai/evals/run_eval.py` (passa cada uma por `review_code`, imprime ordem esperada e obtida, Spearman, inversões e custo; `--model` repetido compara modelos; sai com 1 se a ordem não se mantiver). Exercitado só com o `FakeLLM`: ordem certa dá "mantida", invertida dá "NÃO mantida". O T48 segue desmarcado no `tasks.md`
+- **Phase / Task**: T10 concluída na branch `feat/ai-client` (sai da `develop`). T48 segue parcial: o script e as soluções entraram pelo PR #19, mas o eval não rodou com a API real
+- **Completed**: T3, T10, T12, T44, T45, T46 e T47. T10: `backend/src/ai-client/client.ts` (`createAiClient`, openapi-fetch) e `pnpm --dir backend generate:ai`, que gera os tipos de `ai/contracts/ai.openapi.yaml` e roda antes de `build`, `typecheck`, `test` e `start:dev`. O cliente fica no `backend` pela AD-007. Decidido que o eval do T48 cobre só a revisão (`context.md`, "Escopo do eval dos modelos")
 - **In-progress** (file:line): none
-- **Next step**: rodar o eval com a API real e fechar o T48: `cd apps/ai && uv run python -m evals.run_eval --model claude-haiku-5-5 --model claude-sonnet-5-5` (precisa de `ANTHROPIC_API_KEY`, que não estava definida na máquina do escritório; não gravar a chave em arquivo do repositório). Depois registrar a decisão Haiku/Sonnet no `context.md`, marcar o T48 no `tasks.md` e tirar o PR de rascunho. Depois o T10 (`packages/ai-client`), quando o Caio revisar o `docs/contracts`
-- **Blockers**: `ANTHROPIC_API_KEY` não definida onde rodei (o eval não foi executado). `EVALUATE_MODEL` e `INTERVIEW_MODEL` não têm default (as rotas respondem 500 sem elas): quem fizer o deploy precisa defini-las. Divergência de contrato do 413 (só `/v1/review` o lista) segue com o Caio. `mypy` reclama de `types-PyYAML` em `tests/contract.py` (anterior)
+- **Next step**: fechar o T48 numa branch nova da `develop`, quando a `ANTHROPIC_API_KEY` estiver disponível: `cd ai && uv run python -m evals.run_eval --model claude-haiku-5-5 --model claude-sonnet-5-5` (pedir autorização antes, porque gasta tokens; não gravar a chave no repositório). Depois registrar a decisão Haiku/Sonnet no `context.md` e marcar o T48 no `tasks.md`
+- **Blockers**: `ANTHROPIC_API_KEY` não configurada. T61 depende do T6 (CI), que está em aberto. A linha `**Build**:` do `tasks.md` (`pnpm build; pnpm typecheck; pnpm lint` na raiz) falha desde a AD-007; usei os scripts do `backend`. `EVALUATE_MODEL` e `INTERVIEW_MODEL` não têm default (as rotas respondem 500 sem elas). Divergência de contrato do 413 (só `/v1/review` o lista) segue com o Caio
 - **Uncommitted files**: none
-- **Branch**: feat/ai-eval
+- **Branch**: feat/ai-client
