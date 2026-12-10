@@ -71,13 +71,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 12 do web (`frontend/`): T75 (escolha da trilha e GitHub) concluída na `feat/web-tracks`, com PR aberto para a `develop`. Próxima é a T76 (telas do admin)
-- **Completed**: T1, T4, T9, T70 a T74 (T74 no PR #45) e T75: `frontend/src/app/tracks/page.tsx` e `frontend/src/features/tracks/tracks.tsx` (três trilhas, aviso de GitHub não conectado com link para `/api/v1/github/connect`, `POST /v1/attempts`, 409 e `canStart: false` redirecionam ao dashboard), 10 testes em `app/tracks/page.test.tsx`. Decisões no `context.md`, "Escolha da trilha do web, T75"
+- **Phase / Task**: Phase 12 do web (`frontend/`): T76 (telas do admin) concluída na `feat/web-admin`, com o PR #51 aberto para a `develop` e CI verde. Próxima é a T77 (hook de integridade), na Phase 13
+- **Completed**: T1, T4, T9, T70 a T75 (T75 mesclada na `develop`) e T76: lista em `/admin` (`features/admin/attempts-list.tsx`, filtros e `?page=` na URL em `filters.ts`), detalhe em `/admin/attempts/[id]` (`attempt-detail.tsx`, notas, sinais, alertas, retomar, zerar carência), modal de revogação com motivo (`revoke-dialog.tsx`) e `components/admin-shell.tsx`; 20 testes em `app/admin/`. Vitest 97 de 97, typecheck e lint limpos. Decisões e divergências no `context.md`, "Telas do admin do web, T76"
 - **In-progress** (file:line): none
-- **Next step**: depois do merge do PR da T75, T76 (`frontend/src/app/admin/`). Rodar a revisão de novo se o PR receber commits. Quando a T78 existir, trocar o destino pós-criação em `tracks.tsx` (`DASHBOARD_HREF`) pela teoria
-- **Blockers**: o OAuth do GitHub volta sempre para `/dashboard`, então quem conecta em `/tracks` precisa clicar em "Escolher trilha" de novo (decisão: manter o contrato). O `Dashboard` e o `Tracks` repetem a carga do `/v1/me` com erro e retry; um hook `useMe` resolveria, fora do escopo da T75. O `/v1/me` não traz as notas da última tentativa nem as notas por etapa do certificado, que o design mostra; precisa de mudança de contrato com o Caio. O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
+- **Next step**: depois do merge do PR #51, seguir com a T77. A revisão já rodou (achados corrigidos no `3b58469`); rodar de novo se o PR receber commits de código
+- **Blockers**: o web não esconde o painel de quem não é admin; só reage ao 403 da API (decidir se uma task própria cobre isso). Certificados e Alertas técnicos no admin dependem de endpoints de listagem no contrato (Caio). Quando a T78 existir, trocar `DASHBOARD_HREF` em `tracks.tsx` pela teoria. `Dashboard` e `Tracks` repetem a carga do `/v1/me`; um hook `useMe` resolveria, fora do escopo. O `/v1/me` não traz as notas por etapa que o design mostra (mudança de contrato com o Caio). O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
 - **Uncommitted files**: none
-- **Branch**: `feat/web-tracks` (sai da `develop`, com o PR #45 mesclado)
+- **Branch**: `feat/web-admin` (sai da `develop`; commits `32be904`, `758a90d` e `3b58469`)
 
 ### Caio
 

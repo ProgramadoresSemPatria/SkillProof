@@ -178,5 +178,132 @@
       "notice": "The Skillproof team was notified and the assessment resumes where it stopped.",
       "cta": "View attempt"
     }
+  },
+  "Admin": {
+    "breadcrumb": "Admin",
+    "title": "Attempts",
+    "loading": "Loading…",
+    "loadError": "Could not load the data.",
+    "retry": "Try again",
+    "forbidden": "This area is for administrators only.",
+    "shell": {
+      "badge": "Admin",
+      "navLabel": "Admin navigation",
+      "section": "Administration",
+      "attempts": "Attempts"
+    },
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "status": {
+      "THEORY": "Theory",
+      "CHALLENGE": "Code challenge",
+      "ANALYZING": "Analyzing",
+      "DEFENSE": "Defense",
+      "EVALUATING": "Evaluating",
+      "APPROVED": "Approved",
+      "FAILED": "Failed",
+      "PAUSED": "Paused"
+    },
+    "filters": {
+      "label": "Filters",
+      "track": "Track",
+      "status": "Status",
+      "hasSignals": "With signals",
+      "statuses": {
+        "IN_PROGRESS": "In progress",
+        "PAUSED": "Paused",
+        "APPROVED": "Approved",
+        "FAILED": "Failed"
+      }
+    },
+    "list": {
+      "title": "Attempts",
+      "count": "{total} attempts · {shown} on this page",
+      "empty": "No attempts match these filters.",
+      "candidate": "Candidate",
+      "track": "Track",
+      "status": "Status",
+      "score": "Score",
+      "signals": "Signals",
+      "updated": "Updated",
+      "signalCount": "{count, plural, one {# signal} other {# signals}}",
+      "noSignals": "None"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "Page {page} of {total}"
+    },
+    "detail": {
+      "breadcrumb": "Breadcrumb",
+      "attempts": "Attempts",
+      "notFound": "Attempt not found.",
+      "revoked": "Certificate revoked. Reason: {reason}"
+    },
+    "actions": {
+      "resume": "Resume attempt",
+      "resetCooldown": "Reset cooldown",
+      "revoke": "Revoke certificate",
+      "error": "Could not complete the action. Check the current state and try again."
+    },
+    "scores": {
+      "title": "Scores",
+      "theory": "Theory",
+      "challenge": "Code challenge",
+      "defense": "Defense",
+      "final": "Final"
+    },
+    "signals": {
+      "title": "Integrity signals",
+      "note": "Admin only. No signal changes the score by itself.",
+      "empty": "No signals recorded.",
+      "times": "{count, plural, one {# time} other {# times}}",
+      "commitShare": "One commit with {percent}% of the final diff lines",
+      "refs": {
+        "THEORY": "in questions {refs}",
+        "DEFENSE": "in questions {refs}",
+        "CHALLENGE": "{refs}"
+      },
+      "during": {
+        "THEORY": "theory",
+        "CHALLENGE": "the code challenge",
+        "DEFENSE": "defense"
+      },
+      "kinds": {
+        "TAB_SWITCH": "Tab switch during {stage}",
+        "WINDOW_BLUR": "Lost focus during {stage}",
+        "PASTE_ATTEMPT": "Paste attempt during {stage}",
+        "COPY_ATTEMPT": "Copy attempt during {stage}",
+        "QUICK_ANSWER_AFTER_RETURN": "Quick answer after returning during {stage}",
+        "CONCENTRATED_COMMIT": "Concentrated commit"
+      }
+    },
+    "alerts": {
+      "title": "Technical alerts",
+      "empty": "No technical alerts.",
+      "open": "Opened at {opened}",
+      "resolved": "Opened at {opened}; resolved at {resolved}",
+      "kinds": {
+        "AI_UNAVAILABLE": "AI service not responding",
+        "GITHUB_UNAVAILABLE": "GitHub unavailable",
+        "CLAUDE_UNAVAILABLE": "AI model unavailable",
+        "COST_CEILING": "AI cost ceiling reached"
+      }
+    },
+    "revoke": {
+      "title": "Revoke this certificate?",
+      "warning": "The verification page will show “Certificate revoked” to anyone. This cannot be undone.",
+      "reason": "Reason",
+      "hint": "Required. Kept in the attempt record.",
+      "required": "Enter a reason with at least {min} characters.",
+      "cancel": "Cancel",
+      "confirm": "Revoke certificate",
+      "error": "Could not revoke. Try again.",
+      "alreadyRevoked": "This certificate was already revoked."
+    }
   }
 }

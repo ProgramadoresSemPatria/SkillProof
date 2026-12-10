@@ -178,5 +178,132 @@
       "notice": "A equipe do Skillproof foi avisada e a avaliação é retomada de onde parou.",
       "cta": "Ver tentativa"
     }
+  },
+  "Admin": {
+    "breadcrumb": "Admin",
+    "title": "Tentativas",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar os dados.",
+    "retry": "Tentar de novo",
+    "forbidden": "Esta área é só para administradores.",
+    "shell": {
+      "badge": "Admin",
+      "navLabel": "Navegação do admin",
+      "section": "Administração",
+      "attempts": "Tentativas"
+    },
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "status": {
+      "THEORY": "Teoria",
+      "CHALLENGE": "Code challenge",
+      "ANALYZING": "Analisando",
+      "DEFENSE": "Defesa",
+      "EVALUATING": "Avaliando",
+      "APPROVED": "Aprovada",
+      "FAILED": "Reprovada",
+      "PAUSED": "Pausada"
+    },
+    "filters": {
+      "label": "Filtros",
+      "track": "Trilha",
+      "status": "Status",
+      "hasSignals": "Com sinais",
+      "statuses": {
+        "IN_PROGRESS": "Em andamento",
+        "PAUSED": "Pausada",
+        "APPROVED": "Aprovada",
+        "FAILED": "Reprovada"
+      }
+    },
+    "list": {
+      "title": "Tentativas",
+      "count": "{total} tentativas · {shown} nesta página",
+      "empty": "Nenhuma tentativa com esses filtros.",
+      "candidate": "Candidato",
+      "track": "Trilha",
+      "status": "Status",
+      "score": "Nota",
+      "signals": "Sinais",
+      "updated": "Atualizado",
+      "signalCount": "{count, plural, one {# sinal} other {# sinais}}",
+      "noSignals": "Nenhum"
+    },
+    "pagination": {
+      "label": "Paginação",
+      "previous": "Anterior",
+      "next": "Próxima",
+      "position": "Página {page} de {total}"
+    },
+    "detail": {
+      "breadcrumb": "Caminho",
+      "attempts": "Tentativas",
+      "notFound": "Tentativa não encontrada.",
+      "revoked": "Certificado revogado. Motivo: {reason}"
+    },
+    "actions": {
+      "resume": "Retomar tentativa",
+      "resetCooldown": "Zerar carência",
+      "revoke": "Revogar certificado",
+      "error": "Não foi possível concluir a ação. Veja o estado atual e tente de novo."
+    },
+    "scores": {
+      "title": "Notas",
+      "theory": "Teoria",
+      "challenge": "Code challenge",
+      "defense": "Defesa",
+      "final": "Final"
+    },
+    "signals": {
+      "title": "Sinais de integridade",
+      "note": "Só o admin vê. Nenhum sinal muda a nota sozinho.",
+      "empty": "Nenhum sinal registrado.",
+      "times": "{count, plural, one {# vez} other {# vezes}}",
+      "commitShare": "Um commit com {percent}% das linhas do diff final",
+      "refs": {
+        "THEORY": "nas questões {refs}",
+        "DEFENSE": "nas perguntas {refs}",
+        "CHALLENGE": "{refs}"
+      },
+      "during": {
+        "THEORY": "a teoria",
+        "CHALLENGE": "o code challenge",
+        "DEFENSE": "a defesa"
+      },
+      "kinds": {
+        "TAB_SWITCH": "Troca de aba durante {stage}",
+        "WINDOW_BLUR": "Perda de foco durante {stage}",
+        "PASTE_ATTEMPT": "Tentativa de colar durante {stage}",
+        "COPY_ATTEMPT": "Tentativa de copiar durante {stage}",
+        "QUICK_ANSWER_AFTER_RETURN": "Resposta rápida após voltar durante {stage}",
+        "CONCENTRATED_COMMIT": "Commit concentrado"
+      }
+    },
+    "alerts": {
+      "title": "Alertas técnicos",
+      "empty": "Nenhum alerta técnico.",
+      "open": "Aberto às {opened}",
+      "resolved": "Aberto às {opened}; resolvido às {resolved}",
+      "kinds": {
+        "AI_UNAVAILABLE": "Serviço de IA sem resposta",
+        "GITHUB_UNAVAILABLE": "GitHub indisponível",
+        "CLAUDE_UNAVAILABLE": "Modelo de IA indisponível",
+        "COST_CEILING": "Teto de custo de IA atingido"
+      }
+    },
+    "revoke": {
+      "title": "Revogar este certificado?",
+      "warning": "A página de verificação passa a mostrar “Certificado revogado” para qualquer pessoa. Não é possível desfazer.",
+      "reason": "Motivo",
+      "hint": "Obrigatório. Fica no registro da tentativa.",
+      "required": "Informe o motivo, com pelo menos {min} caracteres.",
+      "cancel": "Cancelar",
+      "confirm": "Revogar certificado",
+      "error": "Não foi possível revogar. Tente de novo.",
+      "alreadyRevoked": "Este certificado já foi revogado."
+    }
   }
 }

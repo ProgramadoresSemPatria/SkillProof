@@ -1846,8 +1846,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: filtros viram parâmetros da API; revogar exige motivo
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: filtros viram parâmetros da API; revogar exige motivo
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
