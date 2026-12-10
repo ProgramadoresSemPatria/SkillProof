@@ -1031,7 +1031,7 @@ T88 → T89
 
 #### T38: Webhook de push
 
-**What**: `POST /v1/webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
+**What**: `POST /webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
 **Where**: `backend/src/webhooks/github-webhook.controller.ts`
 **Depends on**: T37
 **Reuses**: `@octokit/webhooks`
