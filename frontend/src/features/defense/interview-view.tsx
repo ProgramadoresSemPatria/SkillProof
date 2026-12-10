@@ -62,7 +62,7 @@ function PastTurns({ turns }: { turns: DefenseState['turns'] }) {
         <div key={turn.index} className="flex flex-col gap-4">
           <div className="flex gap-3">
             <InterviewerAvatar />
-            <div className="max-w-[44rem] rounded-card border border-card-border bg-option p-4">
+            <div className="min-w-0 max-w-[44rem] rounded-card border border-card-border bg-option p-4">
               <span className="mb-2 inline-flex rounded-full bg-chip px-3 py-1 text-caption font-bold">
                 {t('questionTag', { index: turn.index })}
               </span>
@@ -72,7 +72,7 @@ function PastTurns({ turns }: { turns: DefenseState['turns'] }) {
           {turn.expired ? (
             <p className="self-end text-caption text-warn">{t('expired')}</p>
           ) : (
-            <div className="max-w-[44rem] self-end rounded-card border border-purple bg-purple-soft p-4 text-small whitespace-pre-wrap">
+            <div className="min-w-0 max-w-[44rem] self-end rounded-card border border-purple bg-purple-soft p-4 text-small break-words whitespace-pre-wrap">
               {turn.answer}
             </div>
           )}
@@ -205,13 +205,13 @@ export function InterviewView({ state, pending, error, onAnswer, onExpire }: Int
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <section className="flex max-h-[calc(100vh-20rem)] min-h-[28rem] flex-col rounded-card border border-card-border bg-card">
+        <section className="flex max-h-[calc(100dvh-6rem)] min-h-[28rem] min-w-0 flex-col rounded-card border border-card-border bg-card lg:max-h-[calc(100vh-20rem)]">
           <div ref={conversation} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
             <PastTurns turns={state.turns} />
             {question ? (
               <div className="flex gap-3">
                 <InterviewerAvatar />
-                <div className="max-w-[44rem] rounded-card border border-card-border bg-option p-4">
+                <div className="min-w-0 max-w-[44rem] rounded-card border border-card-border bg-option p-4">
                   <span className="mb-2 inline-flex rounded-full bg-chip px-3 py-1 text-caption font-bold text-purple">
                     ✦ {t('interview.basedOnCode')}
                   </span>
