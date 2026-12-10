@@ -2,7 +2,8 @@ import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HashingService } from '../src/auth/hashing.service';
 import { SessionService } from '../src/auth/session.service';
 import { createApp } from '../src/create-app';
 
@@ -63,6 +64,23 @@ describe('auth session (login, refresh, logout)', () => {
 
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('ISSUE-65 verifica a senha contra um hash fixo mesmo quando o e-mail não existe', async () => {
+    const hashing = app.get(HashingService);
+    const verifySpy = vi.spyOn(hashing, 'verify');
+
+    try {
+      const res = await request(app.getHttpServer())
+        .post('/v1/auth/login')
+        .send({ email: 'nao-existe@example.com', password: 'qualquer-coisa' });
+
+      expect(res.status).toBe(401);
+      expect(res.body.code).toBe('INVALID_CREDENTIALS');
+      expect(verifySpy).toHaveBeenCalledTimes(1);
+    } finally {
+      verifySpy.mockRestore();
+    }
   });
 
   it('AUTH-06 bloqueia por 15 min no 5º erro consecutivo, mesmo com a senha certa', async () => {
