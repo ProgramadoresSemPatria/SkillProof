@@ -21,7 +21,7 @@ export function CodeForm({ defaultCode = '' }: { defaultCode?: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
       <label className="sr-only" htmlFor={inputId}>
         {t('label')}
       </label>
