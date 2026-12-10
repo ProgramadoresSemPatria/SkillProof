@@ -10,8 +10,7 @@ type TheoryResult = Schemas['TheoryResult'];
 /** Nota mínima da teoria (THEO-08); o contrato não a devolve. */
 const PASSING_SCORE = 60;
 
-/** A T79 troca este destino pela tela do code challenge. */
-const NEXT_STAGE_HREF = '/dashboard';
+const NEXT_STAGE_HREF = '/attempt/challenge';
 const DASHBOARD_HREF = '/dashboard';
 
 const RING_RADIUS = 52;
