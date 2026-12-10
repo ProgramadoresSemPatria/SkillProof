@@ -419,6 +419,19 @@ paths:
                     status: 423
                     code: LOGIN_LOCKED
                     details: { lockedUntil: '2026-12-12T14:15:00Z' }
+        '429':
+          description: Muitas tentativas de login a partir do mesmo IP em pouco tempo (ISSUE-70)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                muitas-tentativas:
+                  value:
+                    type: about:blank
+                    title: Muitas tentativas, tente novamente em instantes
+                    status: 429
+                    code: RATE_LIMITED
 
   /v1/auth/refresh:
     post:
@@ -2145,6 +2158,7 @@ components:
         - UNAUTHENTICATED
         - FORBIDDEN
         - NOT_FOUND
+        - RATE_LIMITED
         - GITHUB_OAUTH_FAILED
         - GITHUB_IN_USE
         - GITHUB_NOT_CONNECTED

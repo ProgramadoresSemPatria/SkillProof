@@ -1,5 +1,6 @@
-import { Controller, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
+import { Controller, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBody, ApiOkResponse, ApiResponse } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { DomainError } from '../common/domain-error';
 import type { AppConfig } from '../config/config';
@@ -8,7 +9,9 @@ import { requestExample, responseExample, officialContract } from '../common/ope
 import { problemSchema } from '../common/problem.schema';
 import { buildMe } from './domain/me';
 import { meResponseSchema } from './me.schema';
+import { LOGIN_RATE_LIMIT_MAX_ATTEMPTS, LOGIN_RATE_LIMIT_TTL_MS } from './domain/login-rate-limit';
 import { validateLogin } from './domain/login-validation';
+import { LoginThrottlerGuard } from './login-throttler.guard';
 import { clearSessionCookies, setSessionCookies } from './session-cookies';
 import { SessionService } from './session.service';
 
@@ -21,6 +24,8 @@ export class SessionController {
 
   @Post('login')
   @HttpCode(200)
+  @UseGuards(LoginThrottlerGuard)
+  @Throttle({ default: { ttl: LOGIN_RATE_LIMIT_TTL_MS, limit: LOGIN_RATE_LIMIT_MAX_ATTEMPTS } })
   @ApiBody({
     schema: officialContract.components.schemas.LoginRequest,
     examples: { login: { summary: 'login', value: requestExample('/v1/auth/login', 'post', 'login') } },
@@ -70,6 +75,18 @@ export class SessionController {
         schema: problemSchema,
         examples: {
           'login-bloqueado': { summary: 'login-bloqueado', value: responseExample('/v1/auth/login', 'post', '423', 'login-bloqueado') },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Muitas tentativas de login a partir do mesmo IP (ISSUE-70)',
+    content: {
+      'application/problem+json': {
+        schema: problemSchema,
+        examples: {
+          'muitas-tentativas': { summary: 'muitas-tentativas', value: responseExample('/v1/auth/login', 'post', '429', 'muitas-tentativas') },
         },
       },
     },

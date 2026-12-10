@@ -8,6 +8,7 @@ const HTTP_ERROR_CODES: Partial<Record<number, string>> = {
   401: 'UNAUTHENTICATED',
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
+  429: 'RATE_LIMITED',
 };
 
 @Catch()
