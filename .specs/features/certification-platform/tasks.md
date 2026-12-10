@@ -435,8 +435,8 @@ T88 → T89
 
 #### T10: Cliente gerado do ai
 
-**What**: `packages/ai-client` gerado do `ai.openapi.yaml`, usado pelo `backend`.
-**Where**: `packages/ai-client/`
+**What**: `backend/src/ai-client` gerado do `ai.openapi.yaml`, usado pelo `backend`.
+**Where**: `backend/src/ai-client/` (AD-007)
 **Depends on**: T1, T8
 **Reuses**: `ai/contracts/ai.openapi.yaml`
 **Requirement**: AD-006
@@ -444,7 +444,7 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `pnpm build` gera o cliente a partir do YAML
+- [x] `pnpm --dir backend build` gera o cliente a partir do YAML
 
 **Tests**: none
 **Gate**: build
