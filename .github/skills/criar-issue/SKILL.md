@@ -10,8 +10,13 @@ description: Create GitHub issues for SkillProof with an assignee, label, type, 
    nativos de issue disponíveis. Se uma decisão de escopo for ambígua,
    pergunte antes. Não publique detalhes exploráveis de vulnerabilidades não
    corrigidas; use um canal privado aprovado.
-2. Escreva em português usando sempre esta estrutura de seções no corpo (nessa
-   ordem):
+2. Escreva issues curtas e objetivas, sem repetir contexto ou critérios.
+   Quando houver muito trabalho para uma role, crie uma issue-pai pequena para
+   acompanhar o objetivo e subissues pequenas, acionáveis e verificáveis.
+   Divida o escopo sem duplicação, registre dependências e vincule as subissues
+   à issue-pai usando o relacionamento nativo do GitHub, conforme o passo 8.
+   A issue-pai resume o objetivo; os critérios específicos ficam nas subissues.
+   Use em português esta estrutura de seções no corpo (nessa ordem):
    - `## Contexto`: origem do achado (auditoria, revisão, relato de usuário…)
      e onde/como foi identificado.
    - `## Encontrado`: o problema em si, com caminho `arquivo:linha` e trecho
