@@ -65,6 +65,43 @@ describe('auth signup', () => {
     expect(res.body.details).toEqual({ minLength: 8 });
   });
 
+  it('AUTH-03 valida caracteres Unicode e preserva a senha no cadastro e login', async () => {
+    const email = 'unicode@example.com';
+    const short = await signup({ name: 'Ana', email, password: '\u{1F600}'.repeat(4) });
+    expect(short.status).toBe(400);
+    expect(short.body).toMatchObject({ code: 'PASSWORD_TOO_SHORT', details: { minLength: 8 } });
+
+    const password = '\u{1F600}'.repeat(8);
+    const created = await signup({ name: 'Ana', email, password });
+    expect(created.status).toBe(201);
+    const login = await request(app.getHttpServer()).post('/v1/auth/login').send({ email, password });
+    expect(login.status).toBe(200);
+    expect(login.body.user.email).toBe(email);
+  });
+
+  it('AUTH-03 aplica o limite máximo a caracteres Unicode', async () => {
+    const email = 'limite@example.com';
+    const invalid = await signup({ name: 'Ana', email, password: '\u{1F600}'.repeat(129) });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      details: { fields: [{ field: 'password', code: 'INVALID_PASSWORD' }] },
+    });
+    const valid = await signup({ name: 'Ana', email, password: '\u{1F600}'.repeat(128) });
+    expect(valid.status).toBe(201);
+  });
+
+  it('AUTH-03 preserva o login de contas existentes com senha Unicode curta', async () => {
+    const email = 'existente@example.com';
+    const password = '\u{1F600}'.repeat(4);
+    const passwordHash = await new HashingService().hash(password);
+    await prisma.user.create({ data: { name: 'Ana', email, passwordHash } });
+
+    const login = await request(app.getHttpServer()).post('/v1/auth/login').send({ email, password });
+    expect(login.status).toBe(200);
+    expect(login.body.user.email).toBe(email);
+  });
+
   it('AUTH-04 armazena a senha só como hash argon2id', async () => {
     await signup({ name: 'Ana', email: 'hash@example.com', password: '12345678' });
 
