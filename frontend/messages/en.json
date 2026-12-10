@@ -12,5 +12,34 @@
     "home": "Home",
     "tracks": "Certifications",
     "certificates": "My certificates"
+  },
+  "Signup": {
+    "title": "Create your account",
+    "lead": "You connect GitHub afterwards. It is only needed from the code challenge on.",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters",
+    "submit": "Create account",
+    "submitting": "Creating account…",
+    "haveAccount": "Already have an account?",
+    "login": "Sign in",
+    "errors": {
+      "emailTaken": "Invalid email or password",
+      "passwordTooShort": "The password must have at least {min} characters.",
+      "invalidName": "Enter your name.",
+      "invalidEmail": "Enter a valid email.",
+      "invalidField": "Check this field.",
+      "generic": "We could not create the account. Try again."
+    },
+    "aside": {
+      "label": "Before you start",
+      "nameTitle": "Your name goes on the certificate.",
+      "nameBody": "Use the name a company will recognize.",
+      "repoTitle": "The challenge repository is public.",
+      "repoBody": "It lives in your GitHub account and is part of the evidence.",
+      "trackTitle": "One track per person.",
+      "trackBody": "After the certificate is issued, you cannot certify another track."
+    }
   }
 }

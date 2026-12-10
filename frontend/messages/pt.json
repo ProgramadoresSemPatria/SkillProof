@@ -12,5 +12,34 @@
     "home": "Início",
     "tracks": "Certificações",
     "certificates": "Meus certificados"
+  },
+  "Signup": {
+    "title": "Crie sua conta",
+    "lead": "Depois você conecta o GitHub. Ele só é necessário a partir do code challenge.",
+    "name": "Nome",
+    "email": "E-mail",
+    "password": "Senha",
+    "passwordHint": "Mínimo de 8 caracteres",
+    "submit": "Criar conta",
+    "submitting": "Criando conta…",
+    "haveAccount": "Já tem conta?",
+    "login": "Entrar",
+    "errors": {
+      "emailTaken": "E-mail ou senha inválidos",
+      "passwordTooShort": "A senha precisa ter no mínimo {min} caracteres.",
+      "invalidName": "Informe o seu nome.",
+      "invalidEmail": "Informe um e-mail válido.",
+      "invalidField": "Confira este campo.",
+      "generic": "Não foi possível criar a conta. Tente novamente."
+    },
+    "aside": {
+      "label": "Antes de começar",
+      "nameTitle": "Seu nome vai no certificado.",
+      "nameBody": "Use o nome que uma empresa vai reconhecer.",
+      "repoTitle": "O repositório do desafio é público.",
+      "repoBody": "Ele fica na sua conta do GitHub e entra como evidência.",
+      "trackTitle": "Uma trilha por pessoa.",
+      "trackBody": "Depois da emissão, não é possível certificar outra trilha."
+    }
   }
 }
