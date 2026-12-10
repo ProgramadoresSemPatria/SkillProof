@@ -5,9 +5,11 @@ import { DEFENSE_POLL_MS } from '@/features/defense/defense';
 import { getMessages } from '@/i18n/messages';
 import type { Schemas } from '@/lib/api/client';
 import DefensePage from './page';
+import { toast } from 'sonner';
 
 const replace = vi.fn();
 const router = { push: vi.fn(), replace };
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/attempt/defense',
   useRouter: () => router,
@@ -119,6 +121,7 @@ describe('tela da defesa', () => {
 
   afterEach(() => {
     fetchMock.mockReset();
+    vi.mocked(toast.error).mockClear();
     replace.mockReset();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -379,7 +382,12 @@ describe('tela da defesa', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Refazer a defesa/ }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível concluir. Tente de novo.');
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+        'Não foi possível concluir.',
+        expect.objectContaining({ description: 'Tente de novo.' }),
+      ),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Refazer a defesa/ })).toBeEnabled();
   });
 

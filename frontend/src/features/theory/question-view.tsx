@@ -25,13 +25,12 @@ interface QuestionViewProps {
   state: TheoryState;
   question: TheoryQuestion;
   pending: boolean;
-  error: boolean;
   onAnswer: (optionId: string) => void;
   onExpire: () => void;
 }
 
 /** Uma questão por vez, sem voltar, com o tempo restante contado pelo relógio do servidor (THEO-02..06). */
-export function QuestionView({ state, question, pending, error, onAnswer, onExpire }: QuestionViewProps) {
+export function QuestionView({ state, question, pending, onAnswer, onExpire }: QuestionViewProps) {
   const t = useTranslations('Theory');
   const [selected, setSelected] = useState<string | null>(null);
   const seconds = useCountdown(question.deadlineAt, state.serverTime);
@@ -127,11 +126,6 @@ export function QuestionView({ state, question, pending, error, onAnswer, onExpi
               {t('question.confirm')}
             </button>
           </div>
-          {error ? (
-            <p role="alert" className="mt-4 text-small text-fail">
-              {t('actionError')}
-            </p>
-          ) : null}
         </section>
 
         <QuestionMap state={state} current={question.index} />

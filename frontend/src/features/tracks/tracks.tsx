@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useMe } from '@/hooks/use-me';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import { notifyError } from '@/lib/notify';
 
 type Track = Schemas['Track'];
 
@@ -32,7 +33,6 @@ export function Tracks() {
   const { me, failed, reload } = useMe();
   const [track, setTrack] = useState<Track>('AI_ENGINEER');
   const [pending, setPending] = useState(false);
-  const [startError, setStartError] = useState(false);
 
   const blocked = me !== null && !me.eligibility.canStart;
   useEffect(() => {
@@ -46,7 +46,6 @@ export function Tracks() {
       return;
     }
     setPending(true);
-    setStartError(false);
     try {
       const { response, error } = await browserApi().POST('/v1/attempts', { body: { track } });
       if (response.ok) {
@@ -60,7 +59,7 @@ export function Tracks() {
     } catch {
       // cai na mensagem genérica abaixo
     }
-    setStartError(true);
+    notifyError(t('startError'));
     setPending(false);
   }
 
@@ -166,12 +165,6 @@ export function Tracks() {
           {t('start')}
         </button>
       </div>
-
-      {startError ? (
-        <p role="alert" className="text-small text-fail">
-          {t('startError')}
-        </p>
-      ) : null}
     </div>
   );
 }

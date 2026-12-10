@@ -15,7 +15,6 @@ const SECONDS_PER_HOUR = 3600;
 interface StartViewProps {
   state: DefenseState;
   pending: boolean;
-  error: boolean;
   onStart: () => void;
 }
 
@@ -41,9 +40,8 @@ function useAnswerSeconds(): number | null {
 }
 
 /** Defesa liberada, ainda não iniciada: prazo de 24 h para começar (DEF-01, DEF-02). */
-export function StartView({ state, pending, error, onStart }: StartViewProps) {
+export function StartView({ state, pending, onStart }: StartViewProps) {
   const t = useTranslations('Defense.start');
-  const tCommon = useTranslations('Defense');
   const format = useFormatter();
   const remaining = useCountdown(state.startDeadlineAt, state.serverTime) ?? 0;
   const answerSeconds = useAnswerSeconds();
@@ -90,11 +88,6 @@ export function StartView({ state, pending, error, onStart }: StartViewProps) {
         <button type="button" onClick={onStart} disabled={pending} className={`${PRIMARY_BUTTON} mt-6`}>
           {t('begin')} →
         </button>
-        {error ? (
-          <p role="alert" className="mt-4 text-small text-fail">
-            {tCommon('actionError')}
-          </p>
-        ) : null}
       </section>
 
       <aside className={`${CARD} self-start`}>

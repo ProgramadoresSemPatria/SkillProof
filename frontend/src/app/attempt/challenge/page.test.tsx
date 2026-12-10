@@ -5,10 +5,12 @@ import { CHALLENGE_POLL_MS } from '@/features/challenge/poll';
 import { getMessages } from '@/i18n/messages';
 import type { Schemas } from '@/lib/api/client';
 import ChallengePage from './page';
+import { toast } from 'sonner';
 
 const replace = vi.fn();
 // O `useRouter` do Next devolve sempre o mesmo objeto; o mock também, ou a carga reinicia a cada render.
 const router = { push: vi.fn(), replace };
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/attempt/challenge',
   useRouter: () => router,
@@ -269,6 +271,7 @@ describe('tela do code challenge', () => {
   afterEach(() => {
     fetchMock.mockReset();
     replace.mockReset();
+    vi.mocked(toast.error).mockClear();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -327,6 +330,49 @@ describe('tela do code challenge', () => {
 
     expect(await screen.findByText('Criando o repositório na sua conta do GitHub…')).toBeInTheDocument();
     expect(calls('POST')).toEqual(['/retry-provision']);
+  });
+
+  it('erro ao iniciar o desafio mostra a mensagem do termo em toast, e não a chave da tradução', async () => {
+    serve(DESAFIO_TERMO, { '/start': () => problem(500, 'INTERNAL') });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar desafio/ }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Não foi possível iniciar o desafio.',
+        expect.objectContaining({ description: 'Tente de novo.' }),
+      ),
+    );
+  });
+
+  it('erro ao tentar criar o repositório de novo mostra a mensagem da criação em toast', async () => {
+    serve(DESAFIO_ERRO_REPO, { '/retry-provision': () => problem(500, 'INTERNAL') });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Não foi possível tentar de novo.',
+        expect.objectContaining({ description: 'Tente mais uma vez.' }),
+      ),
+    );
+  });
+
+  it('erro ao enviar a etapa mostra a mensagem do envio em toast', async () => {
+    serve(CODE_CHALLENGE, { '/steps/2/submit': () => problem(500, 'INTERNAL') });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Enviar etapa 2/ }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Não foi possível concluir a ação.',
+        expect.objectContaining({ description: 'Tente de novo.' }),
+      ),
+    );
   });
 
   it('CHAL-05 mostra as três etapas com o estado de cada uma e os arquivos permitidos da atual', async () => {

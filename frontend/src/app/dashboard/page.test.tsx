@@ -1,13 +1,15 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
 import type { Schemas } from '@/lib/api/client';
 import DashboardPage from './page';
+import { toast } from 'sonner';
 
 // As datas saem no fuso do navegador; o teste fixa o fuso.
 process.env.TZ = 'UTC';
 
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard' }));
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -106,6 +108,8 @@ describe('dashboard', () => {
   });
 
   afterEach(() => {
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(toast.success).mockClear();
     fetchMock.mockReset();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -249,7 +253,7 @@ describe('dashboard', () => {
     fetchMock.mockResolvedValue(Response.json(NONE));
     await renderDashboard({ github: 'connected' });
 
-    expect(screen.getByText('GitHub conectado.')).toBeInTheDocument();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('GitHub conectado.', expect.anything()));
     await screen.findByText('Escolher trilha');
   });
 
@@ -257,7 +261,9 @@ describe('dashboard', () => {
     fetchMock.mockResolvedValue(Response.json(NONE));
     await renderDashboard({ github: 'error', code: 'GITHUB_OAUTH_FAILED' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível conectar ao GitHub');
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Não foi possível conectar ao GitHub'), expect.anything()),
+    );
     await screen.findByText('Escolher trilha');
   });
 
@@ -265,7 +271,9 @@ describe('dashboard', () => {
     fetchMock.mockResolvedValue(Response.json(NONE));
     await renderDashboard({ github: 'error', code: 'GITHUB_IN_USE' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Esta conta do GitHub já está em uso.');
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Esta conta do GitHub já está em uso.', expect.anything()),
+    );
     await screen.findByText('Escolher trilha');
   });
 });

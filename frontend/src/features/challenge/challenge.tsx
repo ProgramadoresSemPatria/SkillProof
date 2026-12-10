@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import { notifyError } from '@/lib/notify';
 import { ClosedView } from './closed-view';
 import { CHALLENGE_POLL_MS } from './poll';
 import { ProvisionView } from './provision-view';
@@ -36,6 +37,9 @@ function leaveTarget(state: ChallengeState): string | null {
   return state.status === 'FAILED' ? RESULT_HREF : null;
 }
 
+/** Mensagem do toast de erro, por etapa da tela do desafio. */
+type ActionErrorKey = 'terms.actionError' | 'provision.actionError' | 'steps.actionError';
+
 /**
  * Carrega o estado do desafio e escolhe a tela pelo que a API devolve (CHAL-01..06, CHAL-09..13, CHAL-17, CHAL-24).
  * Nota, prazo e decisão de cada etapa são do servidor: o web só mostra e pede as ações.
@@ -45,7 +49,6 @@ export function Challenge() {
   const router = useRouter();
   const [state, setState] = useState<ChallengeState | null>(null);
   const [failed, setFailed] = useState(false);
-  const [actionError, setActionError] = useState(false);
   const [pending, setPending] = useState(false);
   // Na 1ª reprovação, refazer passa de novo pelo termo antes do `start` (CHAL-19).
   const [redoing, setRedoing] = useState(false);
@@ -107,13 +110,15 @@ export function Challenge() {
     }
   }, [target, router]);
 
-  /** Roda uma ação; `action` devolve o estado novo, ou `null` quando a API recusou. */
-  async function run(action: () => Promise<ChallengeState | null | 'reload'>) {
+  /**
+   * Roda uma ação; `action` devolve o estado novo, ou `null` quando a API recusou. `errorKey` escolhe a
+   * mensagem do toast: cada etapa da tela (termo, criação do repositório, envio) tem a sua.
+   */
+  async function run(action: () => Promise<ChallengeState | null | 'reload'>, errorKey: ActionErrorKey) {
     if (pending) {
       return;
     }
     setPending(true);
-    setActionError(false);
     try {
       const next = await action();
       if (next === 'reload') {
@@ -123,10 +128,10 @@ export function Challenge() {
         latestLoad.current += 1;
         setState(next);
       } else {
-        setActionError(true);
+        notifyError(t(errorKey));
       }
     } catch {
-      setActionError(true);
+      notifyError(t(errorKey));
     } finally {
       setPending(false);
     }
@@ -138,13 +143,13 @@ export function Challenge() {
         body: { acceptTerms: true },
       });
       return data ?? null;
-    });
+    }, 'terms.actionError');
 
   const retryProvision = () =>
     run(async () => {
       const { data } = await browserApi().POST('/v1/attempts/current/challenge/retry-provision');
       return data ?? null;
-    });
+    }, 'provision.actionError');
 
   const submitStep = (step: number) =>
     run(async () => {
@@ -153,13 +158,13 @@ export function Challenge() {
       });
       // A resposta é só o envio; o estado da etapa vem da consulta.
       return data ? 'reload' : null;
-    });
+    }, 'steps.actionError');
 
   const finish = () =>
     run(async () => {
       const { data } = await browserApi().POST('/v1/attempts/current/challenge/finish');
       return data ?? null;
-    });
+    }, 'steps.actionError');
 
   if (failed) {
     return (
@@ -186,18 +191,17 @@ export function Challenge() {
 
   switch (state.status) {
     case 'NOT_STARTED':
-      return <TermsView state={state} pending={pending} error={actionError} onStart={() => void start()} />;
+      return <TermsView state={state} pending={pending} onStart={() => void start()} />;
     case 'PROVISIONING':
     case 'PROVISION_FAILED':
       return (
-        <ProvisionView state={state} pending={pending} error={actionError} onRetry={() => void retryProvision()} />
+        <ProvisionView state={state} pending={pending} onRetry={() => void retryProvision()} />
       );
     case 'IN_PROGRESS':
       return (
         <StepsView
           state={state}
           pending={pending}
-          error={actionError}
           onSubmit={(step) => void submitStep(step)}
           onFinish={() => void finish()}
           onExpire={() => void load(true)}
@@ -208,7 +212,7 @@ export function Challenge() {
     case 'RETRY_AVAILABLE':
       // O `start` da refação cria um repositório novo com seed nova e devolve `PROVISIONING`.
       return redoing ? (
-        <TermsView state={state} pending={pending} error={actionError} onStart={() => void start()} />
+        <TermsView state={state} pending={pending} onStart={() => void start()} />
       ) : (
         <RetryView state={state} onRedo={() => setRedoing(true)} />
       );

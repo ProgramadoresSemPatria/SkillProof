@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
 import type { Schemas } from '@/lib/api/client';
 import AdminAttemptPage from './page';
+import { toast } from 'sonner';
 
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/admin/attempts/7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f',
   useRouter: () => ({ push: vi.fn() }),
@@ -85,6 +87,7 @@ describe('detalhe da tentativa no admin', () => {
 
   afterEach(() => {
     fetchMock.mockReset();
+    vi.mocked(toast.error).mockClear();
     vi.unstubAllGlobals();
   });
 
@@ -232,7 +235,7 @@ describe('detalhe da tentativa no admin', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Retomar tentativa' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível concluir a ação');
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Não foi possível concluir a ação'), expect.anything()));
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 

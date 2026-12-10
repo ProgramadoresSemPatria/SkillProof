@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import { notifyError } from '@/lib/notify';
 import { RevokeDialog } from './revoke-dialog';
 import { StatusBadge } from './status-badge';
 
@@ -33,7 +34,6 @@ export function AttemptDetail({ id }: { id: string }) {
   const [data, setData] = useState<Detail | null>(null);
   const [state, setState] = useState<LoadState>('loading');
   const [pending, setPending] = useState(false);
-  const [actionError, setActionError] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
 
@@ -66,16 +66,15 @@ export function AttemptDetail({ id }: { id: string }) {
       return;
     }
     setPending(true);
-    setActionError(false);
     try {
       const { response } = await action();
       if (!response.ok) {
-        setActionError(true);
+        notifyError(t('actions.error'));
       }
       // Mesmo numa recusa (ex.: 409) o estado real pode ser outro; vale reler.
       await load();
     } catch {
-      setActionError(true);
+      notifyError(t('actions.error'));
     } finally {
       setPending(false);
     }
@@ -224,12 +223,6 @@ export function AttemptDetail({ id }: { id: string }) {
           ) : null}
         </div>
       </div>
-
-      {actionError ? (
-        <p role="alert" className="text-small text-fail">
-          {t('actions.error')}
-        </p>
-      ) : null}
 
       {data.certificate?.status === 'REVOKED' ? (
         <p className="rounded-card border border-fail-border bg-fail-bg p-4 text-small text-fail">

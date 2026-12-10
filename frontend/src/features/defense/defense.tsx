@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CARD } from '@/features/challenge/styles';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import { notifyError } from '@/lib/notify';
 import { InterviewView } from './interview-view';
 import { RetryView } from './retry-view';
 import { StartView } from './start-view';
@@ -63,7 +64,6 @@ export function Defense() {
   const router = useRouter();
   const [state, setState] = useState<DefenseState | null>(null);
   const [failed, setFailed] = useState(false);
-  const [actionError, setActionError] = useState(false);
   const [pending, setPending] = useState(false);
   const [polls, setPolls] = useState(0);
   // Só a consulta mais recente muda a tela, ou uma resposta velha desfaz um estado novo.
@@ -128,10 +128,9 @@ export function Defense() {
       return;
     }
     setPending(true);
-    setActionError(false);
     try {
       if (!(await action())) {
-        setActionError(true);
+        notifyError(t('actionError'));
       }
     } finally {
       setPending(false);
@@ -220,17 +219,16 @@ export function Defense() {
       )}
 
       {state.status === 'AWAITING_START' ? (
-        <StartView state={state} pending={pending} error={actionError} onStart={() => void start()} />
+        <StartView state={state} pending={pending} onStart={() => void start()} />
       ) : state.status === 'RETRY_AVAILABLE' ? (
         // Refazer usa o mesmo `start`: a API gera perguntas novas sobre o mesmo SHA (DEF-12).
-        <RetryView state={state} pending={pending} error={actionError} onRedo={() => void start()} />
+        <RetryView state={state} pending={pending} onRedo={() => void start()} />
       ) : state.status === 'EVALUATING' ? (
         <EvaluatingView total={state.totalQuestions} />
       ) : (
         <InterviewView
           state={state}
           pending={pending}
-          error={actionError}
           onAnswer={(turnIndex, text) => void answer(turnIndex, text)}
           onExpire={() => void load()}
         />

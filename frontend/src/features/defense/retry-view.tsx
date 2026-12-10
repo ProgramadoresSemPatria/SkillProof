@@ -19,7 +19,6 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 interface RetryViewProps {
   state: DefenseState;
   pending: boolean;
-  error: boolean;
   onRedo: () => void;
 }
 
@@ -28,9 +27,8 @@ interface RetryViewProps {
  * da nova janela, e deixa refazer. A nota pode faltar quando a reprovação foi por não iniciar
  * a defesa no prazo (DEF-02); o prazo só aparece se ainda estiver à frente do relógio do servidor.
  */
-export function RetryView({ state, pending, error, onRedo }: RetryViewProps) {
+export function RetryView({ state, pending, onRedo }: RetryViewProps) {
   const t = useTranslations('Defense.redo');
-  const tCommon = useTranslations('Defense');
   const format = useFormatter();
 
   const score = state.result?.score ?? null;
@@ -88,11 +86,6 @@ export function RetryView({ state, pending, error, onRedo }: RetryViewProps) {
               {t('toDashboard')}
             </Link>
           </div>
-          {error ? (
-            <p role="alert" className="mt-4 text-small text-fail">
-              {tCommon('actionError')}
-            </p>
-          ) : null}
         </div>
       </section>
 

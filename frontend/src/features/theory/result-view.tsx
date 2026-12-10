@@ -41,12 +41,11 @@ interface ResultViewProps {
   state: TheoryState;
   result: TheoryResult;
   pending: boolean;
-  error: boolean;
   onRedo: () => void;
 }
 
 /** Resultado da etapa: aprovada, pode refazer (THEO-10) ou tentativa encerrada (THEO-08, THEO-09). */
-export function ResultView({ state, result, pending, error, onRedo }: ResultViewProps) {
+export function ResultView({ state, result, pending, onRedo }: ResultViewProps) {
   const t = useTranslations('Theory.result');
   const common = useTranslations('Theory');
   const locale = useLocale();
@@ -122,11 +121,6 @@ export function ResultView({ state, result, pending, error, onRedo }: ResultView
               </Link>
             )}
           </div>
-          {error ? (
-            <p role="alert" className="mt-4 text-small text-fail">
-              {common('actionError')}
-            </p>
-          ) : null}
         </div>
       </section>
 
