@@ -13,9 +13,9 @@ type Stage = Schemas['Stage'];
 
 const CARD = 'rounded-card border border-card-border bg-card';
 const PRIMARY_BUTTON =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-control bg-purple px-6 py-3 text-center text-small font-bold text-white transition-opacity hover:opacity-90';
+  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-purple px-6 text-small font-bold whitespace-nowrap text-white transition-opacity hover:opacity-90';
 const SECONDARY_BUTTON =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-control border border-card-border px-5 py-3 text-center text-small font-bold transition-colors hover:bg-option';
+  'inline-flex h-12 items-center justify-center gap-2 rounded-control border border-card-border px-5 text-small font-bold whitespace-nowrap transition-colors hover:bg-option';
 
 /** Rota de cada etapa da tentativa (design.md, rotas do web). */
 const ATTEMPT_ROUTES: Record<Schemas['AttemptStatus'], string> = {
