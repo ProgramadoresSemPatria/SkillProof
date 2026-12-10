@@ -4,6 +4,28 @@ O SkillProof é um projeto de hackathon para certificar habilidades técnicas. A
 
 **Estado atual:** já é possível criar uma conta em `/signup` e manter a sessão com cookies. O NestJS persiste contas e sessões no PostgreSQL; o serviço de IA expõe rotas de revisão e defesa. A jornada de certificação ainda não funciona de ponta a ponta.
 
+## Endpoints da API (backend)
+
+Todas as rotas vivem sob o prefixo `/v1`. Erros seguem RFC 9457
+(`application/problem+json`), com `code` estável documentado no Swagger.
+
+| Rota | Método | O que faz |
+|---|---|---|
+| `/v1/health` | `GET` | Saúde da API, sem autenticação. |
+| `/v1/auth/signup` | `POST` | Cria a conta e já retorna `201` com os cookies de sessão definidos. |
+| `/v1/auth/login` | `POST` | Autentica e define os cookies de sessão; bloqueia por 15min após 5 erros seguidos. |
+| `/v1/auth/refresh` | `POST` | Rotaciona o refresh token e renova os cookies. |
+| `/v1/auth/logout` | `POST` | Revoga a sessão atual e limpa os cookies. |
+| `/v1/me` | `GET` | Identifica o usuário autenticado pelo cookie `access_token`. |
+
+### Acessar o Swagger
+
+Com a API local rodando (veja "Executar localmente" abaixo), abra
+<http://localhost:3001/v1/docs>. A UI reflete o [contrato oficial](backend/contracts/api.openapi.yaml):
+exemplos de requisição/resposta, status e `code` de erro por rota. Localmente
+dá pra testar as chamadas direto pela UI ("Try it out"); em produção
+(`NODE_ENV=production`) o Swagger fica somente leitura, sem envio pela UI.
+
 ## Arquitetura atual
 
 ```mermaid
