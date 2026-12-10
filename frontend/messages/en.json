@@ -128,7 +128,7 @@
       "expiredNextShort": "The next question has already started.",
       "map": {
         "title": "Questions",
-        "answered": "Answered",
+        "closed": "Closed",
         "current": "Current",
         "pending": "Pending",
         "expired": "Expired",

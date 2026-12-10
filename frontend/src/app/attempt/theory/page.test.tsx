@@ -142,6 +142,48 @@ describe('tela da teoria', () => {
     expect(screen.getByTitle('Expirada')).toHaveTextContent('7');
   });
 
+  it('o painel não marca como respondida uma questão anterior de estado desconhecido', async () => {
+    fetchMock.mockResolvedValue(Response.json(EXPIRADA));
+    await renderTheory();
+
+    await screen.findByRole('heading', { name: 'Questão 8 de 15' });
+    expect(screen.queryByTitle('Respondida')).not.toBeInTheDocument();
+    expect(screen.getAllByTitle('Encerrada').map((item) => item.textContent)).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(screen.getByTitle('Atual')).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByTitle('Atual')).toHaveTextContent('8');
+    expect(screen.getAllByTitle('Pendente')).toHaveLength(7);
+  });
+
+  it('com duas expirações, só a última informada vira expirada e a anterior não é dada como respondida', async () => {
+    const primeira: TheoryState = {
+      ...BASE,
+      answeredCount: 3,
+      current: { ...BASE.current!, index: 4 },
+      lastExpiredIndex: 3,
+    };
+    const segunda: TheoryState = {
+      ...BASE,
+      answeredCount: 5,
+      current: { ...BASE.current!, index: 6 },
+      lastExpiredIndex: 5,
+    };
+    fetchMock.mockResolvedValueOnce(Response.json(primeira)).mockResolvedValueOnce(Response.json(segunda));
+    await renderTheory();
+
+    await screen.findByRole('heading', { name: 'Questão 4 de 15' });
+    expect(screen.getByTitle('Expirada')).toHaveTextContent('3');
+
+    fireEvent.click(screen.getByRole('radio', { name: /Exigir citação/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar resposta' }));
+
+    await screen.findByRole('heading', { name: 'Questão 6 de 15' });
+    // A 3 deixa de ser conhecida como expirada: a API só informa a última.
+    expect(screen.getByTitle('Expirada')).toHaveTextContent('5');
+    expect(screen.queryByTitle('Respondida')).not.toBeInTheDocument();
+    expect(screen.getAllByTitle('Encerrada').map((item) => item.textContent)).toEqual(['1', '2', '3', '4']);
+    expect(screen.getByTitle('Atual')).toHaveTextContent('6');
+  });
+
   it('QUESTION_INDEX_MISMATCH recarrega o estado em vez de mostrar erro', async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json(BASE))
