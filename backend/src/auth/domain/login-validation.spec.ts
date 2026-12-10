@@ -9,11 +9,11 @@ describe('validateLogin', () => {
 
   it('recusa quando email está ausente', () => {
     const result = validateLogin({ password: 'x' });
-    expect(result).toEqual({ ok: false, fields: ['email'] });
+    expect(result).toEqual({ ok: false, fields: [{ field: 'email', code: 'INVALID_EMAIL' }] });
   });
 
   it('recusa quando senha está ausente', () => {
     const result = validateLogin({ email: 'ana@example.com' });
-    expect(result).toEqual({ ok: false, fields: ['password'] });
+    expect(result).toEqual({ ok: false, fields: [{ field: 'password', code: 'INVALID_PASSWORD' }] });
   });
 });
