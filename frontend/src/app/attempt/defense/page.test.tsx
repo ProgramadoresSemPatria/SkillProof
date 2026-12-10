@@ -305,15 +305,14 @@ describe('tela da defesa', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(DEFENSE_POLL_MS + 100);
     });
-    // A tela de resultado é a T82: até lá, o dashboard mostra a tentativa.
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/result'));
   });
 
-  it.each(['PASSED', 'RETRY_AVAILABLE', 'FAILED'] as const)('volta ao dashboard com a defesa em %s', async (status) => {
+  it.each(['PASSED', 'RETRY_AVAILABLE', 'FAILED'] as const)('segue para o resultado com a defesa em %s', async (status) => {
     fetchMock.mockImplementation(async () => Response.json({ ...AVALIANDO, status }));
     await renderDefense();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/result'));
   });
 
   it.each([404, 409])('volta ao dashboard quando a API responde %i', async (status) => {

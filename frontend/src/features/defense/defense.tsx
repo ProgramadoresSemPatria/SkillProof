@@ -15,8 +15,9 @@ type DefenseState = Schemas['DefenseState'];
 export const DEFENSE_POLL_MS = 3000;
 
 const DASHBOARD_HREF = '/dashboard';
+const RESULT_HREF = '/attempt/result';
 
-/** Estados em que a defesa já tem desfecho: a tela do resultado é a T82. */
+/** Estados em que a defesa já tem desfecho: a tela do resultado mostra o que aconteceu. */
 const FINISHED: ReadonlyArray<DefenseState['status']> = ['PASSED', 'RETRY_AVAILABLE', 'FAILED'];
 
 function EvaluatingView({ total }: { total: number }) {
@@ -113,7 +114,7 @@ export function Defense() {
   const finished = state !== null && FINISHED.includes(state.status);
   useEffect(() => {
     if (finished) {
-      router.replace(DASHBOARD_HREF);
+      router.replace(RESULT_HREF);
     }
   }, [finished, router]);
 
