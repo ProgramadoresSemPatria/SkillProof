@@ -87,13 +87,13 @@ export function Tracks() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <fieldset className="grid gap-5 md:grid-cols-3">
+    <div className="flex flex-col gap-5 md:gap-[clamp(0.75rem,2vh,1.25rem)]">
+      <fieldset className="grid gap-5 md:grid-cols-3 md:gap-[clamp(0.75rem,2vh,1.25rem)]">
         <legend className="sr-only">{t('legend')}</legend>
         {TRACKS.map((value) => (
           <label
             key={value}
-            className="flex cursor-pointer flex-col gap-3 rounded-card border border-card-border bg-card p-6 transition-colors has-checked:border-purple has-checked:bg-purple-soft has-focus-visible:outline-2 has-focus-visible:outline-purple"
+            className="flex cursor-pointer flex-col gap-3 rounded-card border border-card-border bg-card p-6 md:p-[clamp(1rem,2.4vh,1.5rem)] transition-colors has-checked:border-purple has-checked:bg-purple-soft has-focus-visible:outline-2 has-focus-visible:outline-purple"
           >
             <input
               type="radio"
@@ -132,7 +132,7 @@ export function Tracks() {
         </section>
       )}
 
-      <section aria-labelledby="tracks-how-title" className="rounded-card border border-card-border bg-card p-6">
+      <section aria-labelledby="tracks-how-title" className="rounded-card border border-card-border bg-card p-6 md:p-[clamp(1rem,2.4vh,1.5rem)]">
         <h2 id="tracks-how-title" className="font-title text-title-3 font-bold">
           {t('how.title')}
         </h2>
@@ -154,8 +154,10 @@ export function Tracks() {
         </ol>
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-prose text-caption text-fg-subtle">{t('hint')}</p>
+      {/* Em computador a barra da ação fica colada no fim da janela: se o conteúdo passar da altura, só ele rola e
+          o botão continua à vista. */}
+      <div className="flex flex-wrap items-center justify-between gap-4 md:sticky md:bottom-0 md:z-10 md:-mx-8 md:-mb-8 md:border-t md:border-line md:bg-canvas md:px-8 md:py-4">
+        <p className="max-w-prose text-caption text-fg-subtle md:max-w-3xl md:flex-1">{t('hint')}</p>
         <button
           type="button"
           onClick={() => void start()}

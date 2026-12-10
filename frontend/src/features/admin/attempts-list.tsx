@@ -218,7 +218,7 @@ export function AttemptsList() {
             </div>
           )}
           {totalPages > 1 ? (
-            <nav aria-label={t('pagination.label')} className="mt-4 flex items-center justify-end gap-3">
+            <nav aria-label={t('pagination.label')} className="mt-4 flex items-center justify-end gap-3 md:sticky md:bottom-0 md:border-t md:border-line md:bg-card md:py-3">
               <button
                 type="button"
                 disabled={filters.page <= 1}
