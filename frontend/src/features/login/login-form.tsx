@@ -45,7 +45,8 @@ export function LoginForm({ next }: { next: string }) {
     if (!lockedUntil) {
       return;
     }
-    const timer = setTimeout(() => setLockedUntil(null), Math.max(0, lockedUntil.getTime() - Date.now()));
+    const remaining = Math.max(0, lockedUntil.getTime() - Date.now());
+    const timer = setTimeout(() => setLockedUntil(null), remaining);
     return () => clearTimeout(timer);
   }, [lockedUntil]);
 
@@ -60,13 +61,16 @@ export function LoginForm({ next }: { next: string }) {
     setFormError(null);
     try {
       const { response, error } = await browserApi().POST('/v1/auth/login', {
-        body: { email: String(data.get('email') ?? ''), password: String(data.get('password') ?? '') },
+        body: {
+          email: String(data.get('email') ?? ''),
+          password: String(data.get('password') ?? ''),
+        },
       });
       if (response.ok) {
         router.push(next);
         return;
       }
-      const until = response.status === 423 ? lockedUntilOf(error) : null;
+      const until = error?.code === 'LOGIN_LOCKED' ? lockedUntilOf(error) : null;
       if (until) {
         setLockedUntil(until);
       } else {
@@ -100,7 +104,9 @@ export function LoginForm({ next }: { next: string }) {
             </p>
           </div>
         </div>
-      ) : formError ? (
+      ) : null}
+
+      {!locked && formError ? (
         <p role="alert" className="text-small text-fail">
           {formError}
         </p>
