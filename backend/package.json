@@ -13,6 +13,7 @@
     "start:dev": "pnpm generate:ai && tsx watch src/main.ts",
     "typecheck": "pnpm generate:ai && tsc --noEmit",
     "lint": "eslint .",
+    "content:sync": "tsx src/content/sync.ts",
     "test": "pnpm generate:ai && vitest run --project unit && vitest run --project e2e"
   },
   "dependencies": {
