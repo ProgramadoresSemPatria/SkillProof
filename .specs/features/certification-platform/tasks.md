@@ -1553,8 +1553,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Mesma seed e run id → mesmos dados; run id diferente → dados diferentes
-- [ ] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
+- [x] Mesma seed e run id → mesmos dados; run id diferente → dados diferentes
+- [x] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-grader
