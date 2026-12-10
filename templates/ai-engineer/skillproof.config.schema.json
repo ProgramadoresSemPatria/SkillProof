@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "skillproof.config.json da trilha AI Engineer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seed", "variant", "retrieval", "output", "generation", "steps"],
+  "properties": {
+    "seed": { "type": "string", "minLength": 1 },
+    "variant": { "type": "string", "minLength": 1 },
+    "retrieval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["topK", "minScore"],
+      "properties": {
+        "topK": { "type": "integer", "minimum": 1 },
+        "minScore": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["answerField", "citationsField"],
+      "properties": {
+        "answerField": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$", "not": { "const": "refused" } },
+        "citationsField": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$", "not": { "const": "refused" } }
+      }
+    },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxAttempts", "maxOutputTokens", "refusalMessage"],
+      "properties": {
+        "maxAttempts": { "type": "integer", "minimum": 1 },
+        "maxOutputTokens": { "type": "integer", "minimum": 1 },
+        "refusalMessage": { "type": "string", "minLength": 1 }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["number", "title", "allowedFiles"],
+        "properties": {
+          "number": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "title": { "type": "string" },
+          "allowedFiles": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

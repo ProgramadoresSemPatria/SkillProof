@@ -92,10 +92,10 @@
 ### Matheus
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: CI do `ai/` (a parte da T6 que é de quem toca o `ai/`) na branch `chore/ci-ai`. T10 mergeada pelo PR #35. T48 em stand-by a pedido do Matheus
-- **Completed**: T3, T10, T12, T44, T45, T46 e T47. `.github/workflows/ci-ai.yml`: `uv sync --locked`, ruff (lint e formatação), mypy e pytest, em PR que toque `ai/` e em push na `main`. A T6 segue desmarcada: falta o `ci-api.yml` (Caio)
+- **Phase / Task**: Phase 10: T61 (template AI Engineer) concluída na branch `feat/template-ai-engineer` (PR #105). Próxima: T62. T48 em stand-by a pedido do Matheus (PR #19)
+- **Completed**: T3, T10, T12, T44, T45, T46, T47 e o CI do `ai/` (PR #36). T61: `templates/ai-engineer/` (FastAPI com `/health`, `/index`, `/retrieve`, `/answer`; stubs das 3 etapas; `Dockerfile.app`; `STEPS.md` com marcadores; `skillproof.config.json` e schema), `templates/_solutions/ai-engineer/` (referência, fora do publicado) e `templates/README.md` (interface do grader, `LLM_URL` e marcadores). Testada com `uv`: stubs respondem 501, a referência busca, cita, recusa e para na 3ª tentativa. Imagem construída com Docker: `/health` 200 e stubs 501
 - **In-progress** (file:line): none
-- **Next step**: T61 (template AI Engineer), que precisa do Docker instalado (não está nesta máquina) e depende formalmente da T6: confirmar se segue sem o `ci-api.yml`. T48, quando sair do stand-by: `cd ai && uv run python -m evals.run_eval --model claude-haiku-5-5 --model claude-sonnet-5-5` (precisa de `ANTHROPIC_API_KEY` e autorização; não gravar a chave no repositório), registrar a decisão no `context.md` e marcar o T48
-- **Blockers**: Docker ausente (T61). `EVALUATE_MODEL` e `INTERVIEW_MODEL` não têm default (as rotas respondem 500 sem elas). Divergência de contrato do 413 (só `/v1/review` o lista) segue com o Caio. Correção do handoff anterior: o gate `pnpm build; pnpm typecheck; pnpm lint` da raiz **não** está quebrado; falhou só porque o `frontend` estava sem `pnpm install` nesta máquina
+- **Next step**: T62 (gerador de dados do grader), depois que o PR #105 entrar na `develop`. No T63, calibrar `retrieval.minScore` (0,2): na referência, uma pergunta que casa deu score 0,30
+- **Blockers**: Para o Caio, no CHAL-10: o compare é do SHA base ao SHA avaliado, então na etapa 2 o diff traz os arquivos da etapa 1; a API precisa permitir a união das listas das etapas 1 a N (o contrato lista só os de cada etapa). `ANTHROPIC_API_KEY` ausente (T48). `EVALUATE_MODEL` e `INTERVIEW_MODEL` sem default. Divergência do 413 segue com o Caio. O Node desta máquina (22.14) é menor que o exigido pelo `undici` do web (22.19): os testes do web só rodam com Node mais novo. A T6 segue desmarcada; o `ci-backend.yml` já está na `develop` e pode cobrir o `ci-api.yml`
 - **Uncommitted files**: none
-- **Branch**: chore/ci-ai
+- **Branch**: feat/template-ai-engineer

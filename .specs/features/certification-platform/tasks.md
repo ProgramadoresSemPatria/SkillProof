@@ -1533,7 +1533,7 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `docker build -f Dockerfile.app` sobe o serviço com os stubs
+- [x] `docker build -f Dockerfile.app` sobe o serviço com os stubs
 
 **Tests**: none
 **Gate**: build
