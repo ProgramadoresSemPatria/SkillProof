@@ -313,38 +313,40 @@ export function StepsView({ state, pending, onSubmit, onFinish, onExpire }: Step
             </section>
           ) : null}
 
-          <button
-            type="button"
-            onClick={() => onSubmit(current.number)}
-            disabled={pending || waitingPipeline || confirming}
-            className={PRIMARY_BUTTON}
-          >
-            {t('submit', { step: current.number })}
-          </button>
-
-          {confirming ? (
-            <div className="rounded-card border border-warn-border bg-warn-bg p-5">
-              <p className="text-small">{t('finish.confirm', { done: doneCount, total: TOTAL_STEPS })}</p>
-              <div className="mt-4 flex gap-3">
-                <button
-                  type="button"
-                  onClick={onFinish}
-                  disabled={pending}
-                  className="inline-flex h-10 items-center rounded-control bg-fail px-4 text-small font-bold text-white disabled:opacity-50"
-                >
-                  {t('finish.confirmButton')}
-                </button>
-                <button type="button" onClick={() => setConfirming(false)} className={SECONDARY_BUTTON}>
-                  {t('finish.back')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirming(true)} disabled={pending} className={SECONDARY_BUTTON}>
-              {t('finish.button')}
+          {/* Em computador as ações ficam coladas no fim da janela, para o botão de enviar não sair da tela. */}
+          <div className="flex flex-col gap-4 lg:sticky lg:bottom-0 lg:z-10 lg:-mb-8 lg:bg-canvas lg:pt-2 lg:pb-8">
+            <button
+              type="button"
+              onClick={() => onSubmit(current.number)}
+              disabled={pending || waitingPipeline || confirming}
+              className={PRIMARY_BUTTON}
+            >
+              {t('submit', { step: current.number })}
             </button>
-          )}
 
+            {confirming ? (
+              <div className="rounded-card border border-warn-border bg-warn-bg p-5">
+                <p className="text-small">{t('finish.confirm', { done: doneCount, total: TOTAL_STEPS })}</p>
+                <div className="mt-4 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={onFinish}
+                    disabled={pending}
+                    className="inline-flex h-10 items-center rounded-control bg-fail px-4 text-small font-bold text-white disabled:opacity-50"
+                  >
+                    {t('finish.confirmButton')}
+                  </button>
+                  <button type="button" onClick={() => setConfirming(false)} className={SECONDARY_BUTTON}>
+                    {t('finish.back')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirming(true)} disabled={pending} className={SECONDARY_BUTTON}>
+                {t('finish.button')}
+              </button>
+            )}
+          </div>
         </aside>
       </div>
     </div>
