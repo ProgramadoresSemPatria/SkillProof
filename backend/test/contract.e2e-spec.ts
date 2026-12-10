@@ -1,12 +1,29 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { Controller, Get, Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { ExpressAdapter } from '@nestjs/platform-express';
 import { ApiExcludeEndpoint, DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { parse } from 'yaml';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app';
+
+const cookieParsers = vi.hoisted(() => new WeakMap<object, boolean>());
+
+vi.mock('cookie-parser', async (importOriginal) => {
+  const original = await importOriginal<{ default: typeof cookieParser }>();
+  return {
+    ...original,
+    default: (...args: Parameters<typeof original.default>) => {
+      const handler = original.default(...args);
+      cookieParsers.set(handler, args.length === 0);
+      return handler;
+    },
+  };
+});
 
 // As seis operações já implementadas, com o status de sucesso esperado. As
 // demais rotas do YAML (github, config, attempts, ...) ainda não têm
@@ -68,8 +85,40 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
 interface RouteLayer {
   rawPath?: string | string[];
   route?: { path: string | string[]; methods: Record<string, boolean> };
-  handle?: { stack?: RouteLayer[] };
+  handle?: { stack?: RouteLayer[]; handle?: unknown };
 }
+
+type ExpressServer = { router: { stack: RouteLayer[] } };
+
+interface StaticAssets {
+  root: string;
+  options: Record<string, unknown>;
+  handle: RouteLayer['handle'];
+  mounts: string[];
+}
+
+const staticAssets = new WeakMap<RouteLayer, StaticAssets>();
+let infrastructureStaticAssets: StaticAssets[];
+
+interface CorsMiddleware {
+  valid: boolean;
+  handle: RouteLayer['handle'];
+  mounts: string[];
+}
+
+const corsMiddleware = new WeakMap<RouteLayer, CorsMiddleware>();
+let infrastructureCors: CorsMiddleware[];
+let infrastructureCookieMounts: string[][];
+
+interface ParserMiddleware {
+  prefix: string | undefined;
+  rawBody: boolean | undefined;
+  handle: RouteLayer['handle'];
+  mounts: string[];
+}
+
+const parserMiddleware = new WeakMap<RouteLayer, ParserMiddleware>();
+let infrastructureParsers: ParserMiddleware[];
 
 const INFRASTRUCTURE_OPERATIONS = new Set([
   'get /v1/docs/swagger-ui-init.js',
@@ -91,9 +140,44 @@ function paths(value: string | string[] | undefined): string[] {
   return result;
 }
 
+function middlewareSignatures(layer: RouteLayer, prefix = ''): string[] {
+  if (!layer.handle) throw new Error('Middleware Express sem handler');
+  return paths(layer.rawPath).map((mount) =>
+    `${`${prefix}/${mount}`.replace(/\/+/g, '/')}\n${String(layer.handle)}`,
+  );
+}
+
+function isRouter(handler: RouteLayer['handle'], routerPrototype: object): handler is { stack: RouteLayer[]; handle?: unknown } {
+  return !!handler && Array.isArray(handler.stack) &&
+    Object.prototype.isPrototypeOf.call(routerPrototype, handler) &&
+    handler.handle === Reflect.get(routerPrototype, 'handle');
+}
+
+// A referência contém apenas os middlewares do Nest e a infraestrutura configurada abaixo.
+function infrastructureSignatures(layers: RouteLayer[], routerPrototype: object, prefix = ''): string[] {
+  return layers.flatMap((layer) => {
+    if (layer.route) return [];
+    if (isRouter(layer.handle, routerPrototype)) {
+      return paths(layer.rawPath).flatMap((mount) =>
+        infrastructureSignatures(layer.handle!.stack!, routerPrototype, `${prefix}/${mount}`.replace(/\/+/g, '/').replace(/\/$/, '')),
+      );
+    }
+    if (staticAssets.has(layer) || corsMiddleware.has(layer) || parserMiddleware.has(layer) || (layer.handle && cookieParsers.has(layer.handle))) return [];
+    return middlewareSignatures(layer, prefix);
+  });
+}
+
+let infrastructureMiddleware: string[];
+
 function registeredOperations(app: INestApplication): string[] {
-  const server = app.getHttpAdapter().getInstance() as { router: { stack: RouteLayer[] } };
+  const server = app.getHttpAdapter().getInstance() as ExpressServer;
+  const routerPrototype = Object.getPrototypeOf(Object.getPrototypeOf(server.router)) as object;
   const operations: string[] = [];
+  const allowedMiddleware = [...infrastructureMiddleware];
+  const allowedStaticAssets = [...infrastructureStaticAssets];
+  const allowedCors = [...infrastructureCors];
+  const allowedCookieMounts = [...infrastructureCookieMounts];
+  const allowedParsers = [...infrastructureParsers];
   let notFoundHandlers = 0;
 
   function collect(layers: RouteLayer[], prefix = '') {
@@ -112,9 +196,59 @@ function registeredOperations(app: INestApplication): string[] {
             if (!INFRASTRUCTURE_OPERATIONS.has(operation)) operations.push(operation);
           }
         }
-      } else if (layer.handle?.stack) {
+      } else if (isRouter(layer.handle, routerPrototype)) {
         for (const mount of paths(layer.rawPath)) {
           collect(layer.handle.stack, `${prefix}/${mount}`.replace(/\/+/g, '/').replace(/\/$/, ''));
+        }
+      } else {
+        const parser = parserMiddleware.get(layer);
+        if (parser) {
+          const index = allowedParsers.findIndex((expected) =>
+            expected.prefix === parser.prefix &&
+            expected.rawBody === parser.rawBody &&
+            isDeepStrictEqual(expected.mounts, parser.mounts),
+          );
+          if (prefix || index === -1 || parser.handle !== layer.handle || !isDeepStrictEqual(paths(layer.rawPath), parser.mounts)) {
+            throw new Error(`Middleware não reconhecido: ${prefix}/${paths(layer.rawPath).join(',')}`.replace(/\/+/g, '/'));
+          }
+          allowedParsers.splice(index, 1);
+          continue;
+        }
+        const cookieParserAllowed = layer.handle && cookieParsers.get(layer.handle);
+        if (cookieParserAllowed !== undefined) {
+          const index = allowedCookieMounts.findIndex((mounts) => isDeepStrictEqual(mounts, paths(layer.rawPath)));
+          if (prefix || index === -1 || !cookieParserAllowed) {
+            throw new Error(`Middleware não reconhecido: ${prefix}/${paths(layer.rawPath).join(',')}`.replace(/\/+/g, '/'));
+          }
+          allowedCookieMounts.splice(index, 1);
+          continue;
+        }
+        const cors = corsMiddleware.get(layer);
+        if (cors) {
+          const index = allowedCors.findIndex((expected) => isDeepStrictEqual(expected.mounts, cors.mounts));
+          if (prefix || index === -1 || !cors.valid || cors.handle !== layer.handle || !isDeepStrictEqual(paths(layer.rawPath), cors.mounts)) {
+            throw new Error(`Middleware não reconhecido: ${prefix}/${paths(layer.rawPath).join(',')}`.replace(/\/+/g, '/'));
+          }
+          allowedCors.splice(index, 1);
+          continue;
+        }
+        const assets = staticAssets.get(layer);
+        if (assets) {
+          const index = allowedStaticAssets.findIndex((expected) =>
+            expected.root === assets.root &&
+            isDeepStrictEqual(expected.options, assets.options) &&
+            isDeepStrictEqual(expected.mounts, assets.mounts),
+          );
+          if (prefix || index === -1 || assets.handle !== layer.handle || !isDeepStrictEqual(paths(layer.rawPath), assets.mounts)) {
+            throw new Error(`Middleware não reconhecido: ${prefix}/${paths(layer.rawPath).join(',')}`.replace(/\/+/g, '/'));
+          }
+          allowedStaticAssets.splice(index, 1);
+          continue;
+        }
+        for (const signature of middlewareSignatures(layer, prefix)) {
+          const index = allowedMiddleware.indexOf(signature);
+          if (index === -1) throw new Error(`Middleware não reconhecido: ${signature.split('\n')[0]}`);
+          allowedMiddleware.splice(index, 1);
         }
       }
     }
@@ -165,13 +299,81 @@ describe('T11 contrato OpenAPI', () => {
   let official: any;
 
   beforeAll(async () => {
+    const registerParserMiddleware = ExpressAdapter.prototype.registerParserMiddleware;
+    vi.spyOn(ExpressAdapter.prototype, 'registerParserMiddleware').mockImplementation(function (this: ExpressAdapter, prefix, rawBody) {
+      const server = this.getInstance() as ExpressServer;
+      const before = server.router.stack.length;
+      registerParserMiddleware.call(this, prefix, rawBody);
+      for (const layer of server.router.stack.slice(before)) {
+        parserMiddleware.set(layer, { prefix, rawBody, handle: layer.handle, mounts: paths(layer.rawPath) });
+      }
+    });
+
+    const enableCors = ExpressAdapter.prototype.enableCors;
+    vi.spyOn(ExpressAdapter.prototype, 'enableCors').mockImplementation(function (this: ExpressAdapter, options) {
+      const server = this.getInstance() as ExpressServer;
+      const before = server.router.stack.length;
+      const result = enableCors.call(this, options);
+      const valid = typeof options === 'object' && options !== null &&
+        typeof options.origin === 'string' && options.credentials === true &&
+        Object.keys(options).sort().join(',') === 'credentials,origin';
+      for (const layer of server.router.stack.slice(before)) {
+        corsMiddleware.set(layer, { valid, handle: layer.handle, mounts: paths(layer.rawPath) });
+      }
+      return result;
+    });
+
+    const useStaticAssets = ExpressAdapter.prototype.useStaticAssets;
+    vi.spyOn(ExpressAdapter.prototype, 'useStaticAssets').mockImplementation(function (this: ExpressAdapter, root, options) {
+      const server = this.getInstance() as ExpressServer;
+      const before = server.router.stack.length;
+      const result = useStaticAssets.call(this, root, options);
+      for (const layer of server.router.stack.slice(before)) {
+        staticAssets.set(layer, { root, options: { ...options }, handle: layer.handle, mounts: paths(layer.rawPath) });
+      }
+      return result;
+    });
+
+    const infrastructure = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      infrastructure.setGlobalPrefix('v1');
+      infrastructure.use(cookieParser());
+      infrastructure.enableCors({ origin: 'http://localhost:3000', credentials: true });
+      const document = SwaggerModule.createDocument(infrastructure, new DocumentBuilder().setTitle('probe').setVersion('1').build());
+      SwaggerModule.setup('v1/docs', infrastructure, document);
+      await infrastructure.init();
+      const server = infrastructure.getHttpAdapter().getInstance() as ExpressServer;
+      const routerPrototype = Object.getPrototypeOf(Object.getPrototypeOf(server.router)) as object;
+      infrastructureMiddleware = infrastructureSignatures(server.router.stack, routerPrototype);
+      infrastructureStaticAssets = server.router.stack.flatMap((layer) => {
+        const assets = staticAssets.get(layer);
+        return assets ? [assets] : [];
+      });
+      infrastructureCors = server.router.stack.flatMap((layer) => {
+        const cors = corsMiddleware.get(layer);
+        return cors ? [cors] : [];
+      });
+      infrastructureCookieMounts = server.router.stack
+        .filter((layer) => layer.handle && cookieParsers.get(layer.handle))
+        .map((layer) => paths(layer.rawPath));
+      infrastructureParsers = server.router.stack.flatMap((layer) => {
+        const parser = parserMiddleware.get(layer);
+        return parser ? [parser] : [];
+      });
+    } finally {
+      await infrastructure.close();
+    }
+
     app = await createApp();
     await app.init();
     generated = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('SkillProof API').setVersion('1').build());
     official = parse(readFileSync(join(__dirname, '../contracts/api.openapi.yaml'), 'utf-8'));
   });
 
-  afterAll(() => app.close());
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    await app.close();
+  });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function officialResponseSchema(path: string, method: 'get' | 'post', status: string): any {
@@ -228,6 +430,196 @@ describe('T11 contrato OpenAPI', () => {
       expect(uncoveredOperations(probe, document, [undocumented, parameterized])).toEqual([documented, undocumented]);
     } finally {
       await probe.close();
+    }
+  });
+
+  it.each(['/', '/v1/middleware-endpoint'])('T11 rejeita middleware não reconhecido em %s', async (mount) => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      probe.use(mount, function cookieParser(_request: unknown, response: { end: (body: string) => void }) {
+        response.end('ok');
+      });
+      await probe.init();
+      const path = mount === '/' ? '/v1/middleware-endpoint' : mount;
+      const document = SwaggerModule.createDocument(probe, new DocumentBuilder().setTitle('probe').setVersion('1').build());
+
+      await request(probe.getHttpServer()).get(path).expect(200, 'ok');
+      expect(document.paths[path]).toBeUndefined();
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita middleware de infraestrutura duplicado', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      probe.use(cookieParser());
+      probe.use(cookieParser());
+      await probe.init();
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita middleware não reconhecido mesmo quando apenas encaminha a requisição', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      probe.use('/v1/middleware', (_request: unknown, _response: unknown, next: () => void) => next());
+      await probe.init();
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita endpoint em middleware de router aninhado', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      const router = new ExpressAdapter().getInstance().router;
+      router.stack.length = 0;
+      router.use('/hidden', (_request: unknown, response: { end: (body: string) => void }) => response.end('ok'));
+      probe.use('/v1/group', router);
+      await probe.init();
+      await request(probe.getHttpServer()).get('/v1/group/hidden').expect(200, 'ok');
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido: /v1/group/hidden');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita middleware que possui uma propriedade stack sem ser router', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      const handler = Object.assign(
+        (_request: unknown, response: { end: (body: string) => void }) => response.end('ok'),
+        { stack: [] },
+      );
+      probe.use('/v1/hidden', handler);
+      await probe.init();
+      await request(probe.getHttpServer()).get('/v1/hidden').expect(200, 'ok');
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido: /v1/hidden');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita router com dispatch substituído', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      const router = new ExpressAdapter().getInstance().router;
+      router.stack.length = 0;
+      router.handle = (_request: unknown, response: { end: (body: string) => void }) => response.end('ok');
+      probe.use('/v1/hidden', router);
+      await probe.init();
+      await request(probe.getHttpServer()).get('/v1/hidden').expect(200, 'ok');
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido: /v1/hidden');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita configuração estática do Swagger que expõe outra pasta', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      probe.use(cookieParser());
+      probe.enableCors({ origin: 'http://localhost:3000', credentials: true });
+      const document = SwaggerModule.createDocument(probe, new DocumentBuilder().setTitle('probe').setVersion('1').build());
+      SwaggerModule.setup('v1/docs', probe, document, { customSwaggerUiPath: process.cwd() });
+      await probe.init();
+      await request(probe.getHttpServer()).get('/v1/docs/package.json').expect(200);
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita configuração CORS que responde como endpoint', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      probe.enableCors((
+        req: { path: string; res: { end: (body: string) => void } },
+        callback: (error: null, options: { origin: string; credentials: boolean }) => void,
+      ) => {
+        if (req.path === '/v1/hidden') req.res.end('ok');
+        else callback(null, { origin: 'http://localhost:3000', credentials: true });
+      });
+      await probe.init();
+      await request(probe.getHttpServer()).get('/v1/hidden').expect(200, 'ok');
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita configuração não aprovada do cookie parser', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      probe.use(cookieParser('different-secret'));
+      await probe.init();
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita body parser configurado para responder como endpoint', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      const options = {
+        limit: '1mb',
+        verify: (req: { url?: string }, res: { end: (body: string) => void }) => {
+          if (req.url === '/v1/hidden') res.end('ok');
+        },
+      };
+      (probe.getHttpAdapter() as ExpressAdapter).useBodyParser('json', false, options);
+      await probe.init();
+      await request(probe.getHttpServer())
+        .post('/v1/hidden')
+        .set('Content-Type', 'application/json')
+        .send({ ok: true })
+        .expect(200, 'ok');
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido');
+    } finally {
+      await probe.close();
+    }
+  });
+
+  it('T11 rejeita substituição de handler estático mesmo com código idêntico', async () => {
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const replacement = await NestFactory.create(CoverageProbeModule, { logger: false });
+    try {
+      probe.setGlobalPrefix('v1');
+      replacement.setGlobalPrefix('v1');
+      const document = SwaggerModule.createDocument(probe, new DocumentBuilder().setTitle('probe').setVersion('1').build());
+      SwaggerModule.setup('v1/docs', probe, document);
+      SwaggerModule.setup('v1/docs', replacement, document, { customSwaggerUiPath: process.cwd() });
+      await probe.init();
+      await replacement.init();
+      const originalStack = (probe.getHttpAdapter().getInstance() as ExpressServer).router.stack;
+      const replacementStack = (replacement.getHttpAdapter().getInstance() as ExpressServer).router.stack;
+      const original = originalStack.find((layer) => staticAssets.has(layer) && layer.rawPath === '/v1/docs');
+      const alternate = replacementStack.find((layer) => staticAssets.has(layer) && layer.rawPath === '/v1/docs');
+      if (!original || !alternate) throw new Error('Middleware estático do Swagger não encontrado');
+      expect(String(original.handle)).toBe(String(alternate.handle));
+      original.handle = alternate.handle;
+
+      await request(probe.getHttpServer()).get('/v1/docs/package.json').expect(200);
+      expect(() => registeredOperations(probe)).toThrow('Middleware não reconhecido');
+    } finally {
+      await probe.close();
+      await replacement.close();
     }
   });
 
