@@ -71,13 +71,13 @@
 ### Vandilson
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: Phase 13 do web (`frontend/`): T77 (hook de integridade) concluída na `feat/web-integrity-hook`, com PR aberto para a `develop`. Próxima é a T78 (tela da teoria)
-- **Completed**: T1, T4, T9, T70 a T76 (todas na `develop`) e T77: `src/hooks/use-integrity.ts` (`useIntegrity` devolve `questionProps` e `answerProps`; um único `TAB_SWITCH` quando a aba some, `WINDOW_BLUR` só com a aba visível, `COPY_ATTEMPT` e `PASTE_ATTEMPT`) e 7 testes. Vitest 104 de 104, typecheck e lint limpos. Decisões no `context.md`, "Hook de integridade do web, T77"
+- **Phase / Task**: Phase 13 do web (`frontend/`): T78 (tela da teoria) concluída na `feat/web-teoria`. Próxima é a T79 (tela do code challenge)
+- **Completed**: T1, T4, T9, T70 a T77 (todas na `develop`) e T78: `app/attempt/theory/page.tsx` e `features/theory/` (`theory.tsx`, `question-view.tsx`, `result-view.tsx`) com questão, tempo do servidor, aviso de expirada, painel de questões, resultado e "Refazer a teoria"; `tracks.tsx` agora leva à teoria depois de criar a tentativa. 12 testes novos. Vitest 116 de 116, typecheck e lint limpos. Decisões no `context.md`, "Tela da teoria do web, T78"
 - **In-progress** (file:line): none
-- **Next step**: depois do merge do PR da T77, seguir com a T78 (tela da teoria), que usa `useIntegrity({ stage: 'THEORY', questionIndex })`. A revisão já rodou (sem achados críticos nem altos); rodar de novo se o PR receber commits de código
-- **Blockers**: o web não esconde o painel de quem não é admin; só reage ao 403 da API (decidir se uma task própria cobre isso). Certificados e Alertas técnicos no admin dependem de endpoints de listagem no contrato (Caio). Quando a T78 existir, trocar `DASHBOARD_HREF` em `tracks.tsx` pela teoria. `Dashboard` e `Tracks` repetem a carga do `/v1/me`; um hook `useMe` resolveria, fora do escopo. O `/v1/me` não traz as notas por etapa que o design mostra (mudança de contrato com o Caio). O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
+- **Next step**: depois do merge do PR da T78, seguir com a T79 (tela do code challenge), trocando `NEXT_STAGE_HREF` em `features/theory/result-view.tsx` pela tela do desafio. A revisão já rodou (um ajuste de manutenção, feito); rodar de novo se o PR receber commits de código
+- **Blockers**: o `/v1/attempts/current/theory` não traz o estado de cada questão nem etiquetas de tema e nível, então o painel é aproximado (mudança de contrato com o Caio, se quiser o exato). O web não esconde o painel de quem não é admin; só reage ao 403 da API (decidir se uma task própria cobre isso). Certificados e Alertas técnicos no admin dependem de endpoints de listagem no contrato (Caio). `Dashboard` e `Tracks` repetem a carga do `/v1/me`; um hook `useMe` resolveria, fora do escopo. O `/v1/me` não traz as notas por etapa que o design mostra (mudança de contrato com o Caio). O `design/` segue sem a logo correta. T7 e T8 seguem desmarcados até o Caio revisar os contratos
 - **Uncommitted files**: none
-- **Branch**: `feat/web-integrity-hook` (sai da `develop`)
+- **Branch**: `feat/web-teoria` (sai da `develop`)
 
 ### Caio
 
