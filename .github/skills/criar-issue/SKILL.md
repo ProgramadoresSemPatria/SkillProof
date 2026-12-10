@@ -68,12 +68,14 @@ description: Create GitHub issues for SkillProof with an assignee, label, type, 
    `Priority`/`Effort` preenchidos (ex.: `gh project item-list 9 --owner
    ProgramadoresSemPatria --format json`), não só a que acabou de criar.
    Preencha as que estiverem vazias, pelas mesmas regras do passo 4.
-8. Depois de criada, verifique se ela se relaciona com issues existentes e
-   registre isso com a ferramenta certa do GitHub, não só em comentário:
-   - **Mesmo achado desdobrado em partes** (ex.: split backend/IA do mesmo
-     item de auditoria): use o campo nativo **Relationships** via
-     `addRelatesTo` (`gh api graphql`, mutação `addRelatesTo` com `issueId` e
-     `relatedIssueId`) nos dois sentidos relevantes.
+8. Depois de criada, sempre verifique issues existentes para identificar
+   relações relevantes, inclusive trabalho que compartilha uma task ou
+   dependência técnica, e registre-as no GitHub, não só em comentário:
+   - **Issues relacionadas**, inclusive partes do mesmo achado ou trabalhos
+     ligados por uma task compartilhada: use **Relationships** via
+     `addRelatesTo` (`gh api graphql`, com `issueId` e `relatedIssueId`).
+     Consulte `relatesTo` nas duas issues para confirmar o vínculo. Não crie
+     relação sem conexão relevante; informe se não encontrar nenhuma.
    - **Issue que vira pai de outras já criadas a partir dela** (ex.: uma
      auditoria consolidada cujos itens foram desdobrados em issues próprias):
      use sub-issue (`addSubIssue`, com `issueId` da issue-pai e `subIssueId`
