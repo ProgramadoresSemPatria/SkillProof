@@ -236,6 +236,17 @@ Decisões do Vandilson antes do T70. A spec não tem capture vinculante; o desig
 - **Selo "Modo demo" como pílula fixa no canto inferior direito, em todas as rotas** (DEMO-02). O redesenho não desenhou o selo. Etiqueta âmbar por cima do conteúdo, que não empurra o layout e aparece também nas telas públicas sem barra do topo. - user: "Pílula fixa no canto (Recommended)". Descartados: faixa no topo (empurra todas as telas) e etiqueta dentro de cada cabeçalho.
 - **O web lê o `GET /v1/config` no servidor do Next, com cache de 60 s.** O selo chega pronto no HTML, sem piscar. O endereço vem de `API_URL` (no dev, o mock em `localhost:4010`). Se a API falhar, a página abre sem o selo. - user: "No servidor do Next, com cache (Recommended)". Descartado: buscar no navegador (o selo pisca e cada visita chama a API).
 
+### Sessão do web, T71 (2026-12-09)
+
+Decisões do Vandilson antes do T71, em entrevista.
+
+- **O navegador chama a API pelo proxy do Next** (`rewrites` de `/api/*` para `API_URL`). Sem CORS e sem depender de `SameSite` entre domínios. - user: "Proxy do Next via rewrites (Recomendado)". Descartado: chamar a API direto com `credentials: 'include'` (exige CORS com credenciais e web e API no mesmo site).
+- **As telas logadas buscam dados no navegador.** O refresh renova cookies, e um Server Component não grava cookie. O servidor fica só com dados públicos, como o `GET /v1/config`. - user: "No navegador (Recomendado)". Descartados: buscar no servidor (o refresh exigiria `proxy.ts` ou route handler) e o modo misto (dois caminhos de refresh).
+- **Só o 401 do cliente protege as rotas** (AUTH-07). Sem `proxy.ts` do Next por enquanto; a tela logada pode piscar antes do redirecionamento. - user: "Só pelo 401 do cliente (Recomendado)". Descartado: `proxy.ts` com o cookie de sessão, que depende do nome dos cookies, que o contrato não fixa.
+- **Depois do login, volta para a tela de onde caiu** (`/login?next=<caminho>`). O `next` só vale se for caminho interno (`safeNext`), para não virar redirecionamento aberto. - user: "Volta para onde estava (Recomendado)". Descartado: sempre `/dashboard`.
+- **Um refresh por vez.** O refresh token é rotativo, então 401s simultâneos esperam o mesmo refresh. `login`, `signup`, `logout` e o próprio `refresh` nunca disparam refresh.
+- **O arquivo é `frontend/src/lib/api/browser.ts`**, e não `frontend/src/lib/api.ts` como no T71 original, porque já existe a pasta `lib/api/`. O `tasks.md` foi ajustado.
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
