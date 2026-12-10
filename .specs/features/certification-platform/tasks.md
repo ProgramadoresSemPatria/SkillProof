@@ -217,6 +217,7 @@ T80 → T81
 T81 → T82
 T82 → T83
 T83 → T84
+T84 → T90
 ```
 
 ### Phase 14: Infra e entrega
@@ -2023,6 +2024,27 @@ T88 → T89
 **Gate**: quick-web
 
 **Commit**: `feat(web): pagina de verificacao`
+
+---
+
+#### T90: Botões da página inicial
+
+**What**: Na página inicial, os botões Criar conta (`/signup`), Entrar (`/login`) e Verificar um certificado, que abre o campo do código e leva a `/verify/<código>`. A landing completa da captura 01 (como funciona, trilhas, exemplo de certificado) e o atalho para o dashboard do usuário logado ficam para uma tarefa futura.
+**Where**: `frontend/src/app/page.tsx`
+**Depends on**: T84
+**Reuses**: `CodeForm` de `frontend/src/features/verify/`, `PRIMARY_BUTTON` e `SECONDARY_BUTTON`, captura 01-landing
+**Requirement**: Screens: Landing (estado visitante)
+**Owner**: Vandilson (Next.js)
+
+**Done when**:
+
+- [x] Teste: visitante vê Criar conta, Entrar e Verificar um certificado com os destinos certos
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (241 de 241; typecheck e lint do frontend verdes)
+
+**Tests**: unit
+**Gate**: quick-web
+
+**Commit**: `feat(web): botoes de entrar, criar conta e verificar na pagina inicial`
 
 ---
 
