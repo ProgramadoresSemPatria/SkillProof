@@ -78,3 +78,55 @@ O workflow não usa `concurrency`: a API recusa run cancelado, e cada SHA precis
 - `STEPS.md` com os marcadores trocados: `{{variant}}`, `{{seed}}`, `{{topK}}`,
   `{{minScore}}`, `{{answerField}}`, `{{citationsField}}`, `{{maxAttempts}}` e
   `{{refusalMessage}}`.
+
+## `full-stack`
+
+API de reservas de salas em TypeScript, rodada pelo Node 24 removendo os tipos (sem build
+nem framework). `src/server.ts`, `src/config.ts`, `src/errors.ts`, `src/store.ts` e
+`src/types.ts` são protegidos; o candidato implementa `src/validation.ts`,
+`src/reservations.ts`, `src/conflicts.ts` e `src/idempotency.ts`.
+
+### Interface que o grader testa (HTTP, porta 8000)
+
+| Rota | Pedido | Resposta |
+|---|---|---|
+| `GET /health` | | `{"status":"ok"}` |
+| `POST /reset` | `{"rooms":[{"id","name"}]}` | `{"rooms":n}`; apaga reservas e chaves |
+| `POST /reservations` | `{"roomId","guest","start","end"}`, header `Idempotency-Key` opcional | `201` com a reserva (`id`, os 4 campos, datas ISO em UTC) |
+| `GET /reservations` | `?roomId=` opcional | `{"reservations":[...]}` por `start` |
+| `DELETE /reservations/:id` | | `204` |
+
+Erros saem como `{"error": código, ...detalhes}`: `400 VALIDATION_ERROR` com `field`,
+`404 ROOM_NOT_FOUND`, `409 RESERVATION_CONFLICT` com `conflictId`, `404 NOT_FOUND` e
+`422 IDEMPOTENCY_KEY_REUSED`. Uma etapa não implementada responde 501
+`{"error":"NOT_IMPLEMENTED"}`.
+
+### Dados e testes (CHAL-07, CHAL-12)
+
+`grader/datagen.py` gera, com `generate(seed, run_id)`, as salas, as pessoas e o dia da
+execução. `grader/tests/step1` a `step3` (8, 5 e 5 testes) falam com o app só por HTTP e
+gravam o `skillproof-results.json` no mesmo formato da trilha AI Engineer. Os testes de uma
+etapa não dependem das seguintes. Rodar, com o app no ar:
+
+```bash
+cd templates/full-stack/grader && APP_URL=http://127.0.0.1:8000 uv run pytest tests
+```
+
+`uv run pytest` em `grader/` testa o próprio grader com o Node do PATH (22.6 ou mais novo)
+contra a referência (`templates/_solutions/full-stack/`), os stubs, as etapas parciais, uma
+resposta fixa e os limites das variantes.
+
+As variantes ficam dentro dos limites do schema (`slotMinutes` 15 ou 30,
+`maxDurationMinutes` 120, 180 ou 240, `openHour` 6 a 10, `closeHour` 17 a 22,
+`bufferMinutes` 0, 15, 30 ou 60): os testes montam horários a partir desses valores e
+supõem esses limites.
+
+### Correção
+
+O `.github/workflows/grade.yml` é o da trilha AI Engineer, sem o `LLM_URL`.
+
+### O que a plataforma grava ao criar o repositório (CHAL-03)
+
+- `skillproof.config.json`, válido contra `skillproof.config.schema.json`.
+- `STEPS.md` com os marcadores trocados: `{{variant}}`, `{{seed}}`, `{{slotMinutes}}`,
+  `{{maxDurationMinutes}}`, `{{openHour}}`, `{{closeHour}}` e `{{bufferMinutes}}`.

@@ -1,0 +1,13 @@
+{
+  "name": "skillproof-full-stack",
+  "private": true,
+  "type": "module",
+  "description": "API de reservas de salas do code challenge Full Stack",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/server.ts",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\""
+  }
+}
