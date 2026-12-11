@@ -1106,7 +1106,7 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: finalizar e prazo vencido fixam o último SHA no prazo; commit com 81% das linhas gera o sinal e com 80% não
+- [x] e2e: finalizar e prazo vencido fixam o último SHA no prazo; commit com 81% das linhas gera o sinal e com 80% não
 - [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e

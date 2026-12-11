@@ -154,6 +154,10 @@ describe('T37 provisionar o desafio', () => {
     expect(offset).toBeGreaterThanOrEqual(expected);
     expect(offset).toBeLessThan(expected + 20_000);
     expect(await prisma.timelineEvent.count({ where: { attemptId, kind: 'REPO_CREATED' } })).toBe(1);
+    // O fim do prazo também é agendado, com a versão gravada na execução (CHAL-17).
+    const [job] = await prisma.$queryRaw<{ start_after: Date; data: { version: number } }[]>`select start_after, data from pgboss.job where name = 'deadline.challenge' and data->>'runId' = ${ready.id}`;
+    expect(job!.start_after).toEqual(ready.deadlineAt);
+    expect(job!.data.version).toBe(ready.deadlineVersion);
   });
 
   it('CHAL-06 webhook recusado pelo GitHub: sem prazo, com o erro, e "tentar de novo" continua sem recriar o repositório', async () => {

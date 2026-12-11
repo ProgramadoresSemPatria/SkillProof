@@ -10,6 +10,7 @@ import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadChallengeContent } from '../review/challenge-content';
+import { scheduleChallengeDeadline } from './challenge-deadlines';
 import type { ProvisionJobData } from './challenge.service';
 import { buildConfig, encodeProvisionError, fillSteps, repoNameFor, type ProvisionErrorCode } from './domain/provision';
 
@@ -115,13 +116,17 @@ export class ProvisionJob implements OnApplicationBootstrap {
 
     // CHAL-05: o relógio de 1 h começa agora, com tudo pronto.
     const now = new Date();
-    await this.prisma.$transaction(async (tx) => {
+    const deadlineAt = new Date(now.getTime() + timing(this.config.demoMode).challengeMs);
+    const scheduled = await this.prisma.$transaction(async (tx) => {
       const ready = await tx.challengeRun.updateMany({
         where: { id: run.id, provisionStatus: 'PENDING' },
-        data: { provisionStatus: 'READY', provisionError: null, deadlineAt: new Date(now.getTime() + timing(this.config.demoMode).challengeMs), deadlineVersion: { increment: 1 } },
+        data: { provisionStatus: 'READY', provisionError: null, deadlineAt, deadlineVersion: { increment: 1 } },
       });
-      if (ready.count === 1) await tx.timelineEvent.create({ data: { attemptId: run.attemptId, kind: 'REPO_CREATED', at: now, data: { repoUrl } } });
+      if (ready.count !== 1) return null;
+      await tx.timelineEvent.create({ data: { attemptId: run.attemptId, kind: 'REPO_CREATED', at: now, data: { repoUrl } } });
+      return tx.challengeRun.findUniqueOrThrow({ where: { id: run.id } });
     });
+    if (scheduled) await scheduleChallengeDeadline(this.jobs, { id: scheduled.id, attemptId: scheduled.attemptId, deadlineVersion: scheduled.deadlineVersion, deadlineAt });
   }
 
   private load(id: string) {

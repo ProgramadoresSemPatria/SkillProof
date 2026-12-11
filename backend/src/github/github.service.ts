@@ -89,6 +89,17 @@ export class GithubService {
     }, token);
   }
 
+  /**
+   * INT-02: linhas alteradas (adições + remoções) em cada commit entre os dois SHAs.
+   * shortcut: lê só os primeiros 100 commits do compare; um desafio de 1 h não chega perto, e acima disso não há sinal.
+   */
+  commitLineCounts(token: string, owner: string, repo: string, base: string, head: string) {
+    return this.call(async (api) => {
+      const { data } = await api.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${base}...${head}`, per_page: 100 });
+      return Promise.all(data.commits.map(async ({ sha }) => (await api.repos.getCommit({ owner, repo, ref: sha })).data.stats?.total ?? 0));
+    }, token);
+  }
+
   /** CHAL-12: o run mais recente de `grade.yml` em `push` para o SHA, ou null (CHAL-24). */
   findGradeRun(token: string, owner: string, repo: string, sha: string): Promise<GithubRun | null> {
     return this.call(async (api) => {
