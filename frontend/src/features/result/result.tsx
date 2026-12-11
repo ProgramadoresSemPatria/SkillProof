@@ -62,7 +62,8 @@ export function Result() {
     void load();
   }, [load]);
 
-  const pending = state?.status === 'PENDING';
+  // Aprovada sem certificado: a emissão é um job à parte (CERT-01), então a tela segue consultando até ele sair.
+  const pending = state?.status === 'PENDING' || (state?.status === 'APPROVED' && state.certificate === null);
   useEffect(() => {
     if (!pending) {
       return;

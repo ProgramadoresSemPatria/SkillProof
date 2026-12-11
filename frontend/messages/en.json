@@ -815,6 +815,8 @@
       "title": "{track} certification issued by Skillproof.",
       "body": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate was issued and is valid until {expires}.",
       "bodyIssuing": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate is being issued.",
+    "bodyRevoked": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate was revoked.",
+    "bodyExpired": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate expired on {expires}.",
       "viewCertificate": "View certificate",
       "copyLink": "Copy verification link",
       "copied": "Link copied",

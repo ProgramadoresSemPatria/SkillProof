@@ -146,6 +146,33 @@ describe('tela do resultado', () => {
     expect(screen.queryByRole('link', { name: 'Ver certificado' })).not.toBeInTheDocument();
   });
 
+  it('aprovado sem certificado: consulta de novo até a emissão sair', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let current: ResultState = { ...APROVADO, certificate: null };
+    fetchMock.mockImplementation(async () => Response.json(current));
+    await renderResult();
+
+    expect(await screen.findByText(/está sendo emitido/)).toBeInTheDocument();
+
+    current = APROVADO;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(RESULT_POLL_MS + 100);
+    });
+
+    expect(await screen.findByRole('link', { name: 'Ver certificado' })).toBeInTheDocument();
+    expect(screen.queryByText(/está sendo emitido/)).not.toBeInTheDocument();
+  });
+
+  it('aprovado com o certificado revogado: não diz que ele vale até uma data', async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ ...APROVADO, certificate: { ...APROVADO.certificate!, status: 'REVOKED' } }),
+    );
+    await renderResult();
+
+    expect(await screen.findByText(/Seu certificado foi revogado/)).toBeInTheDocument();
+    expect(screen.queryByText(/vale até/)).not.toBeInTheDocument();
+  });
+
   it('aprovado: copia o link de verificação', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
