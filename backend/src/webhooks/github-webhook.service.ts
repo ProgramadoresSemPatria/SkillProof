@@ -3,7 +3,10 @@ import { DomainError } from '../common/domain-error';
 import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { decryptToken } from '../github/token-crypto';
+import { JobsService } from '../jobs/jobs.service';
+import { CHALLENGE_EVALUATE_STEP_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
+import type { EvaluateStepJobData } from '../challenge/evaluate-step.job';
 import { defaultBranchSha, repoOf, verifySignature, type PushPayload } from './domain/push';
 
 const invalidSignature = () => new DomainError(401, 'INVALID_WEBHOOK_SIGNATURE', 'Assinatura do webhook inválida');
@@ -13,6 +16,7 @@ const invalidSignature = () => new DomainError(401, 'INVALID_WEBHOOK_SIGNATURE',
 export class GithubWebhookService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly jobs: JobsService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -25,7 +29,8 @@ export class GithubWebhookService {
     if (!run?.webhookSecretEnc || !rawBody || !verifySignature(decryptToken(run.webhookSecretEnc, this.config.github.tokenKey), rawBody, signature)) {
       throw invalidSignature();
     }
-    // `workflow_run` é tratado na T40; `ping` e os demais eventos são aceitos e ignorados.
+    if (event === 'workflow_run') return this.reevaluate(run.id, run.attemptId, payload as WorkflowRunPayload);
+    // `ping` e os demais eventos são aceitos e ignorados.
     if (event !== 'push') return;
 
     const sha = defaultBranchSha(payload!);
@@ -37,4 +42,22 @@ export class GithubWebhookService {
     const afterDeadline = Boolean(run.closedAt) || Boolean(run.deadlineAt && receivedAt > run.deadlineAt);
     await this.prisma.push.create({ data: { challengeRunId: run.id, sha, receivedAt, afterDeadline } });
   }
+
+  /**
+   * CHAL-11: o pipeline terminou. O payload só avisa que vale reavaliar; o resultado vem da API do GitHub (CHAL-12),
+   * nunca daqui. Reavalia os envios ainda em espera (ou sem run há mais de 10 min) daquele SHA.
+   */
+  private async reevaluate(challengeRunId: string, attemptId: string, payload: WorkflowRunPayload): Promise<void> {
+    const sha = payload.workflow_run?.head_sha;
+    if (payload.action !== 'completed' || typeof sha !== 'string') return;
+    const waiting = await this.prisma.stepSubmission.findMany({ where: { challengeRunId, sha, status: { in: ['PENDING_PIPELINE', 'PIPELINE_NOT_FOUND'] } } });
+    for (const submission of waiting) {
+      await this.jobs.send<EvaluateStepJobData>(CHALLENGE_EVALUATE_STEP_QUEUE, { attemptId, submissionId: submission.id });
+    }
+  }
+}
+
+interface WorkflowRunPayload extends PushPayload {
+  action?: unknown;
+  workflow_run?: { head_sha?: unknown };
 }
