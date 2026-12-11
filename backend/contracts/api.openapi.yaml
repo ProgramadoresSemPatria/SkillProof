@@ -779,6 +779,22 @@ paths:
           $ref: '#/components/responses/NoActiveAttempt'
         '409':
           $ref: '#/components/responses/InvalidTransition'
+        '503':
+          description: |
+            O banco de questões da trilha tem menos questões ativas que o mínimo para sortear a
+            teoria (`SERVICE_UNAVAILABLE`). Nada muda; tentar de novo só funciona depois que o
+            conteúdo da trilha for publicado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                trilha-sem-questoes:
+                  value:
+                    type: about:blank
+                    title: Trilha sem questões suficientes
+                    status: 503
+                    code: SERVICE_UNAVAILABLE
 
   /v1/attempts/current/theory:
     get:
