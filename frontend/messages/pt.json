@@ -362,7 +362,8 @@
       "badge": "Admin",
       "navLabel": "Navegação do admin",
       "section": "Administração",
-      "attempts": "Tentativas"
+      "attempts": "Tentativas",
+      "backToDashboard": "Voltar ao painel"
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",

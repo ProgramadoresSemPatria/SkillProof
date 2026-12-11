@@ -14,6 +14,19 @@ vi.mock('next/navigation', () => ({
 
 const fetchMock = vi.fn<typeof fetch>();
 
+// `GET /v1/me` decide se a moldura admin aparece; não entra na contagem de chamadas de `fetchMock`.
+let meRole: 'ADMIN' | 'USER' = 'ADMIN';
+function fetchWithMe(input: RequestInfo | URL, init?: RequestInit) {
+  if (new URL((input as Request).url).pathname.endsWith('/v1/me')) {
+    return Promise.resolve(
+      Response.json({
+        user: { id: '0f1e2d3c-4b5a-4968-8776-655443322110', name: 'Admin', email: 'admin@example.com', role: meRole },
+      }),
+    );
+  }
+  return fetchMock(input, init);
+}
+
 const ID = '7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f';
 const USER_ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
 
@@ -82,7 +95,8 @@ function request(index: number) {
 
 describe('detalhe da tentativa no admin', () => {
   beforeEach(() => {
-    vi.stubGlobal('fetch', fetchMock);
+    meRole = 'ADMIN';
+    vi.stubGlobal('fetch', fetchWithMe);
   });
 
   afterEach(() => {
@@ -410,6 +424,15 @@ describe('detalhe da tentativa no admin', () => {
     expect(toast.success).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('ADM-05 quem não é admin não vê a moldura admin e a API de admin nem é chamada', async () => {
+    meRole = 'USER';
+    await renderDetail();
+
+    expect(await screen.findByText('Esta área é só para administradores.')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Navegação do admin' })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('ADM-05 403 e 404 têm mensagem própria', async () => {

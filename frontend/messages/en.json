@@ -362,7 +362,8 @@
       "badge": "Admin",
       "navLabel": "Admin navigation",
       "section": "Administration",
-      "attempts": "Attempts"
+      "attempts": "Attempts",
+      "backToDashboard": "Back to dashboard"
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",
