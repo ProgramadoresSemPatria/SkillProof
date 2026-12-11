@@ -1836,13 +1836,19 @@ paths:
       tags: [certificates]
       operationId: getCertificatePdf
       summary: PDF de uma página do certificado (CERT-04)
-      description: Só o dono do certificado ou um admin. Idioma pelo `Accept-Language`.
+      description: |
+        Só o dono do certificado ou um admin. Idioma pelo `Accept-Language`. Tem dados pessoais:
+        `Cache-Control: private, no-store`. O PDF sai com o mesmo conteúdo qualquer que seja o status do
+        certificado; o status atual só aparece na verificação pública.
       parameters:
         - $ref: '#/components/parameters/CertificateCode'
         - $ref: '#/components/parameters/AcceptLanguage'
       responses:
         '200':
           description: PDF com nome, role, datas, notas, SHA final, código e QR code para `/verify/<código>`
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
           content:
             application/pdf:
               schema:
