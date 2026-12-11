@@ -45,9 +45,9 @@ def test_lists_sorted_by_start(app: App, config: Config, dataset: Dataset) -> No
         at(dataset.day, base + 2 * config.slot),
     )["id"]
 
-    assert [r["id"] for r in app.list(first)] == [ids[0], ids[1], ids[2]]
-    assert [r["id"] for r in app.list(second)] == [other]
-    everything = app.list()
+    assert [r["id"] for r in app.reservations(first)] == [ids[0], ids[1], ids[2]]
+    assert [r["id"] for r in app.reservations(second)] == [other]
+    everything = app.reservations()
     assert [r["id"] for r in everything] == [ids[0], other, ids[1], ids[2]]
     assert [instant(r["start"]) for r in everything] == sorted(instant(r["start"]) for r in everything)
 
@@ -65,7 +65,7 @@ def test_rejects_missing_fields(app: App, config: Config, dataset: Dataset) -> N
     for field, value in (("guest", ""), ("guest", 42), ("roomId", ""), ("roomId", None)):
         body = {**valid, field: value}
         error(app.request("POST", "/reservations", body), 400, "VALIDATION_ERROR", field=field)
-    assert app.list() == []
+    assert app.reservations() == []
 
 
 def test_rejects_invalid_dates(app: App, config: Config, dataset: Dataset) -> None:
@@ -79,7 +79,7 @@ def test_rejects_invalid_dates(app: App, config: Config, dataset: Dataset) -> No
     error(app.create(room, guest, same, same), 400, "VALIDATION_ERROR", field="end")
     before = at(dataset.day, start - config.slot)
     error(app.create(room, guest, same, before), 400, "VALIDATION_ERROR", field="end")
-    assert app.list() == []
+    assert app.reservations() == []
 
 
 def test_enforces_slot(app: App, config: Config, dataset: Dataset) -> None:
@@ -98,7 +98,7 @@ def test_enforces_slot(app: App, config: Config, dataset: Dataset) -> None:
         "VALIDATION_ERROR",
         field="end",
     )
-    assert app.list() == []
+    assert app.reservations() == []
     app.created(room, guest, at(dataset.day, start), at(dataset.day, start + config.slot))
 
 
@@ -134,7 +134,7 @@ def test_enforces_opening_hours(app: App, config: Config, dataset: Dataset) -> N
         at(dataset.day, closing + config.slot),
     )
     error(late, 400, "VALIDATION_ERROR", field="end")
-    assert app.list() == []
+    assert app.reservations() == []
     app.created(dataset.rooms[0].id, guest, at(dataset.day, opening), at(dataset.day, opening + config.slot))
     app.created(dataset.rooms[1].id, guest, at(dataset.day, closing - config.slot), at(dataset.day, closing))
 
@@ -148,7 +148,7 @@ def test_unknown_room(app: App, config: Config, dataset: Dataset, other_dataset:
         at(dataset.day, start + config.slot),
     )
     error(unknown, 404, "ROOM_NOT_FOUND")
-    assert app.list() == []
+    assert app.reservations() == []
 
     # Depois de um reset com outras salas, as antigas deixam de existir.
     app.reset(other_dataset.rooms)

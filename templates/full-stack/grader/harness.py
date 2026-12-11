@@ -115,7 +115,7 @@ class App:
         assert (instant(data.get("start")), instant(data.get("end"))) == (instant(start), instant(end)), data
         return data
 
-    def list(self, room: str | None = None) -> list[dict]:
+    def reservations(self, room: str | None = None) -> list[dict]:
         path = "/reservations" if room is None else f"/reservations?roomId={room}"
         response = self.request("GET", path)
         assert response.status == 200, f"GET {path} respondeu {response.status}"

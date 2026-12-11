@@ -18,11 +18,11 @@ def test_cancel_frees_slot(app: App, config: Config, dataset: Dataset) -> None:
 
     response = app.cancel(first["id"])
     assert response.status == 204, f"DELETE respondeu {response.status}: {response.data}"
-    assert app.list(room) == []
+    assert app.reservations(room) == []
 
     second = app.created(room, dataset.guests[1], start, end)
     assert second["id"] != first["id"]
-    assert [r["id"] for r in app.list(room)] == [second["id"]]
+    assert [r["id"] for r in app.reservations(room)] == [second["id"]]
 
 
 def test_cancel_unknown(app: App, config: Config, dataset: Dataset) -> None:
@@ -33,7 +33,7 @@ def test_cancel_unknown(app: App, config: Config, dataset: Dataset) -> None:
     gone = app.created(dataset.rooms[0].id, dataset.guests[0], start, end)
     assert app.cancel(gone["id"]).status == 204
     error(app.cancel(gone["id"]), 404, "NOT_FOUND")
-    assert [r["id"] for r in app.list()] == [kept["id"]]
+    assert [r["id"] for r in app.reservations()] == [kept["id"]]
 
 
 def test_idempotent_replay(app: App, config: Config, dataset: Dataset) -> None:
@@ -45,7 +45,7 @@ def test_idempotent_replay(app: App, config: Config, dataset: Dataset) -> None:
     replay = app.create(room, guest, start, end, key)
     assert replay.status == 201, f"a repetição respondeu {replay.status}: {replay.data}"
     assert replay.data == first
-    assert [r["id"] for r in app.list()] == [first["id"]]
+    assert [r["id"] for r in app.reservations()] == [first["id"]]
 
 
 def test_idempotency_key_reused(app: App, config: Config, dataset: Dataset) -> None:
@@ -59,7 +59,7 @@ def test_idempotency_key_reused(app: App, config: Config, dataset: Dataset) -> N
     error(app.create(room, dataset.guests[0], later_start, later_end, key), 422, "IDEMPOTENCY_KEY_REUSED")
     # Mesmo horário, outra pessoa: a idempotência vem antes do conflito.
     error(app.create(room, dataset.guests[1], start, end, key), 422, "IDEMPOTENCY_KEY_REUSED")
-    assert [r["id"] for r in app.list()] == [first["id"]]
+    assert [r["id"] for r in app.reservations()] == [first["id"]]
 
 
 def test_independent_keys(app: App, config: Config, dataset: Dataset) -> None:
@@ -76,4 +76,4 @@ def test_independent_keys(app: App, config: Config, dataset: Dataset) -> None:
     # O mesmo corpo com uma chave nova é um pedido novo: conflita com a reserva existente.
     fresh = app.create(room, guest, start, end, uuid4().hex)
     error(fresh, 409, "RESERVATION_CONFLICT", conflictId=first["id"])
-    assert [r["id"] for r in app.list()] == [first["id"], second["id"]]
+    assert [r["id"] for r in app.reservations()] == [first["id"], second["id"]]

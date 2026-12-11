@@ -46,7 +46,11 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 function parseRooms(body: unknown): Room[] {
   const rooms = (body as { rooms?: unknown })?.rooms;
   if (!Array.isArray(rooms)) throw new ApiError(400, 'VALIDATION_ERROR', { field: 'rooms' });
-  return rooms.map((room) => ({ id: String(room.id), name: String(room.name) }));
+  return rooms.map((room: unknown) => {
+    if (typeof room !== 'object' || room === null) throw new ApiError(400, 'VALIDATION_ERROR', { field: 'rooms' });
+    const { id, name } = room as { id?: unknown; name?: unknown };
+    return { id: String(id), name: String(name) };
+  });
 }
 
 async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -76,7 +80,13 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
 
   const match = /^\/reservations\/([^/]+)$/.exec(path);
   if (match && req.method === 'DELETE') {
-    cancelReservation(decodeURIComponent(match[1] as string));
+    let id: string;
+    try {
+      id = decodeURIComponent(match[1] as string);
+    } catch {
+      throw new ApiError(404, 'NOT_FOUND'); // id com % malformado não existe
+    }
+    cancelReservation(id);
     return send(res, 204);
   }
 

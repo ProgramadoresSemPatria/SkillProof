@@ -60,8 +60,8 @@ def test_conflict_not_stored(app: App, config: Config, dataset: Dataset, booked:
         at(dataset.day, booked["end"] + config.slot),
     )
     error(response, 409, "RESERVATION_CONFLICT", conflictId=booked["data"]["id"])
-    assert [r["id"] for r in app.list(dataset.rooms[0].id)] == [booked["data"]["id"]]
-    assert [r["id"] for r in app.list()] == [booked["data"]["id"]]
+    assert [r["id"] for r in app.reservations(dataset.rooms[0].id)] == [booked["data"]["id"]]
+    assert [r["id"] for r in app.reservations()] == [booked["data"]["id"]]
 
 
 def test_buffer_between_reservations(app: App, config: Config, dataset: Dataset, booked: dict) -> None:
@@ -80,7 +80,7 @@ def test_buffer_between_reservations(app: App, config: Config, dataset: Dataset,
     before = app.created(
         room, dataset.guests[2], at(dataset.day, start - gap - slot), at(dataset.day, start - gap)
     )
-    assert [r["id"] for r in app.list(room)] == [before["id"], booked["data"]["id"], after["id"]]
+    assert [r["id"] for r in app.reservations(room)] == [before["id"], booked["data"]["id"], after["id"]]
 
 
 def test_other_room_free(app: App, dataset: Dataset, booked: dict) -> None:
