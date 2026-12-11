@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards';
 import { ApiContract } from '../common/openapi-contract';
@@ -12,6 +12,12 @@ const locale = (req: Request): Locale => (req.headers['accept-language']?.toLowe
 @UseGuards(JwtAuthGuard)
 export class ChallengeController {
   constructor(private readonly challenge: ChallengeService) {}
+
+  @Get()
+  @ApiContract('/v1/attempts/current/challenge', 'get')
+  state(@Req() req: Request) {
+    return this.challenge.state(req.user!.sub, locale(req));
+  }
 
   @Post('start')
   @HttpCode(202)

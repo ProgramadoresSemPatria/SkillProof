@@ -13,7 +13,7 @@ const TOKEN_TTL_MS = 5 * 60_000;
 @Injectable()
 export class GithubCodeSource implements ChallengeCodeSource {
   // Uma revisão lê dezenas de arquivos do mesmo repositório: o token é resolvido uma vez por repositório.
-  // shortcut: cache em memória por réplica, sem invalidar na troca do token; vence em 5 min.
+  // shortcut: cache em memória por réplica, sem invalidar quando o usuário reconecta o GitHub (vence em 5 min), subir quando houver mais de uma réplica ou a troca de token precisar valer na hora.
   private readonly tokens = new Map<string, { token: string; expiresAt: number }>();
 
   constructor(

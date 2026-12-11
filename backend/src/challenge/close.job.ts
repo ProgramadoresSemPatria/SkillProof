@@ -43,9 +43,15 @@ export class CloseJob implements OnApplicationBootstrap {
   }
 
   /** Idempotente: um desafio já fechado, ou um prazo que mudou, não faz nada. */
-  async close({ runId, reason, version, locale }: CloseJobData, now = new Date()): Promise<void> {
+  async close({ runId, reason, version, locale, retry }: CloseJobData, now = new Date()): Promise<void> {
     const run = await this.prisma.challengeRun.findUnique({ where: { id: runId }, include: { attempt: { include: { user: { include: { github: true } } } } } });
-    if (!run || run.closedAt || run.attempt.status !== 'CHALLENGE' || (version !== undefined && version !== run.deadlineVersion)) return;
+    if (!run) return;
+    if (run.closedAt) {
+      // Retry do job que fechou o desafio mas falhou ao enfileirar a análise: sem isto a tentativa ficaria parada em ANALYZING.
+      if ((retry ?? 0) > 0 && run.attempt.status === 'ANALYZING') await this.analysis.enqueue(run.attemptId, locale);
+      return;
+    }
+    if (run.attempt.status !== 'CHALLENGE' || (version !== undefined && version !== run.deadlineVersion)) return;
 
     // CHAL-25: um pipeline que já terminou ainda conta, desde que o push tenha sido recebido no prazo.
     const waiting = await this.prisma.stepSubmission.findMany({ where: { challengeRunId: run.id, status: { in: ['PENDING_PIPELINE', 'PIPELINE_NOT_FOUND'] } } });
@@ -59,7 +65,6 @@ export class CloseJob implements OnApplicationBootstrap {
       this.prisma.stepSubmission.findFirst({ where: { challengeRunId: run.id, status: 'ACCEPTED' }, orderBy: { createdAt: 'desc' } }),
     ]);
     const finalSha = finalShaOf(pushes, accepted?.sha ?? null);
-    await this.signalConcentratedCommit(run, finalSha);
 
     const next = transition({ status: 'CHALLENGE' }, 'CHALLENGE_CLOSED');
     if (!next.ok) return;
@@ -71,7 +76,10 @@ export class CloseJob implements OnApplicationBootstrap {
       await tx.timelineEvent.create({ data: { attemptId: run.attemptId, kind: 'CHALLENGE_CLOSED', at: now, data: { reason, finalSha, stepsDone } } });
       return true;
     });
-    if (closed) await this.analysis.enqueue(run.attemptId, locale);
+    if (!closed) return;
+    // Só quem fechou o desafio grava o sinal: "Finalizar" e o prazo juntos não duplicam o sinal nem o alerta.
+    await this.signalConcentratedCommit(run, finalSha);
+    await this.analysis.enqueue(run.attemptId, locale);
   }
 
   /** INT-02: só sinaliza, nunca muda nota. Falha do GitHub não impede o encerramento: o sinal fica sem registrar, com alerta. */

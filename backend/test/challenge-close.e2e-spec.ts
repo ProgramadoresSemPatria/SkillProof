@@ -135,6 +135,27 @@ describe('T41 encerrar o desafio', () => {
     expect(await prisma.timelineEvent.count({ where: { attemptId, kind: 'CHALLENGE_CLOSED' } })).toBe(1);
   });
 
+  it('INT-02 "Finalizar" e prazo ao mesmo tempo gravam o sinal de commit concentrado uma vez só', async () => {
+    await pushed(SHA_1, minutesAgo(5));
+    mockCommits(SHA_1, [90, 10]);
+    mockCommits(SHA_1, [90, 10]);
+
+    await Promise.all([closer.close({ attemptId, runId, reason: 'FINISHED' }), closer.close({ attemptId, runId, reason: 'DEADLINE' })]);
+
+    expect(await prisma.integritySignal.count({ where: { attemptId, kind: 'CONCENTRATED_COMMIT' } })).toBe(1);
+  });
+
+  it('CHAL-17 retry do job que fechou mas falhou ao enfileirar a análise enfileira de novo; sem retry, não', async () => {
+    await closer.close({ attemptId, runId, reason: 'FINISHED' });
+    enqueue.mockClear();
+
+    await closer.close({ attemptId, runId, reason: 'FINISHED' });
+    expect(enqueue).not.toHaveBeenCalled();
+
+    await closer.close({ attemptId, runId, reason: 'FINISHED', retry: 1 });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+  });
+
   it('CHAL-17 sem push nenhum o desafio fecha sem SHA final, e com o envio aceito vale o SHA dele', async () => {
     await closer.close({ attemptId, runId, reason: 'FINISHED' });
     expect(await run()).toMatchObject({ finalSha: null });

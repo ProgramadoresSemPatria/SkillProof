@@ -10,8 +10,9 @@ import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_CLOSE_QUEUE, CHALLENGE_EVALUATE_STEP_QUEUE, CHALLENGE_PIPELINE_TIMEOUT_QUEUE, CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadChallengeContent } from '../review/challenge-content';
-import { decodeProvisionError, pickVariant, seedFrom } from './domain/provision';
-import { submissionView } from './domain/step-submission';
+import { decodeProvisionError, fillSteps, pickVariant, seedFrom } from './domain/provision';
+import { PASS_MARK, POINTS_PER_STEP } from '../results/domain/scores';
+import { challengeStatus, stepState, submissionView } from './domain/step-submission';
 import { timing } from '../config/domain/timing';
 import { GithubService } from '../github/github.service';
 import { decryptToken } from '../github/token-crypto';
@@ -50,7 +51,7 @@ export class ChallengeService {
     return this.prisma.challengeRun.findFirst({ where: { attemptId }, orderBy: { tryNumber: 'desc' } });
   }
 
-  /** CHAL-01..02: aceita o termo e enfileira a provisão. Idempotente enquanto o desafio já começou. */
+  /** CHAL-01..02, CHAL-19: aceita o termo e enfileira a provisão (1ª tentativa ou refação). Idempotente enquanto a tentativa já começou. */
   async start(userId: string, body: unknown) {
     if ((body as { acceptTerms?: unknown } | undefined)?.acceptTerms !== true) {
       throw new DomainError(400, 'VALIDATION_FAILED', 'Dados inválidos', { fields: [{ field: 'acceptTerms', code: 'MUST_BE_TRUE' }] });
@@ -63,16 +64,18 @@ export class ChallengeService {
     }
 
     const last = await this.lastRun(attempt.id);
-    // Refação (CHAL-19, T43): só depois de o desafio anterior fechar.
+    // CHAL-19: a refação só começa depois de o desafio anterior fechar e a análise liberar outra tentativa.
     if (last && (!last.closedAt || last.tryNumber >= MAX_STAGE_TRIES)) return this.state(userId);
-    if (last) throw unavailable(attempt);
+    const tryNumber = (last?.tryNumber ?? 0) + 1;
 
-    const seed = seedFrom(randomBytes(4));
+    // Seed nova a cada tentativa; o nome do repositório usa só o começo dela, então não pode repetir o do anterior.
+    let seed = seedFrom(randomBytes(4));
+    while (last && seed.slice(0, 4) === last.seed.slice(0, 4)) seed = seedFrom(randomBytes(4));
     const variant = pickVariant(seed, loadChallengeContent(attempt.track).variants);
     try {
       const run = await this.prisma.$transaction(async (tx) => {
-        await tx.attempt.update({ where: { id: attempt.id }, data: { challengeTries: 1 } });
-        return tx.challengeRun.create({ data: { attemptId: attempt.id, tryNumber: 1, seed, variant: variant.id, provisionStatus: 'PENDING' } });
+        await tx.attempt.update({ where: { id: attempt.id }, data: { challengeTries: tryNumber } });
+        return tx.challengeRun.create({ data: { attemptId: attempt.id, tryNumber, seed, variant: variant.id, provisionStatus: 'PENDING' } });
       });
       await this.enqueueProvision(run);
     } catch (error) {
@@ -118,7 +121,8 @@ export class ChallengeService {
     const job = { attemptId: attempt.id, submissionId: submission.id };
     await this.jobs.send<EvaluateStepJobData>(CHALLENGE_EVALUATE_STEP_QUEUE, job);
     // CHAL-24: sem run 10 min depois do push (ou do envio, se não há push), o envio vira "Pipeline não encontrado".
-    const waitsUntil = (lastPush?.receivedAt ?? now).getTime() + timing(this.config.demoMode).pipelineTimeoutMs;
+    const firstSubmission = lastPush ? null : await this.prisma.stepSubmission.findFirst({ where: { challengeRunId: run.id, sha }, orderBy: { createdAt: 'asc' } });
+    const waitsUntil = (lastPush?.receivedAt ?? firstSubmission?.createdAt ?? now).getTime() + timing(this.config.demoMode).pipelineTimeoutMs;
     await this.jobs.send<EvaluateStepJobData>(CHALLENGE_PIPELINE_TIMEOUT_QUEUE, job, { startAfter: new Date(Math.max(waitsUntil, now.getTime())) });
     return submissionView(submission, run.baseSha);
   }
@@ -149,27 +153,72 @@ export class ChallengeService {
     return this.jobs.send<ProvisionJobData>(CHALLENGE_PROVISION_QUEUE, { attemptId: run.attemptId, runId: run.id });
   }
 
-  async state(userId: string) {
+  /** CHAL-05, CHAL-11, CHAL-13: estado do desafio. Prazo vencido sem fechar enfileira o fechamento (backup do job agendado). */
+  async state(userId: string, locale: Locale = 'en') {
     const attempt = await this.attemptOf(userId);
     const [run, github] = await Promise.all([this.lastRun(attempt.id), this.prisma.githubAccount.findUnique({ where: { userId } })]);
     const now = new Date();
     const base = { maxTries: 2, githubLogin: github?.login ?? null, serverTime: now.toISOString() };
     if (!run) {
+      // Antes da etapa do desafio (ainda na teoria) não há o que mostrar.
+      if (attempt.status !== 'CHALLENGE') throw new DomainError(409, 'STAGE_NOT_AVAILABLE', 'Etapa ainda não liberada', { status: attempt.status });
       return { ...base, status: 'NOT_STARTED', tryNumber: 0, repo: null, variant: null, deadlineAt: null, provisionError: null, currentStep: null, steps: [], lastPush: null, closed: null };
     }
-    const status = run.provisionStatus === 'FAILED' ? 'PROVISION_FAILED' : run.provisionStatus === 'PENDING' ? 'PROVISIONING' : 'IN_PROGRESS';
+    if (attempt.status === 'CHALLENGE' && !run.closedAt && run.deadlineAt && run.deadlineAt <= now) {
+      // O web consulta o estado a cada poucos segundos: um fechamento por janela de 30 s, não um por consulta.
+      await this.jobs.send<CloseJobData>(CHALLENGE_CLOSE_QUEUE, { attemptId: attempt.id, runId: run.id, reason: 'DEADLINE', version: run.deadlineVersion }, { singletonKey: run.id, singletonSeconds: 30 });
+    }
+
+    const [submissions, pushes, closing] = await Promise.all([
+      this.prisma.stepSubmission.findMany({ where: { challengeRunId: run.id }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.push.findMany({ where: { challengeRunId: run.id }, orderBy: { receivedAt: 'asc' } }),
+      run.closedAt ? this.prisma.timelineEvent.findFirst({ where: { attemptId: attempt.id, kind: 'CHALLENGE_CLOSED', at: run.closedAt } }) : null,
+    ]);
+    const status = challengeStatus({ ...run, attemptStatus: attempt.status, challengeScore: attempt.challengeScore }, PASS_MARK);
+    const content = loadChallengeContent(attempt.track);
+    const variant = pickVariant(run.seed, content.variants);
+    const steps = content.steps.map((step) => {
+      const own = submissions.filter((s) => s.step === step.number);
+      const accepted = own.filter((s) => s.status === 'ACCEPTED').at(-1);
+      const tests = (accepted?.testResults as { passed: boolean }[] | null) ?? null;
+      const last = own.at(-1);
+      return {
+        number: step.number,
+        title: step.title[locale],
+        instructions: fillSteps(step.instructions[locale], variant, run.seed),
+        allowedFiles: step.allowedFiles,
+        state: stepState(step.number, run.stepsDone),
+        acceptedSha: accepted?.sha ?? null,
+        testsPassed: tests ? tests.filter((t) => t.passed).length : null,
+        testsTotal: tests ? tests.length : null,
+        lastSubmission: last ? submissionView(last, run.baseSha) : null,
+      };
+    });
+    const lastPush = pushes.at(-1);
+    const inTime = pushes.filter((p) => !p.afterDeadline);
     return {
       ...base,
       status,
       tryNumber: run.tryNumber,
       repo: run.repoOwner && run.repoName && run.repoUrl ? { owner: run.repoOwner, name: run.repoName, fullName: `${run.repoOwner}/${run.repoName}`, url: run.repoUrl } : null,
       variant: run.variant,
-      deadlineAt: run.deadlineAt?.toISOString() ?? null,
+      deadlineAt: attempt.status === 'PAUSED' ? null : (run.deadlineAt?.toISOString() ?? null),
       provisionError: decodeProvisionError(run.provisionError),
       currentStep: status === 'IN_PROGRESS' ? run.currentStep : null,
-      steps: [],
-      lastPush: null,
-      closed: null,
+      steps,
+      // shortcut: `pipeline` (só informativo) não é gravado; a decisão da etapa vem do envio. Guardar o workflow_run se o web pedir.
+      lastPush: lastPush ? { sha: lastPush.sha, receivedAt: lastPush.receivedAt.toISOString(), afterDeadline: lastPush.afterDeadline, pipeline: null } : null,
+      closed: run.closedAt
+        ? {
+            reason: (closing?.data as { reason?: string } | null)?.reason ?? 'DEADLINE',
+            closedAt: run.closedAt.toISOString(),
+            finalSha: run.finalSha,
+            lastPushInTimeAt: inTime.at(-1)?.receivedAt.toISOString() ?? null,
+            stepsDone: run.stepsDone,
+            testsScore: Math.min(run.stepsDone, 3) * POINTS_PER_STEP,
+            ignoredPushes: pushes.filter((p) => p.afterDeadline).map((p) => ({ sha: p.sha, receivedAt: p.receivedAt.toISOString() })),
+          }
+        : null,
     };
   }
 }

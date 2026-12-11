@@ -93,13 +93,13 @@
 ### Caio
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: #149 (o `backend` repetia 3 vezes a chamada ao `ai` depois de um 413), PR #152 para a `develop` aberto. Revisão do contrato api ↔ ai (T8) feita: o PR #148 do Matheus foi aprovado
-- **Completed**: revisão do `ai/contracts/ai.openapi.yaml` contra o design (PR #148, aprovado), aberta a #149 a partir dela, e a correção no PR #152. Nele, `AiCallError.retryable` é `false` só para o 413, e `JobsService.work` pausa a tentativa na primeira falha desse tipo, sem reenviar o job. O alerta continua `AI_UNAVAILABLE`, porque `AdminAlert.kind` é uma lista fechada no `api.openapi.yaml`, e a mensagem traz `ai 413 PAYLOAD_TOO_LARGE`. Validação local: `tsc --noEmit`, `eslint .` e 183 testes unitários. O e2e novo (`test/jobs-pause.e2e-spec.ts`) não rodou localmente e fica para o CI. Revisão `open-code-review-delegate`: 3 de 3 arquivos, 0 achados
+- **Phase / Task**: #125 (desafio de código com GitHub), T36 a T43 prontas e commitadas na branch, ainda sem push nem PR. Depois: #126 (T49–T56) e #127 (T57–T60), empilhadas
+- **Completed**: T36 cliente do GitHub, T37 provisão do repositório, T38 webhook de push (HMAC), T39 envio e avaliação de etapa, T40 `workflow_run` e `challenge.pipeline-timeout`, T41 fechamento (`POST .../finish`, `deadline.challenge`, `challenge.close`, INT-02), T42 `GET .../challenge`, T43 refação (2ª tentativa com seed e repositório novos, dentro do `start`). Depois: auditoria `ponytail-audit`, revisão `open-code-review-delegate` (41 de 41 arquivos revisáveis, 8 pulados por extensão, lockfile e specs) e passe de segurança. Corrigido em `fix(api): fechamento do desafio…`: sinal INT-02 duplicado com "Finalizar" e prazo juntos, retry do fechamento que não reenfileirava a análise, envio com compare 404 que alertava o admin, um fechamento por consulta ao estado, conteúdo relido do disco a cada chamada. Validação local: `tsc --noEmit`, `eslint .`, 225 unitários e os e2e dos arquivos da #125 e do contrato (210 no último lote). O gate completo (suíte inteira e `pnpm build`) **não rodou local**: fica para o CI
 - **In-progress** (file:line): none
-- **Next step**: acompanhar o check `backend` do PR #152 e marcar na #149 o item do teste quando ele passar. Depois do merge, fechar a #149 à mão: o `Closes #149` não fecha issues em PR para a `develop`. A entrega parcial da #72 (`chore/api-versionamento-72`, PRs #80 e #85, commit local `a49f2ef`) segue pendente
-- **Blockers**: o check `backend` falha nos PRs #148 e #150 em `test/defense-evaluation.e2e-spec.ts` ("REV-06 a avaliação com nota diferente da soma…", esperava `EVALUATING`), segundo a outra sessão local; pode falhar também no #152. Nesta máquina, o CI não roda localmente (sem `pnpm` e `uv` no PATH)
-- **Uncommitted files**: none
-- **Branch**: fix/backend-413-sem-retry-149
+- **Next step**: o diff contra a `develop` tem cerca de 3,5 mil linhas, acima das 900 por PR: decidir a divisão (a branch já tem um commit por task) antes de abrir o PR. Em seguida #126 e #127
+- **Blockers**: `PUBLIC_API_URL` não está documentado na infra de produção: se faltar, o webhook aponta para `localhost` e nenhum push chega (o envio ainda funciona pelo SHA da branch, CHAL-21); definir no deploy. `pipeline` do `lastPush` não é gravado (null no contrato). Divergências com a spec: `baseSha` é o SHA do commit de configuração, não o HEAD do template; `provisionError` guardado como texto `CODIGO: mensagem`; `REJECTED_RUN` e `IGNORED_LATE` viram `REJECTED_TESTS`; a refação ficou em `start`, não em `retry.service.ts`; o contrato ganhou o 503 do envio sem push
+- **Uncommitted files**: `.claude/skills/*` (trabalho à parte, não entra no commit)
+- **Branch**: feat/api-desafio-codigo-125
 
 ### Matheus
 
