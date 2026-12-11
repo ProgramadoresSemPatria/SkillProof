@@ -1,0 +1,41 @@
+# Critério da trilha na revisão de código (REV-07): 25% da nota da revisão.
+# Vai para o `ai` como `rubric.trackCriterion` de POST /v1/review
+# (ai/contracts/ai.openapi.yaml, TrackCriterion), no idioma da tentativa.
+# A base comum (corretude, design, legibilidade) fica no `ai`.
+track: DATA_ENGINEER
+
+trackCriterion:
+  label:
+    pt: Qualidade dos dados e reprocessamento sem duplicar
+    en: Data quality and reprocessing without duplicates
+  description:
+    pt: >-
+      Mede se o pipeline protege os dados: tipos e formatos da variante lidos da configuração,
+      linhas inválidas desviadas com o motivo em vez de derrubar a carga ou entrar caladas,
+      relatório de qualidade que fecha com o que foi lido, carga que pode rodar de novo sem
+      duplicar nem perder a versão mais recente, e testes próprios que cobrem linhas inválidas,
+      reprocessamento e atualizações fora de ordem, não só o caminho feliz.
+    en: >-
+      Measures whether the pipeline protects the data: the variant's types and formats read from
+      the configuration, invalid rows routed aside with a reason instead of breaking the load or
+      slipping in silently, a quality report that adds up to what was read, a load that can run
+      again without duplicating or losing the latest version, and the candidate's own tests that
+      cover invalid rows, reprocessing and out-of-order updates, not only the happy path.
+  # Do pior ao melhor; minScore de 0 a 10 (nota do critério).
+  levels:
+    - minScore: 0
+      description:
+        pt: Carrega sem validar, perde ou duplica linhas ao rodar de novo, ou fixa no código o formato da variante.
+        en: Loads without validating, loses or duplicates rows when run again, or hard-codes the variant's format.
+    - minScore: 4
+      description:
+        pt: Valida e desvia as linhas inválidas, mas o reprocessamento depende de apagar tudo antes ou deixa uma versão velha vencer.
+        en: Validates and routes invalid rows aside, but reprocessing relies on deleting everything first or lets an old version win.
+    - minScore: 7
+      description:
+        pt: Formatos lidos da configuração, recusas com motivo e linha, relatório coerente e carga idempotente que mantém a versão mais recente.
+        en: Formats read from the configuration, rejections with reason and line, a consistent report, and an idempotent load that keeps the latest version.
+    - minScore: 9
+      description:
+        pt: Tudo do nível anterior, mais testes próprios que cobrem linhas inválidas, reprocessamento e atualizações fora de ordem com dados variados.
+        en: Everything in the previous level, plus the candidate's own tests that cover invalid rows, reprocessing and out-of-order updates with varied data.

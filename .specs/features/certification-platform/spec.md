@@ -69,7 +69,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 **Acceptance Criteria**:
 
 1. WHEN um visitante envia nome, e-mail válido e senha com 8 ou mais caracteres THEN o sistema SHALL criar a conta e autenticar o usuário (AUTH-01)
-2. IF o e-mail já está cadastrado THEN o sistema SHALL recusar o cadastro com a mensagem "E-mail já cadastrado" (AUTH-02)
+2. IF o e-mail já está cadastrado THEN o sistema SHALL recusar o cadastro com a mensagem "E-mail já cadastrado" e a tela de cadastro SHALL mostrar apenas "E-mail ou senha inválidos", sem revelar quais e-mails têm conta (AUTH-02)
 3. IF a senha tem menos de 8 caracteres THEN o sistema SHALL recusar o cadastro indicando o mínimo de 8 caracteres (AUTH-03)
 4. The system SHALL armazenar senhas apenas como hash argon2id (AUTH-04)
 5. WHEN o usuário faz login com credenciais corretas THEN o sistema SHALL emitir um JWT de acesso válido por 15 minutos e um refresh token (AUTH-05)
@@ -279,6 +279,8 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 10. The system SHALL mostrar da etapa teórica apenas a nota, nunca as questões (VER-10)
 11. The system SHALL nunca mostrar sinais de integridade na verificação pública (VER-11)
 12. WHEN o certificado passa da data de validade THEN o sistema SHALL mostrar o status Expirado (VER-12)
+
+> Exceção a VER-05..09 (2026-12-09): com status Revogado ou Assinatura inválida, a página mostra só o cabeçalho com o status, sem evidências (telas `13-estados-21` e `13-estados-23`). Com Válido e Expirado, as evidências aparecem. - user: "pode aplicar todas as correções"
 
 **Independent Test**: Abrir a URL de verificação numa aba anônima e ver status, evidências e assinatura válida.
 

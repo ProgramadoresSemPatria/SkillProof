@@ -14,6 +14,12 @@ Plataforma que certifica um profissional em UMA de três roles (Full Stack Engin
 
 ## Implementation Decisions
 
+### Isolamento de serviços (AD-007)
+
+- Cada serviço mantém dependências, configurações e lockfile próprios; os clientes
+  gerados ficam no app consumidor. Os contratos OpenAPI continuam compartilhados.
+  - user: "quero isolar dependencias de cada serviço, n quero que fiquem compartilhadas"
+
 ### Identidade e acesso (R1-Q1)
 
 - Login padrão com JWT + GitHub OAuth. - user: "Vamos implementar um login padrão com JWT e Github OAuth."
@@ -98,6 +104,7 @@ Plataforma que certifica um profissional em UMA de três roles (Full Stack Engin
 - **R2-Q8 Painel admin: aceito.** Lista e filtros de tentativas, detalhe com alertas, revogar certificado com motivo, zerar carência. Banco de questões e desafios versionados no repositório.
 - **R2-Q9 Identidade: aceito.** Nome Skillproof, tema escuro primeiro (com claro), estética técnica e editorial, uma cor de destaque, certificado e página de verificação sóbrios.
 - **R2-Q10 Divisão: aceito.** A = Next.js, B = NestJS, C = serviço de IA em Python + conteúdo AI Engineer. OpenAPI no dia 1.
+  - **Nomes (2026-12-09):** A = Vandilson (web), B = Caio (api), C = Matheus (ai). As tarefas e o handoff usam os nomes. - user: "dev web (tirar o web) Vandilson, o da API é o Caio e da IA o Matheus"
 - **R2-Q11 Demo: aceito.** Trilha AI Engineer ao vivo, modo demo com tempos curtos, push de solução pronta, defesa curta, emissão, QR no celular, tela "IA no desenvolvimento".
 
 ### Rodada 3 (2026-12-07)
@@ -169,9 +176,174 @@ Fatos levantados nos docs do Neon (2026-12-08): regiões Azure descontinuadas pa
 ### Integridade na teoria e contratos (2026-12-08)
 
 - **INT-05 e INT-06 adicionados à spec.** Bloquear copiar, selecionar e o menu de contexto na teoria e na defesa, com cada tentativa de copiar registrada como sinal; sinal quando a resposta da teoria é confirmada até 10 s depois de voltar à aba. Nenhum altera nota (INT-03). - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
-- **Contrato primeiro.** `docs/contracts/api.openapi.yaml` e `docs/contracts/ai.openapi.yaml` escritos no dia 1, revisados pelos três devs, são a fonte da verdade dos contratos; o front usa o cliente gerado e um mock (Prism); o CI compara o OpenAPI gerado pelo código com esses arquivos. Substitui a direção de D3-Q5 (AD-006). - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
+- **Contrato primeiro.** `backend/contracts/api.openapi.yaml` e `ai/contracts/ai.openapi.yaml` escritos no dia 1, revisados pelos três devs, são a fonte da verdade dos contratos; o front usa o cliente gerado e um mock (Prism); o CI compara o OpenAPI gerado pelo código com esses arquivos. Substitui a direção de D3-Q5 (AD-006). - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
 - **`/docs` de um integrante do time:** PRD, contratos e arquitetura. A `.specs/` continua a fonte da verdade das regras e do design; os contratos do `/docs` são os próprios arquivos OpenAPI.
 - **Design aprovado.** - user: "Q1 sim, Q2 sim, pode seguir para as tasks"
+
+### Contratos (2026-12-08)
+
+- **PRD enxuto em `docs/prd.md`:** resumo de produto que aponta para os IDs da spec, sem repetir as regras. - user: "A, pode seguir para a próxima pergunta"
+- **T7 e T8 adiantados:** os contratos são escritos antes da fase 1 e validados com `redocly lint`; o T7 deixa de depender do T6. - user: "A, pode seguir para a próxima pergunta"
+- **Convenções:** OpenAPI 3.1; erros RFC 9457 com `code`; cookies; `202` + polling para ações em fila; camelCase; paginação `page`/`pageSize`; `/v1` exceto `/.well-known` e o webhook, que entra no contrato com a tag `internal`. - user: "Aceito, pode seguir para a próxima pergunta"
+- **Exemplos nomeados pelos arquivos de `frontend/design/exports/`**, um por estado desenhado. - user: "sim"
+- **Escopo = endpoints do design.** Campos que faltarem entram direto; endpoint novo ou regra nova só com confirmação. - user: "sim"
+- **`POST /attempts/current/theory/start`** para iniciar e refazer a teoria (o design não tinha esse endpoint). - user: "Novo POST theory/start (Recommended)"
+- **Último push com resultado dos testes:** a API lê o `grade.yml` a cada `workflow_run` só para exibir (`lastPush.pipeline`); a decisão continua no envio (CHAL-12). - user: "Ler a cada push (Recommended)"
+- **Revisão:** o usuário revisa sozinho; a branch fica local, sem push e sem PR. - user: "pode, mas devo ver sozinho mesmo isso"
+
+### Revisão dos contratos (2026-12-09)
+
+Correções da revisão contra a spec, todas aceitas. - user: "pode aplicar todas as correções"
+
+- Verificação: evidências com Válido e Expirado; só o cabeçalho com Revogado e Assinatura inválida, seguindo as telas (exceção anotada em VER-05..09).
+- Removido o erro `NO_PUSH_YET`: sem push registrado, o envio usa o SHA da branch padrão via Octokit (CHAL-21).
+- Removido `remainingAttempts` do login: revelaria quais e-mails têm conta.
+- `STAGE_NOT_AVAILABLE` (409) nos GET de etapas ainda não alcançadas.
+- Status do desafio ganha `PASSED`, `RETRY_AVAILABLE` e `FAILED`, como a teoria e a defesa.
+- Em `PAUSED`, os `deadlineAt` vêm `null`; o tempo congelado fica em `/me`.
+- Resposta da defesa até 20.000 caracteres, com contador no web.
+- Exemplos novos para os estados da tabela "Screens" sem PNG.
+
+### Revisão do contrato api ↔ ai (2026-12-09)
+
+Revisão do Matheus no `ai.openapi.yaml` (T8). - user: "sobre as outras opções, irei seguir suas recomendações"
+
+- **Rubrica da defesa fica no `ai` (opção A do T47).** O pedido do `/v1/defense/evaluate` só levaria `id` e `weight`, mas o modelo precisa das descrições dos critérios, que ficariam no `ai` de qualquer jeito. A rubrica é a mesma nas três trilhas, como a base comum da revisão. O `backend` recebe os pesos no `maxScore` de cada critério.
+- **Notas somadas no código, nunca pelo modelo.** O Claude devolve nota e justificativa por critério; o `ai` limita cada nota ao `maxScore` e soma o `score`; o `backend` confere a soma antes de gravar. O schema enviado ao Claude é um modelo interno, sem `score` total nem `usage`.
+- **Exemplos coerentes com os arquivos enviados:** todo `anchor` e toda citação apontam para arquivo e linhas presentes em `files`, porque os exemplos são fixtures do `FakeLLM`.
+- `maximum: 10` na nota de cada critério da revisão e nos níveis do critério da trilha; resposta 500 com `INTERNAL_ERROR`.
+- **Limite de tokens no `ai` (opção b).** O design mandava o `backend` contar os tokens com `count_tokens`, que é uma chamada à API da Anthropic. Regra do time: o NestJS cuida da plataforma; tudo o que é IA fica no Python. - user: "IA será somente com Python" / "quero seguir sua recomendação"
+  - O `backend` filtra os arquivos de código da solução (assunto do repositório) e envia `allowedPaths`; o `ai` conta, corta acima de 60 mil tokens (fora de `allowedPaths` primeiro, depois os maiores) e devolve `omittedFiles`.
+  - A defesa recebe só os arquivos usados na revisão: pergunta sobre o mesmo código, reaproveita o cache de prompt e não conta de novo.
+  - Corpo acima de 2 MB: 413 `PAYLOAD_TOO_LARGE`; o `backend` pausa a tentativa com alerta, sem reprovar.
+  - Descartadas: estimar tokens pelo tamanho do texto no `backend` (a regra de token ficaria no NestJS) e um endpoint `/v1/tokens/count` (salto HTTP a mais).
+
+### Início do web (2026-12-09)
+
+Decisões do Vandilson ao começar o `frontend`.
+
+- **O Vandilson faz o T1 no lugar do Caio.** O T1 (monorepo) bloqueava o T4 e o T3, e o Caio ainda não tinha começado. - user: "Eu faço o T1 (Recomendado)". O Caio precisa ser avisado antes de começar o T2.
+- **Tailwind CSS para o tema do `frontend`.** As cores e fontes do `frontend/design/` viram os tokens do Tailwind, para montar as telas mais rápido. - user: "Tailwind CSS (Recomendado)". Descartado: CSS Modules com variáveis CSS (mais CSS escrito à mão por tela).
+- **A estrutura de pastas segue o plano** (`frontend`, `backend`, `ai`). Trocar os nomes para `frontend` e `backend` foi levantado e descartado. - user: "pode deixar como o plano então"
+- **Clientes gerados com openapi-typescript + openapi-fetch** (T9, e o T10 segue o mesmo). O build gera só os tipos do YAML; o cliente é um `fetch` tipado (`client.GET('/v1/me')`). - user: "openapi-typescript + fetch (Recomendado)". Descartados: `@hey-api/openapi-ts` (uma função por operação, mais código gerado) e `orval` (mais pesado, e os mocks dele duplicariam o Prism).
+
+### Layout do web, T70 (2026-12-09)
+
+Decisões do Vandilson antes do T70. A spec não tem capture vinculante; o design de referência é o redesenho em `design/exports/` (PR do Matheus).
+
+- **O tema do web passa para o do redesenho antes do T70, em commit próprio.** Cores e fontes do Tailwind saem de `design/generator/skp_ui.py` (violeta-escuro, Space Grotesk e Poppins) no lugar do tema antigo (azul-marinho, dourado, Fraunces e Public Sans). - user: "Migrar antes, commit próprio (Recommended)". Descartados: migrar dentro do commit do T70 (menos atômico) e manter o tema antigo (o layout seria refeito).
+- **Menu e barra do topo só com o que a spec cobre.** Menu: Início, Certificações e Meus certificados. Topo: avatar com sair. Ficam fora a busca, o sino de notificações e o item "Histórico" do redesenho, que não têm requisito nem API. - user: "Só o que a spec cobre (Recommended)". Descartado: mostrar esses controles sem ação.
+- **Selo "Modo demo" como pílula fixa no canto inferior direito, em todas as rotas** (DEMO-02). O redesenho não desenhou o selo. Etiqueta âmbar por cima do conteúdo, que não empurra o layout e aparece também nas telas públicas sem barra do topo. - user: "Pílula fixa no canto (Recommended)". Descartados: faixa no topo (empurra todas as telas) e etiqueta dentro de cada cabeçalho.
+- **O web lê o `GET /v1/config` no servidor do Next, com cache de 60 s.** O selo chega pronto no HTML, sem piscar. O endereço vem de `API_URL` (no dev, o mock em `localhost:4010`). Se a API falhar, a página abre sem o selo. - user: "No servidor do Next, com cache (Recommended)". Descartado: buscar no navegador (o selo pisca e cada visita chama a API).
+
+### Sessão do web, T71 (2026-12-09)
+
+Decisões do Vandilson antes do T71, em entrevista.
+
+- **O navegador chama a API pelo proxy do Next** (`rewrites` de `/api/*` para `API_URL`). Sem CORS e sem depender de `SameSite` entre domínios. - user: "Proxy do Next via rewrites (Recomendado)". Descartado: chamar a API direto com `credentials: 'include'` (exige CORS com credenciais e web e API no mesmo site).
+- **As telas logadas buscam dados no navegador.** O refresh renova cookies, e um Server Component não grava cookie. O servidor fica só com dados públicos, como o `GET /v1/config`. - user: "No navegador (Recomendado)". Descartados: buscar no servidor (o refresh exigiria `proxy.ts` ou route handler) e o modo misto (dois caminhos de refresh).
+- **Só o 401 do cliente protege as rotas** (AUTH-07). Sem `proxy.ts` do Next por enquanto; a tela logada pode piscar antes do redirecionamento. - user: "Só pelo 401 do cliente (Recomendado)". Descartado: `proxy.ts` com o cookie de sessão, que depende do nome dos cookies, que o contrato não fixa.
+- **Depois do login, volta para a tela de onde caiu** (`/login?next=<caminho>`). O `next` só vale se for caminho interno (`safeNext`), para não virar redirecionamento aberto. - user: "Volta para onde estava (Recomendado)". Descartado: sempre `/dashboard`.
+- **Um refresh por vez.** O refresh token é rotativo, então 401s simultâneos esperam o mesmo refresh. `login`, `signup`, `logout` e o próprio `refresh` nunca disparam refresh.
+- **O arquivo é `frontend/src/lib/api/browser.ts`**, e não `frontend/src/lib/api.ts` como no T71 original, porque já existe a pasta `lib/api/`. O `tasks.md` foi ajustado.
+
+### Escopo do eval dos modelos (2026-12-09)
+
+- **O eval do T48 cobre só a revisão de código.** O D2-Q5 previa as duas funções que dão nota sobre as ~10 soluções, mas o `evals/run_eval.py` avalia só a revisão, e o critério de troca para o Sonnet 5.5 vale para ela. A avaliação da defesa fica no Haiku 5.5 sem eval próprio. Descartado: estender o eval à defesa (exige respostas de exemplo ordenadas e gasta mais tokens). - user: "sobre a divergência, quero seguir sua recomendação."
+
+### Cadastro do web, T72 (2026-12-10)
+
+Decisões do Vandilson antes do T72, em entrevista. A tela de referência é `frontend/design/exports/02-cadastro.png`.
+
+- **A branch da T72 sai da `feat/web-sessao`**, porque a T72 usa o cliente da T71, que ainda estava em PR. - user: "Da feat/web-sessao (Recomendado)".
+- **E-mail já cadastrado mostra "E-mail ou senha inválidos", no formulário.** Diverge da AUTH-02 original ("E-mail já cadastrado") e do design ("E-mail já cadastrado. Entre com a sua senha."). A mensagem não fica sob o campo e-mail, e o link "Entre" saiu. A AUTH-02 foi ajustada no `spec.md` e o check C2 no `tasks.md`. A API continua respondendo `409 EMAIL_TAKEN`, então o efeito é só visual; esconder a conta de quem chama a API direto seria mudança no `backend`. - user: "coloque só email ou senha invalidos". Descartados: o texto exato da spec e o texto do design, com e sem link.
+- **Só a API valida os campos.** O web não repete o mínimo de 8 nem o formato do e-mail: mostra a mensagem do código (`PASSWORD_TOO_SHORT` com o `details.minLength` da API, `VALIDATION_FAILED` pelo nome do campo, `EMAIL_TAKEN`). O formulário usa `noValidate`. A dica fixa "Mínimo de 8 caracteres" é cópia da captura. - user: "Só a API (Recomendado)". Descartado: validar também no cliente (a regra existiria em dois lugares).
+- **Depois do cadastro vai para `/dashboard`**, ou para `?next=` quando é caminho interno (`safeNext`). - user: "/dashboard (Recomendado)". Descartado: `/tracks` direto.
+- **Lacuna no contrato:** os códigos de campo do `VALIDATION_FAILED` (`INVALID_EMAIL`, `INVALID_ENUM`…) não são enumerados. O web mapeia a mensagem pelo nome do campo (`name`, `email`, `password`) e não pelo código do campo.
+- **O título do design usa Space Grotesk Bold a 30 px com um contorno artificial** (`design/generator/skp_ui.py`, `title()`), um truque do Figma para parecer mais pesado. O web usa o peso 700 sem o contorno.
+
+### Login do web, T73 (2026-12-10)
+
+Decisões do Vandilson antes do T73. A tela de referência é `frontend/design/exports/13-estados-00-login-bloqueado.png`.
+
+- **A branch da T73 sai da `feat/web-cadastro`**, porque a T73 usa o `public-header` e o padrão do formulário da T72. - user: "Da feat/web-cadastro (Recomendado)".
+- **O horário de liberação sai na hora local do navegador, HH:mm** (o `lockedUntil` vem em UTC). - user: "Hora local do navegador, HH:mm (Recomendado)". Descartado: hora com data.
+- **O botão fica desabilitado e reabilita sozinho no `lockedUntil`**, com o aviso saindo junto. A API segue decidindo: se ainda estiver bloqueado, responde 423 de novo. - user: "Desabilitado e reabilita sozinho no horário (Recomendado)". Descartado: desabilitado até recarregar.
+- **Depois do login vai para `/dashboard`, ou para `?next=` quando é caminho interno** (`safeNext`), o que mantém o redirecionamento da T71. - user: "/dashboard, ou `?next=` interno (Recomendado)".
+- **O bloqueio só aparece depois de uma tentativa que volta 423.** O contrato não tem rota para consultar o estado, então recarregar a página limpa o aviso. Sem `lockedUntil` válido no 423, a tela mostra a mensagem genérica.
+- **Verificação visual:** o card tem 460 px como na captura; o botão bloqueado usa `bg-option` e `text-fg-faint`; o aviso usa `fail-bg` e `fail-border`. Sobram cerca de 2 px de deslocamento do card, e a logo do cabeçalho difere da captura (pendência da logo correta).
+
+### Dashboard do web, T74 (2026-12-10)
+
+Decisões do Vandilson antes da T74. As telas de referência são `13-estados-01` a `04` em `frontend/design/exports/`.
+
+- **"Sem tentativa" mostra um cartão com o botão "Escolher trilha" para `/tracks`**; a escolha em si é da T75. A spec (Dashboard: "sem tentativa (escolha de role)") fala em escolha dentro do dashboard, e isso diverge. - user: "confirmo as 3 propostas".
+- **O retorno do OAuth do GitHub (`/dashboard?github=connected|error&code=`) vira só um aviso** na T74 (GH-02, GH-03 e GH-04, com os textos da spec); o fluxo completo fica para a T75.
+- **Os botões apontam para a rota final** (`/attempt/*`, `/certificate`), mesmo que a tela só exista nas próximas tarefas.
+- **A contagem regressiva usa o `serverTime` do `/me`**, não o relógio do navegador; as datas saem na hora local.
+- **O estado vem dos dados do `/me`**, na ordem: tentativa pausada, tentativa ativa, certificado, carência (`blockedReason: COOLDOWN`) e sem tentativa.
+- **Os testes usam fixtures tipadas com o `Me` gerado**, espelhando os exemplos nomeados do contrato, em vez de ler o YAML (evita uma dependência nova).
+- **Divergências do design:** `/v1/me` não traz as notas da última tentativa nem as notas por etapa do certificado, então os cartões com essas notas ficaram de fora. A captura `13-estados-04` é a tela "Análise do código", não o dashboard; no dashboard a pausa é um cartão com a mensagem do ATT-09. A barra de progresso "Avaliação atual" e a busca do topo não existem no `AppShell` ainda.
+- **O texto da dica de tentativas não cita "3 dias"**, porque a carência vem de `config.timing()` e é 0 no modo demo.
+- **Verificação visual:** conferida no navegador (1440x778) com o mock (exemplos `dashboard-em-andamento`, `dashboard-carencia`, `dashboard-certificado` e `tentativa-pausada`). A data da carência não tem o destaque laranja da captura.
+
+### Escolha da trilha do web, T75 (2026-12-10)
+
+Decisões do Vandilson antes da T75. A tela de referência é `03-escolha-trilha` em `frontend/design/exports/`.
+
+- **O OAuth do GitHub continua voltando para `/dashboard?github=…`**, como diz o contrato. Quem clica em "Conectar GitHub" em `/tracks` vê o aviso no dashboard e volta a `/tracks` pelo botão "Escolher trilha". Sem contrato novo com o Caio. - user: "Manter o contrato (Recomendado)". Descartados: pedir um retorno para `/tracks` e tirar o botão.
+- **Depois do `201` de `POST /v1/attempts` vai para `/dashboard`**, porque a tela da teoria (T78) ainda não existe. Trocar a rota quando ela sair. - user: "/dashboard (Recomendado)".
+- **Os `409` (`ATTEMPT_ALREADY_ACTIVE`, `COOLDOWN_ACTIVE`, `ALREADY_CERTIFIED`) redirecionam ao dashboard**, que já mostra cada caso. Qualquer outro erro mostra uma mensagem curta e deixa tentar de novo. - user: "Redirecionar ao dashboard (Recomendado)".
+- **Quem chega em `/tracks` com `eligibility.canStart: false` também vai ao dashboard**, sem mostrar a escolha.
+- **"Conectar GitHub" é um link comum** para `/api/v1/github/connect` (navegação, não `fetch`). A mensagem de GH-03 e GH-04 segue no dashboard (T74), onde o OAuth termina.
+- **Divergência do design:** os textos do "Como a certificação acontece" não trazem números (15 questões, 3 min, 1 hora, 6 perguntas), porque vêm de `config.timing()` e mudam no modo demo.
+
+### Telas do admin do web, T76 (2026-12-10)
+
+Decisões do Vandilson antes da T76. As telas de referência são `13-estados-18` a `20` em `frontend/design/exports/`.
+
+- **A barra lateral tem só Tentativas.** O contrato só tem endpoints de tentativas; os alertas técnicos aparecem no detalhe da tentativa. Certificados e Alertas técnicos (e o badge de contagem) ficam de fora até haver endpoint. - user: "Só Tentativas (Recomendado)".
+- **"Retomar tentativa" entra no detalhe quando a tentativa está `PAUSED`** (`POST /v1/admin/attempts/{id}/resume`, ATT-10). Nenhuma tela do design nem a T76 tinham o botão; sem ele o admin não destrava uma tentativa pausada. - user: "Botão no detalhe se PAUSED (Recomendado)".
+- **Filtros sem busca por texto.** Trilha, Status e "Com sinais" viram `track`, `status` (repetidos) e `hasSignals`; a caixa de busca do topo não entra porque a API não filtra por texto. - user: "Sem busca (Recomendado)".
+- **"Zerar carência" só aparece com `user.cooldownUntil` no futuro.** O design mostra o botão sempre, e isso diverge. - user: "Só com carência ativa (Recomendado)".
+- **Paginação Anterior/Próxima**, com `?page=` na URL junto dos filtros; o design não tem controles de página, mas o contrato pagina. - user: "Anterior/Próxima simples (Recomendado)".
+- **A revogação pede motivo (mínimo 3, máximo 500, como no contrato)** num modal; `ALREADY_REVOKED` fica no modal. Um `403` mostra que a área é só de admin (ADM-05). O web não esconde o painel de quem não é admin; só reage ao `403`.
+
+### Hook de integridade do web, T77 (2026-12-10)
+
+- **Um único `TAB_SWITCH` quando a aba some.** Trocar de aba dispara `blur` e `visibilitychange`; o hook envia só o `TAB_SWITCH` (com `leftAt` e `returnedAt`). `WINDOW_BLUR` sai apenas quando a janela perde o foco com a aba ainda visível. - user: "um único TAB_SWITCH".
+- **`WINDOW_BLUR` vai sem `leftAt` e `returnedAt`**, porque o contrato os descreve só para `TAB_SWITCH`.
+- **Só copiar e colar geram sinal.** Selecionar, arrastar e o menu de contexto são bloqueados sem sinal (INT-05 só pede sinal para copiar).
+- **O hook devolve `questionProps` (texto da questão) e `answerProps` (campo de resposta).** O campo de resposta não leva `user-select: none`, que impediria digitar no Safari. As telas T78 e T81 espalham as props no JSX.
+- **O contrato só tem `ref.questionIndex`.** Na defesa (T81), passar o número do turno como `questionIndex`; o `turnIndex` do exemplo do contrato não existe no schema.
+- **O envio usa `browserApi()`**: um 401 tenta renovar a sessão e, se não der, leva ao login, como no resto do web.
+
+### Tela da teoria do web, T78 (2026-12-10)
+
+Referências: `04-teoria` e `13-estados-05` a `07` em `frontend/design/exports/`.
+
+- **Sem as etiquetas da questão.** O design mostra "RAG", nível e tipo, mas `TheoryQuestion` só traz `index`, `prompt`, `options` e `deadlineAt`. - user: "sua recomendação" (omitir).
+- **Painel "Questões" aproximado.** A API não devolve o estado de cada questão: as anteriores à atual aparecem como respondidas, só `lastExpiredIndex` aparece como expirada e as seguintes como pendentes. Uma expirada antiga aparece como respondida. Estado exato exigiria mudar o contrato com o Caio. - user: "sua recomendação".
+- **`DASHBOARD_HREF` de `tracks.tsx` virou `THEORY_HREF`** depois de criar a tentativa (ATT-01); o redirecionamento de quem está bloqueado segue no dashboard. - user: "sua recomendação".
+- **Textos sem prazos fixos.** O design diz "3 minutos", "3 dias" e "1 hora"; esses tempos vêm de `config.timing()` e mudam com `DEMO_MODE`, então os textos dizem só "tempo limite" e "uma espera". A nota mínima 60 é a constante `PASSING_SCORE` (THEO-08), porque o contrato não a devolve.
+- **Os cartões "GitHub conectado" e "O que vem a seguir"** do estado aprovado (design 07) ficam de fora: o `/v1/theory` não traz o GitHub e as etapas seguintes ainda não existem. O botão "Ir para o code challenge" leva ao dashboard até a T79.
+- **O tempo restante usa `useCountdown` (T74)**, contado pelo `serverTime` da API. Ao zerar, a tela espera 1 s e pede o estado de novo; `QUESTION_INDEX_MISMATCH` também recarrega o estado, e `ATTEMPT_PAUSED` leva ao dashboard.
+- **Os testes precisam de um `useRouter` estável** no mock: `load` depende do `router`, e um objeto novo por render reinicia a carga em loop (o do Next é estável).
+
+### Conteúdo AI Engineer, T65 (2026-12-11)
+
+- **O banco de questões fica fora do repositório público.** O `ProgramadoresSemPatria/SkillProof` é público, e o `questions.yaml` entregaria perguntas e gabarito antes da prova (THEO-11). O `content/*/questions.yaml` está no `.gitignore`; o formato está em `content/_example/questions.yaml`, com questões falsas. O destino é um repositório privado da organização, que o Matheus vai pedir a um admin (membros não podem criar repositórios privados). Criptografar o arquivo no repositório foi feito e desfeito: também dependia de um segredo no deploy. - user: "Vou pedir ao administrador para tentar criar um repositório privado para mim."
+- **O banco fica no repositório privado `ProgramadoresSemPatria/repo-privado-matheus`** (2026-12-12), criado por um admin: `ai-engineer/questions.yaml`, e depois `full-stack/` e `data-engineer/` (T67, T69). O README de lá explica como copiar o arquivo para `content/<trilha>/questions.yaml` antes do `content:sync`. - user: "O Admin criou o meu repositório privado. Pode fazer aquela situação que a gente tinha conversado"
+- **Pendente**: o `deploy.yml` (T87) ler o banco do repositório privado, com uma credencial só de leitura (Caio).
+- **O formato do `questions.yaml` segue o `content:sync` da T31** (2026-12-11): `answer` é o id da alternativa certa, e cada alternativa traz `text: {pt, en}`. O banco privado e o `content/_example/questions.yaml` usavam `correct` e `pt`/`en` direto na alternativa, e o sync recusava as 46 questões. O conteúdo foi convertido, sem mudar o `sync.ts`. - user: "Ajustar o conteúdo"
+- **`challenge.yaml` e `rubric.yaml` ficam no repositório público**: trazem instruções e critério de avaliação, que o candidato vê de qualquer forma.
+- **Textos em `{pt, en}`**, a API escolhe a variante pela seed e troca os marcadores (`{{maxOutputTokens}}` inclusive, que o `STEPS.md` não usa). A `refusalMessage` é uma string só, como no schema do template.
+
+### Template Full Stack, T66 (2026-12-11)
+
+- **API de reservas de salas, sem tela.** A T66 pede só a API, e o grader testa só por HTTP; a "tela" do R2-Q6 fica de fora. Node 24 com TypeScript por remoção de tipos (sem build nem framework), grader em Python, como na trilha AI Engineer, e o mesmo `grade.yml`. - user: "Aprovar a proposta (Recomendado)"
+- **Três etapas:** 1. criar e listar com validação de entrada (`400 VALIDATION_ERROR` com `field`; slot, duração máxima e horário de funcionamento da variante; `404 ROOM_NOT_FOUND`); 2. conflito de horário (`409 RESERVATION_CONFLICT` com `conflictId`, respeitando o intervalo entre reservas da variante; outra sala não conflita); 3. cancelamento (`DELETE` → `204`, `404 NOT_FOUND`) e idempotência (`Idempotency-Key`: mesmo corpo devolve a mesma reserva; corpo diferente → `422 IDEMPOTENCY_KEY_REUSED`). - user: "Aprovar a proposta (Recomendado)"
+- **Variantes por seed:** `slotMinutes`, `maxDurationMinutes`, `openHour`, `closeHour` e `bufferMinutes`. - user: "Aprovar a proposta (Recomendado)"
 
 ## Specific References
 

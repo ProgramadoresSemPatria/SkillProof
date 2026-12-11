@@ -1,0 +1,44 @@
+{
+  "name": "@skillproof/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm generate:api && next dev",
+    "generate:api": "openapi-typescript ../backend/contracts/api.openapi.yaml -o src/lib/api/generated/schema.ts",
+    "mock:api": "prism mock ../backend/contracts/api.openapi.yaml -p 4010",
+    "build": "pnpm generate:api && next build",
+    "start": "next start",
+    "typecheck": "pnpm generate:api && next typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "pnpm generate:api && vitest run"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "next-intl": "^4.17.1",
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@stoplight/prism-cli": "^5.16.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.1",
+    "jsdom": "^31.0.1",
+    "openapi-typescript": "^7.13.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

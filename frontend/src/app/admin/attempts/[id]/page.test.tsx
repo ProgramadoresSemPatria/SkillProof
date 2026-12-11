@@ -1,0 +1,253 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getMessages } from '@/i18n/messages';
+import type { Schemas } from '@/lib/api/client';
+import AdminAttemptPage from './page';
+import { toast } from 'sonner';
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/admin/attempts/7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f',
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+const fetchMock = vi.fn<typeof fetch>();
+
+const ID = '7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f';
+const USER_ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
+
+// Espelha o exemplo `admin-detalhe` de `GET /v1/admin/attempts/{id}` em backend/contracts/api.openapi.yaml.
+const DETALHE: Schemas['AdminAttemptDetail'] = {
+  id: ID,
+  user: { id: USER_ID, name: 'Ana Ribeiro', email: 'ana@example.com', cooldownUntil: null },
+  track: 'AI_ENGINEER',
+  status: 'APPROVED',
+  pausedFrom: null,
+  createdAt: '2026-12-12T13:58:00Z',
+  updatedAt: '2026-12-12T15:44:00Z',
+  endedAt: '2026-12-12T15:44:00Z',
+  stageTries: { theory: 1, challenge: 1, defense: 1 },
+  scores: { theory: 87, challenge: 78, defense: 86, final: 83 },
+  certificate: { code: 'SKP-7F3K-Q9DM', status: 'VALID', revokedAt: null, revokeReason: null },
+  repoUrl: 'https://github.com/anaribeiro/skillproof-ai-engineer-7f3k',
+  signals: {
+    summary: [
+      { kind: 'TAB_SWITCH', stage: 'THEORY', count: 3, refs: [4, 9, 11] },
+      { kind: 'PASTE_ATTEMPT', stage: 'DEFENSE', count: 2, refs: [2, 5] },
+      { kind: 'CONCENTRATED_COMMIT', stage: 'CHALLENGE', count: 1, refs: [], detail: { commitSharePercent: 84 } },
+    ],
+    items: [],
+  },
+  alerts: [
+    {
+      id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+      kind: 'AI_UNAVAILABLE',
+      message: 'Serviço de IA sem resposta após 3 tentativas',
+      createdAt: '2026-12-12T15:36:00Z',
+      resolvedAt: '2026-12-12T15:39:00Z',
+    },
+  ],
+  llmCostUsdMicros: 24000,
+  timeline: [],
+};
+
+const FUTURO = new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString();
+const PAUSADA: Schemas['AdminAttemptDetail'] = {
+  ...DETALHE,
+  status: 'PAUSED',
+  pausedFrom: 'DEFENSE',
+  certificate: null,
+  scores: { theory: 87, challenge: 78, defense: null, final: null },
+};
+
+function problem(status: number, code: string) {
+  return Response.json(
+    { type: 'about:blank', title: code, status, code },
+    { status, headers: { 'Content-Type': 'application/problem+json' } },
+  );
+}
+
+async function renderDetail() {
+  render(
+    <NextIntlClientProvider locale="pt" messages={await getMessages('pt')}>
+      {await AdminAttemptPage({ params: Promise.resolve({ id: ID }) })}
+    </NextIntlClientProvider>,
+  );
+}
+
+function request(index: number) {
+  return fetchMock.mock.calls[index]?.[0] as Request;
+}
+
+describe('detalhe da tentativa no admin', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.mocked(toast.error).mockClear();
+    vi.unstubAllGlobals();
+  });
+
+  it('ADM-02 mostra notas, sinais agrupados e alertas técnicos', async () => {
+    fetchMock.mockResolvedValue(Response.json(DETALHE));
+    await renderDetail();
+
+    expect(await screen.findByRole('heading', { name: 'Ana Ribeiro' })).toBeInTheDocument();
+    expect(screen.getByText('SKP-7F3K-Q9DM')).toBeInTheDocument();
+    expect(screen.getByText('Troca de aba durante a teoria')).toBeInTheDocument();
+    expect(screen.getByText('3 vezes, nas questões 4, 9 e 11')).toBeInTheDocument();
+    expect(screen.getByText('Tentativa de colar durante a defesa')).toBeInTheDocument();
+    expect(screen.getByText('2 vezes, nas perguntas 2 e 5')).toBeInTheDocument();
+    expect(screen.getByText('Um commit com 84% das linhas do diff final')).toBeInTheDocument();
+    expect(screen.getByText('Serviço de IA sem resposta')).toBeInTheDocument();
+    expect(screen.getByText('Serviço de IA sem resposta após 3 tentativas')).toBeInTheDocument();
+    const scores = within(screen.getByRole('region', { name: 'Notas' }));
+    expect(scores.getByText('83')).toBeInTheDocument();
+    expect(request(0).url).toContain(`/api/v1/admin/attempts/${ID}`);
+  });
+
+  it('sem carência ativa não mostra "Zerar carência"', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json(DETALHE));
+    await renderDetail();
+    await screen.findByRole('heading', { name: 'Ana Ribeiro' });
+    expect(screen.queryByRole('button', { name: 'Zerar carência' })).not.toBeInTheDocument();
+  });
+
+  it('ADM-04 zerar a carência chama a API e recarrega', async () => {
+    const comCarencia = { ...DETALHE, user: { ...DETALHE.user, cooldownUntil: FUTURO } };
+    fetchMock
+      .mockResolvedValueOnce(Response.json(comCarencia))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json(DETALHE));
+    await renderDetail();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Zerar carência' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(request(1).method).toBe('POST');
+    expect(request(1).url).toContain(`/api/v1/admin/users/${USER_ID}/reset-cooldown`);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Zerar carência' })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('ADM-03 revogar exige motivo: vazio não chama a API', async () => {
+    fetchMock.mockResolvedValue(Response.json(DETALHE));
+    await renderDetail();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Revogar certificado' }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Motivo'), { target: { value: '  ' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Revogar certificado' }));
+
+    expect(dialog.getByText('Informe o motivo, com pelo menos 3 caracteres.')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('ADM-03 com motivo envia à API e mostra o certificado revogado', async () => {
+    const revogado = {
+      ...DETALHE,
+      certificate: {
+        code: 'SKP-7F3K-Q9DM',
+        status: 'REVOKED' as const,
+        revokedAt: '2026-12-20T10:00:00Z',
+        revokeReason: 'Defesa feita por outra pessoa.',
+      },
+    };
+    fetchMock
+      .mockResolvedValueOnce(Response.json(DETALHE))
+      .mockResolvedValueOnce(
+        Response.json({
+          code: 'SKP-7F3K-Q9DM',
+          status: 'REVOKED',
+          revokedAt: '2026-12-20T10:00:00Z',
+          revokeReason: 'Defesa feita por outra pessoa.',
+        }),
+      )
+      .mockResolvedValueOnce(Response.json(revogado));
+    await renderDetail();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Revogar certificado' }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Motivo'), { target: { value: ' Defesa feita por outra pessoa. ' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Revogar certificado' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(request(1).method).toBe('POST');
+    expect(request(1).url).toContain('/api/v1/admin/certificates/SKP-7F3K-Q9DM/revoke');
+    expect(await request(1).json()).toEqual({ reason: 'Defesa feita por outra pessoa.' });
+    expect(await screen.findByText(/Certificado revogado\. Motivo: Defesa feita por outra pessoa\./)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Revogar certificado' })).not.toBeInTheDocument();
+  });
+
+  it('ALREADY_REVOKED na revogação mostra o aviso e mantém o modal', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json(DETALHE))
+      .mockResolvedValueOnce(problem(409, 'ALREADY_REVOKED'));
+    await renderDetail();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Revogar certificado' }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Motivo'), { target: { value: 'Fraude confirmada' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Revogar certificado' }));
+
+    expect(await dialog.findByText('Este certificado já foi revogado.')).toBeInTheDocument();
+  });
+
+  it('cancelar fecha o modal sem chamar a API', async () => {
+    fetchMock.mockResolvedValue(Response.json(DETALHE));
+    await renderDetail();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Revogar certificado' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('ATT-10 tentativa pausada mostra "Retomar" e atualiza com a resposta', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json(PAUSADA))
+      .mockResolvedValueOnce(Response.json({ ...PAUSADA, status: 'DEFENSE', pausedFrom: null }))
+      .mockResolvedValueOnce(Response.json({ ...PAUSADA, status: 'DEFENSE', pausedFrom: null }));
+    await renderDetail();
+
+    expect(screen.queryByRole('button', { name: 'Revogar certificado' })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Retomar tentativa' }));
+
+    await waitFor(() => expect(request(1).url).toContain(`/api/v1/admin/attempts/${ID}/resume`));
+    expect(request(1).method).toBe('POST');
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Retomar tentativa' })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('retomar recusado com 409 avisa e relê o estado', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json(PAUSADA))
+      .mockResolvedValueOnce(problem(409, 'INVALID_TRANSITION'))
+      .mockResolvedValueOnce(Response.json(PAUSADA));
+    await renderDetail();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Retomar tentativa' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Não foi possível concluir a ação'), expect.anything()));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('ADM-05 403 e 404 têm mensagem própria', async () => {
+    fetchMock.mockResolvedValueOnce(problem(403, 'FORBIDDEN'));
+    await renderDetail();
+    expect(await screen.findByText('Esta área é só para administradores.')).toBeInTheDocument();
+  });
+
+  it('404 mostra tentativa não encontrada', async () => {
+    fetchMock.mockResolvedValueOnce(problem(404, 'NOT_FOUND'));
+    await renderDetail();
+    expect(await screen.findByText('Tentativa não encontrada.')).toBeInTheDocument();
+  });
+});

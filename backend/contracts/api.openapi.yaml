@@ -1,0 +1,3850 @@
+openapi: 3.1.0
+info:
+  title: Skillproof API (web ↔ api)
+  version: 0.1.0
+  summary: Contrato entre o frontend (Next.js) e o backend (NestJS).
+  description: |
+    Fonte da verdade do contrato entre o front e a API (AD-008). Mudanças começam
+    por este arquivo; o CI compara o OpenAPI gerado pelo Nest com ele (T11, T89).
+
+    Regras de negócio: `.specs/features/certification-platform/spec.md` (IDs como `CHAL-10`).
+    Arquitetura e dados: `.specs/features/certification-platform/design.md`.
+
+    ## Convenções
+
+    - **Prefixo** `/v1` em tudo, exceto `/.well-known/skillproof-signing-key` (URL fixa, CERT-03)
+      e `/webhooks/github` (chamado pelo GitHub).
+    - **JSON** em camelCase; enums em `UPPER_SNAKE`; datas em ISO-8601 UTC (`date-time`).
+    - **Autenticação** por cookies `httpOnly` definidos pela API: `access_token` (JWT de 15 min)
+      e `refresh_token` (rotativo). Sem header `Authorization`. Rotas públicas têm `security: []`.
+    - **Erros** no formato RFC 9457 (`application/problem+json`) com o campo `code`, que o web
+      traduz. `details` traz dados extras do erro (ex.: `lockedUntil`).
+    - **Operações assíncronas** (filas pg-boss) devolvem `202` com o estado atual; o web
+      acompanha pelo `GET` correspondente (polling).
+    - **Prazos** vêm como `deadlineAt` mais `serverTime`, para o web calcular o tempo restante
+      sem depender do relógio do navegador. Com a tentativa em `PAUSED`, os prazos ficam
+      congelados (ATT-10): os `deadlineAt` da etapa vêm `null` e o tempo que restava está em
+      `GET /v1/me` → `activeAttempt.paused.frozenRemainingSeconds`.
+    - **"current"** em `/attempts/current/...` é a tentativa ativa do usuário ou, se não houver,
+      a última encerrada (para a tela de resultado).
+    - **Idioma**: textos de conteúdo (questões, instruções, critérios, perguntas da IA) vêm no
+      idioma do `Accept-Language` (`pt*` → Português, senão Inglês; I18N-01, I18N-02).
+      Textos de interface e mensagens de erro são traduzidos pelo web a partir dos códigos.
+
+    ## Mock
+
+    `pnpm mock:api` (Prism) responde com os exemplos deste arquivo. Escolha o estado de tela pelo
+    header `Prefer: example=<nome>`. Os nomes seguem os arquivos de `frontend/design/exports/`
+    (veja `backend/contracts/README.md`).
+servers:
+  - url: /
+    description: Mesmo host do backend (dev, demo) ou do mock (Prism)
+security:
+  - accessCookie: []
+tags:
+  - name: health
+    description: Saúde do serviço
+  - name: auth
+    description: Cadastro, login e sessão (AUTH-01..07)
+  - name: github
+    description: Vínculo com a conta do GitHub (GH-01..04)
+  - name: me
+    description: Usuário, tentativa ativa e configuração
+  - name: attempts
+    description: Criação da tentativa e sinais de integridade (ATT-*, INT-*)
+  - name: theory
+    description: Etapa 1 - avaliação teórica (THEO-*)
+  - name: challenge
+    description: Etapa 2 - code challenge no GitHub (CHAL-*)
+  - name: analysis
+    description: Revisão do código pela IA (REV-*)
+  - name: defense
+    description: Etapa 3 - defesa técnica com IA (DEF-*)
+  - name: results
+    description: Resultado consolidado (RES-*)
+  - name: certificates
+    description: Certificado do candidato e chave pública (CERT-*)
+  - name: verification
+    description: Verificação pública, sem login (VER-*)
+  - name: admin
+    description: Painel administrativo (ADM-*). Exige `role=ADMIN`; senão 403 (ADM-05).
+  - name: internal
+    description: |
+      Rotas chamadas por sistemas externos, não pelo web. Ficam no contrato para o teste de
+      contrato do Nest cobri-las, mas o gerador do cliente do web ignora esta tag.
+
+x-fixtures:
+  # Dados de exemplo reutilizados pelos exemplos abaixo (âncoras YAML).
+  # Ficam antes de `paths` porque um alias YAML precisa vir depois da âncora.
+  review-summary: &review-summary
+    score: 18
+    maxScore: 40
+    summary: Separação clara entre busca, geração e validação. O limiar de similaridade está fixo em src/retriever.py:43 e não é configurável; o tratamento de erro da chamada ao LLM repete sem limite de tentativas.
+    criteria:
+      - id: CORRECTNESS
+        label: Corretude e casos de borda
+        score: 5
+        maxScore: 10
+        justification: Perguntas curtas podem ficar sem nenhum trecho por causa do limiar fixo.
+        citations:
+          - { path: src/retriever.py, startLine: 40, endLine: 43 }
+      - id: DESIGN
+        label: Design e organização
+        score: 6
+        maxScore: 10
+        justification: Busca, geração e validação em módulos separados, com interfaces pequenas.
+        citations:
+          - { path: src/answer.py, startLine: 1, endLine: 30 }
+      - id: READABILITY
+        label: Legibilidade e tratamento de erros
+        score: 3
+        maxScore: 10
+        justification: A chamada ao LLM repete sem limite quando o JSON vem inválido.
+        citations:
+          - { path: src/answer.py, startLine: 52, endLine: 61 }
+      - id: TRACK_SPECIFIC
+        label: Avaliação e custo do uso de LLM
+        score: 4
+        maxScore: 10
+        justification: Sem limite de tokens por chamada nem registro de custo.
+        citations:
+          - { path: src/answer.py, startLine: 18, endLine: 24 }
+  defense-rubric: &defense-rubric
+    - { id: CODE_UNDERSTANDING, label: Compreensão do próprio código, weight: 0.25 }
+    - { id: DECISION_JUSTIFICATION, label: Justificativa das decisões, weight: 0.25 }
+    - { id: CONCEPT_MASTERY, label: Domínio dos conceitos, weight: 0.2 }
+    - { id: PROBLEM_IDENTIFICATION, label: Identificar problemas, weight: 0.15 }
+    - { id: IMPROVEMENT_PROPOSALS, label: Propor melhorias, weight: 0.15 }
+  defense-evaluation: &defense-evaluation
+    score: 86
+    criteria:
+      - { id: CODE_UNDERSTANDING, label: Compreensão do próprio código, score: 23, maxScore: 25, justification: Explicou o fluxo de busca e geração citando as próprias funções., quotes: [{ turnIndex: 2, text: Para poder tentar de novo só a geração quando o JSON vem inválido }] }
+      - { id: DECISION_JUSTIFICATION, label: Justificativa das decisões, score: 21, maxScore: 25, justification: Justificou o tamanho do chunk com experimento próprio., quotes: [{ turnIndex: 1, text: Testei 200 e 800 com as perguntas do eval }] }
+      - { id: CONCEPT_MASTERY, label: Domínio dos conceitos, score: 17, maxScore: 20, justification: Relacionou o tamanho da pergunta ao sinal do embedding., quotes: [{ turnIndex: 3, text: Com pergunta curta o embedding carrega pouco sinal }] }
+      - { id: PROBLEM_IDENTIFICATION, label: Identificar problemas, score: 13, maxScore: 15, justification: Identificou que o limiar fixo descarta tudo em perguntas curtas., quotes: [{ turnIndex: 3, text: o limiar fixo pode descartar tudo }] }
+      - { id: IMPROVEMENT_PROPOSALS, label: Propor melhorias, score: 12, maxScore: 15, justification: Propôs calibrar o limiar por faixa de tamanho com o set de eval., quotes: [{ turnIndex: 3, text: Eu calibraria com o set de eval por faixa de tamanho da pergunta }] }
+
+  certificate-summary: &certificate-summary
+    code: SKP-7F3K-Q9DM
+    track: AI_ENGINEER
+    status: VALID
+    issuedAt: '2026-12-12T15:44:00Z'
+    expiresAt: '2028-12-12T15:44:00Z'
+    finalScore: 83
+    verifyUrl: https://skillproof.example/verify/SKP-7F3K-Q9DM
+  last-push-4-de-7: &last-push-4-de-7
+    sha: e81b04d7c6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1
+    receivedAt: '2026-12-12T14:41:07Z'
+    afterDeadline: false
+    pipeline:
+      status: COMPLETED
+      steps:
+        - step: 1
+          passed: 6
+          total: 6
+          tests:
+            - { name: test_retrieves_top_k, passed: true }
+            - { name: test_filters_by_threshold, passed: true }
+            - { name: test_empty_index, passed: true }
+            - { name: test_seed_documents, passed: true }
+            - { name: test_ranking_order, passed: true }
+            - { name: test_chunk_ids, passed: true }
+        - step: 2
+          passed: 4
+          total: 7
+          tests:
+            - { name: test_cites_existing_chunk, passed: true }
+            - { name: test_schema_valid, passed: true }
+            - { name: test_answer_language, passed: true }
+            - { name: test_no_uncited_claims, passed: true }
+            - { name: test_multi_chunk_citation, passed: false }
+            - { name: test_seed_fields, passed: false }
+            - { name: test_max_tokens, passed: false }
+        - step: 3
+          passed: 0
+          total: 5
+          tests:
+            - { name: test_refuses_below_threshold, passed: false }
+            - { name: test_retries_invalid_json, passed: false }
+            - { name: test_retry_limit, passed: false }
+            - { name: test_refusal_message, passed: false }
+            - { name: test_seed_refusal_cases, passed: false }
+
+  challenge-repo: &challenge-repo
+    owner: anaribeiro
+    name: skillproof-ai-engineer-7f3k
+    fullName: anaribeiro/skillproof-ai-engineer-7f3k
+    url: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+  challenge-step-1-done: &challenge-step-1-done
+    number: 1
+    title: Busca nos documentos
+    instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
+    allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
+    state: DONE
+    acceptedSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+    testsPassed: 6
+    testsTotal: 6
+    lastSubmission: null
+  challenge-step-3-locked: &challenge-step-3-locked
+    number: 3
+    title: Recusa e nova tentativa
+    instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
+    allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
+    state: LOCKED
+    acceptedSha: null
+    testsPassed: null
+    testsTotal: null
+    lastSubmission: null
+  defense-turns-6: &defense-turns-6
+    - { index: 1, question: 'Por que você escolheu chunks de 400 tokens com sobreposição de 50?', anchor: { path: src/index.py, startLine: 12, endLine: 15 }, answer: 'Testei 200 e 800 com as perguntas do eval. Com 200 a resposta perdia contexto de tabela; com 800 a citação ficava vaga.', answeredAt: '2026-12-12T15:37:40Z', expired: false }
+    - { index: 2, question: 'Por que você separou a validação do schema da geração da resposta?', anchor: { path: src/answer.py, startLine: 30, endLine: 48 }, answer: 'Para poder tentar de novo só a geração quando o JSON vem inválido, sem refazer a busca.', answeredAt: '2026-12-12T15:39:05Z', expired: false }
+    - { index: 3, question: 'Seu retriever descarta trechos com score abaixo de 0.72. O que acontece com perguntas muito curtas?', anchor: { path: src/retriever.py, startLine: 40, endLine: 43 }, answer: 'O embedding de pergunta curta carrega pouco sinal e os scores caem, então o limiar fixo pode descartar tudo.', answeredAt: '2026-12-12T15:40:30Z', expired: false }
+    - { index: 4, question: 'Como você limitaria o custo da chamada ao LLM em src/answer.py?', anchor: { path: src/answer.py, startLine: 18, endLine: 24 }, answer: 'Colocaria max_tokens por chamada e registraria o usage de cada resposta para somar por pergunta.', answeredAt: '2026-12-12T15:41:00Z', expired: false }
+    - { index: 5, question: 'O que acontece se o JSON vier inválido para sempre?', anchor: { path: src/answer.py, startLine: 52, endLine: 61 }, answer: '', answeredAt: null, expired: true }
+    - { index: 6, question: 'Como você testaria a recusa sem chamar o modelo de verdade?', anchor: { path: src/guard.py, startLine: 1, endLine: 20 }, answer: 'Com um LLMClient falso que devolve respostas fixas, e casos de pergunta fora dos documentos.', answeredAt: '2026-12-12T15:41:25Z', expired: false }
+  verification-evidence: &verification-evidence
+    theory: { score: 87, weight: 0.2, correctCount: 13, total: 15 }
+    challenge:
+      score: 78
+      weight: 0.4
+      testsScore: 60
+      reviewScore: 18
+      repoUrl: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+      finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
+      steps:
+        - number: 1
+          title: Busca nos documentos
+          passed: 6
+          total: 6
+          tests:
+            - { name: test_retrieves_top_k, passed: true }
+            - { name: test_filters_by_threshold, passed: true }
+            - { name: test_empty_index, passed: true }
+            - { name: test_seed_documents, passed: true }
+            - { name: test_ranking_order, passed: true }
+            - { name: test_chunk_ids, passed: true }
+        - number: 2
+          title: Resposta com citações
+          passed: 7
+          total: 7
+          tests:
+            - { name: test_cites_existing_chunk, passed: true }
+            - { name: test_schema_valid, passed: true }
+            - { name: test_answer_language, passed: true }
+            - { name: test_no_uncited_claims, passed: true }
+            - { name: test_multi_chunk_citation, passed: true }
+            - { name: test_seed_fields, passed: true }
+            - { name: test_max_tokens, passed: true }
+        - number: 3
+          title: Recusa e nova tentativa
+          passed: 5
+          total: 5
+          tests:
+            - { name: test_refuses_below_threshold, passed: true }
+            - { name: test_retries_invalid_json, passed: true }
+            - { name: test_retry_limit, passed: true }
+            - { name: test_refusal_message, passed: true }
+            - { name: test_seed_refusal_cases, passed: true }
+      review: *review-summary
+    defense:
+      score: 86
+      weight: 0.4
+      evaluation: *defense-evaluation
+      turns:
+        - index: 1
+          question: Por que você escolheu chunks de 400 tokens com sobreposição de 50?
+          anchor: { path: src/index.py, startLine: 12, endLine: 15 }
+          answer: Testei 200 e 800 com as perguntas do eval. Com 200 a resposta perdia contexto de tabela; com 800 a citação ficava vaga. A sobreposição evita cortar uma regra no meio.
+          assessment: Justificou com experimento próprio e relacionou o tamanho do chunk à qualidade da citação.
+        - index: 3
+          question: Seu retriever descarta trechos com score abaixo de 0,72. O que acontece com perguntas muito curtas?
+          anchor: { path: src/retriever.py, startLine: 40, endLine: 43 }
+          answer: O embedding de pergunta curta carrega pouco sinal e os scores caem, então o limiar fixo pode descartar tudo. Eu calibraria com o set de eval por faixa de tamanho da pergunta.
+          assessment: Identificou o problema no próprio código e propôs calibração com dados.
+    timeline:
+      - { kind: ATTEMPT_STARTED, at: '2026-12-12T13:58:00Z', data: { track: AI_ENGINEER } }
+      - { kind: THEORY_DONE, at: '2026-12-12T14:31:00Z', data: { score: 87 } }
+      - { kind: REPO_CREATED, at: '2026-12-12T14:36:00Z', data: null }
+      - { kind: STEP_ACCEPTED, at: '2026-12-12T14:52:00Z', data: { step: 1, sha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6 } }
+      - { kind: STEP_ACCEPTED, at: '2026-12-12T15:19:00Z', data: { step: 2, sha: 8d24f31c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b } }
+      - { kind: STEP_ACCEPTED, at: '2026-12-12T15:33:00Z', data: { step: 3, sha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f } }
+      - { kind: DEFENSE_DONE, at: '2026-12-12T15:41:00Z', data: { score: 86 } }
+      - { kind: CERT_ISSUED, at: '2026-12-12T15:44:00Z', data: null }
+
+paths:
+  /v1/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Saúde da API
+      security: []
+      responses:
+        '200':
+          description: API no ar
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+              examples:
+                ok:
+                  value: { status: ok }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # ---------------------------------------------------------------- auth
+  /v1/auth/signup:
+    post:
+      tags: [auth]
+      operationId: signup
+      summary: Criar conta e autenticar (AUTH-01..04)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+            examples:
+              cadastro:
+                value: { name: Ana Ribeiro, email: ana@example.com, password: 'correct-horse-9' }
+      responses:
+        '201':
+          description: Conta criada; cookies de sessão definidos
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+              examples:
+                cadastro:
+                  $ref: '#/components/examples/me-escolha-trilha-sem-github'
+        '400':
+          description: Validação falhou. Senha com menos de 8 caracteres devolve sempre `PASSWORD_TOO_SHORT` (AUTH-03), não o `VALIDATION_FAILED` genérico.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                senha-curta:
+                  value:
+                    type: about:blank
+                    title: Senha muito curta
+                    status: 400
+                    code: PASSWORD_TOO_SHORT
+                    details: { minLength: 8 }
+                erro-validacao:
+                  value:
+                    type: about:blank
+                    title: Dados inválidos
+                    status: 400
+                    code: VALIDATION_FAILED
+                    details:
+                      fields:
+                        - { field: email, code: INVALID_EMAIL }
+        '409':
+          description: E-mail já cadastrado (AUTH-02)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                email-duplicado:
+                  value:
+                    type: about:blank
+                    title: E-mail já cadastrado
+                    status: 409
+                    code: EMAIL_TAKEN
+
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Entrar com e-mail e senha (AUTH-05, AUTH-06)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              login:
+                value: { email: ana@example.com, password: 'correct-horse-9' }
+      responses:
+        '200':
+          description: Autenticado; cookies de sessão definidos
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+              examples:
+                dashboard-em-andamento:
+                  $ref: '#/components/examples/me-dashboard-em-andamento'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          description: Credenciais inválidas. Mesma resposta para e-mail inexistente e senha errada, para não revelar quais e-mails têm conta.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                credenciais-invalidas:
+                  value:
+                    type: about:blank
+                    title: E-mail ou senha incorretos
+                    status: 401
+                    code: INVALID_CREDENTIALS
+        '423':
+          description: Login bloqueado por 15 minutos após 5 erros (AUTH-06)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                login-bloqueado:
+                  value:
+                    type: about:blank
+                    title: Login bloqueado
+                    status: 423
+                    code: LOGIN_LOCKED
+                    details: { lockedUntil: '2026-12-12T14:15:00Z' }
+        '429':
+          description: Muitas tentativas de login a partir do mesmo IP em pouco tempo (ISSUE-70)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                muitas-tentativas:
+                  value:
+                    type: about:blank
+                    title: Muitas tentativas, tente novamente em instantes
+                    status: 429
+                    code: RATE_LIMITED
+
+  /v1/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshSession
+      summary: Renovar a sessão com o refresh token (rotativo)
+      description: O web chama uma vez ao receber 401; se falhar, leva ao login (AUTH-07).
+      security:
+        - refreshCookie: []
+      responses:
+        '204':
+          description: Novos cookies de sessão definidos
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookies'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Sair (revoga o refresh token e limpa os cookies)
+      security:
+        - refreshCookie: []
+      responses:
+        '204':
+          description: Sessão encerrada
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/ClearSessionCookies'
+
+  # ---------------------------------------------------------------- github
+  /v1/github/connect:
+    get:
+      tags: [github]
+      operationId: connectGithub
+      summary: Iniciar o OAuth do GitHub (GH-01)
+      description: |
+        Navegação do navegador, não chamada fetch. Redireciona para o GitHub pedindo os escopos
+        `public_repo` e `admin:repo_hook`, com um `state` anti-CSRF guardado em cookie.
+      responses:
+        '302':
+          description: Redireciona para `https://github.com/login/oauth/authorize?...`
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/github/callback:
+    get:
+      tags: [github]
+      operationId: githubCallback
+      summary: Retorno do OAuth do GitHub (GH-02..04)
+      description: |
+        Navegação do navegador. Sempre redireciona para o web:
+        - sucesso: `<WEB_URL>/dashboard?github=connected`
+        - falha ou negado (GH-03): `<WEB_URL>/dashboard?github=error&code=GITHUB_OAUTH_FAILED`
+        - conta já vinculada a outro usuário (GH-04): `<WEB_URL>/dashboard?github=error&code=GITHUB_IN_USE`
+      parameters:
+        - name: code
+          in: query
+          schema: { type: string }
+        - name: state
+          in: query
+          required: true
+          schema: { type: string }
+        - name: error
+          in: query
+          description: Enviado pelo GitHub quando o usuário nega a autorização
+          schema: { type: string }
+      responses:
+        '302':
+          description: Redireciona para o web com o resultado na query string
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  # ---------------------------------------------------------------- me / config
+  /v1/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: Usuário, tentativa ativa, carência e certificado
+      description: |
+        Alimenta o dashboard, a barra lateral de progresso e o roteamento do web.
+        Se `activeAttempt.status` é `PAUSED`, o web mostra a mensagem de ATT-09.
+      responses:
+        '200':
+          description: Estado do usuário
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+              examples:
+                escolha-trilha:
+                  $ref: '#/components/examples/me-escolha-trilha'
+                escolha-trilha-sem-github:
+                  $ref: '#/components/examples/me-escolha-trilha-sem-github'
+                dashboard-em-andamento:
+                  $ref: '#/components/examples/me-dashboard-em-andamento'
+                dashboard-carencia:
+                  $ref: '#/components/examples/me-dashboard-carencia'
+                dashboard-certificado:
+                  $ref: '#/components/examples/me-dashboard-certificado'
+                tentativa-pausada:
+                  $ref: '#/components/examples/me-tentativa-pausada'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/config:
+    get:
+      tags: [me]
+      operationId: getConfig
+      summary: Modo demo, tempos e limites de nota (DEMO-01, DEMO-02)
+      security: []
+      responses:
+        '200':
+          description: Configuração pública
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+              examples:
+                modo-demo:
+                  value:
+                    demoMode: true
+                    timing:
+                      theoryQuestionCount: 15
+                      theoryQuestionSeconds: 20
+                      challengeSteps: 3
+                      challengeSeconds: 300
+                      defenseStartWindowSeconds: 86400
+                      defenseQuestionCount: 3
+                      defenseAnswerSeconds: 60
+                      cooldownSeconds: 0
+                    scoring:
+                      weights: { theory: 0.2, challenge: 0.4, defense: 0.4 }
+                      stageMinimum: 60
+                      finalMinimum: 70
+                      maxTriesPerStage: 2
+                normal:
+                  value:
+                    demoMode: false
+                    timing:
+                      theoryQuestionCount: 15
+                      theoryQuestionSeconds: 180
+                      challengeSteps: 3
+                      challengeSeconds: 3600
+                      defenseStartWindowSeconds: 86400
+                      defenseQuestionCount: 6
+                      defenseAnswerSeconds: 240
+                      cooldownSeconds: 259200
+                    scoring:
+                      weights: { theory: 0.2, challenge: 0.4, defense: 0.4 }
+                      stageMinimum: 60
+                      finalMinimum: 70
+                      maxTriesPerStage: 2
+
+  # ---------------------------------------------------------------- attempts
+  /v1/attempts:
+    post:
+      tags: [attempts]
+      operationId: createAttempt
+      summary: Escolher a role e criar a tentativa (ATT-01..05)
+      description: |
+        Cria a tentativa em `THEORY`. A teoria só começa (sorteio e timer) em
+        `POST /v1/attempts/current/theory/start`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [track]
+              properties:
+                track:
+                  $ref: '#/components/schemas/Track'
+            examples:
+              escolha-trilha:
+                value: { track: AI_ENGINEER }
+      responses:
+        '201':
+          description: Tentativa criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptSummary'
+              examples:
+                tentativa-criada:
+                  value:
+                    id: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f
+                    track: AI_ENGINEER
+                    status: THEORY
+                    pausedFrom: null
+                    paused: null
+                    startedAt: '2026-12-12T13:58:00Z'
+                    currentStage: THEORY
+                    nextDeadlineAt: null
+                    stages:
+                      theory: { state: NOT_STARTED, tryNumber: 0, maxTries: 2, score: null, progress: null }
+                      challenge: { state: LOCKED, tryNumber: 0, maxTries: 2, score: null, progress: null }
+                      defense: { state: LOCKED, tryNumber: 0, maxTries: 2, score: null, progress: null }
+                    challenge: null
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: |
+            Não pode iniciar: tentativa ativa (`ATTEMPT_ALREADY_ACTIVE`, ATT-02), carência
+            (`COOLDOWN_ACTIVE` com `details.until`, ATT-03) ou certificado válido
+            (`ALREADY_CERTIFIED`, ATT-05, CERT-05).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                em-carencia:
+                  value:
+                    type: about:blank
+                    title: Em carência
+                    status: 409
+                    code: COOLDOWN_ACTIVE
+                    details: { until: '2026-12-15T15:44:00Z' }
+                tentativa-ativa:
+                  value:
+                    type: about:blank
+                    title: Já existe uma tentativa em andamento
+                    status: 409
+                    code: ATTEMPT_ALREADY_ACTIVE
+                ja-certificado:
+                  value:
+                    type: about:blank
+                    title: Usuário já certificado
+                    status: 409
+                    code: ALREADY_CERTIFIED
+                    details: { track: AI_ENGINEER }
+
+  /v1/attempts/current:
+    get:
+      tags: [attempts]
+      operationId: getCurrentAttempt
+      summary: Resumo da tentativa atual (ATT-09)
+      description: |
+        Mesmo `AttemptSummary` de `GET /v1/me` → `activeAttempt`. Em `PAUSED` traz `paused`
+        com o tempo congelado e `nextDeadlineAt: null` (ATT-09, ATT-10); o web mostra
+        "Sua avaliação está pausada por um problema técnico; nenhuma nota foi perdida".
+      responses:
+        '200':
+          description: Tentativa ativa ou, se não houver, a última encerrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptSummary'
+              examples:
+                tentativa-pausada:
+                  value:
+                    id: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f
+                    track: AI_ENGINEER
+                    status: PAUSED
+                    pausedFrom: DEFENSE
+                    paused: { since: '2026-12-12T15:36:30Z', frozenRemainingSeconds: 142 }
+                    startedAt: '2026-12-12T13:58:00Z'
+                    currentStage: DEFENSE
+                    nextDeadlineAt: null
+                    stages:
+                      theory: { state: PASSED, tryNumber: 1, maxTries: 2, score: 87, progress: null }
+                      challenge: { state: PASSED, tryNumber: 1, maxTries: 2, score: 78, progress: null }
+                      defense: { state: IN_PROGRESS, tryNumber: 1, maxTries: 2, score: null, progress: null }
+                    challenge: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+
+  /v1/attempts/current/signals:
+    post:
+      tags: [attempts]
+      operationId: recordSignal
+      summary: Registrar um sinal de integridade (INT-01, INT-05, DEF-07)
+      description: |
+        Enviado pelo web na teoria e na defesa. Nunca altera nota (INT-03) e nunca aparece
+        para o candidato nem na verificação (INT-04, VER-11). Os tipos `QUICK_ANSWER_AFTER_RETURN`
+        e `CONCENTRATED_COMMIT` são gerados só pela API e são recusados aqui.
+
+        Para INT-06, a troca de aba (`TAB_SWITCH`) traz `leftAt` e `returnedAt` no mesmo evento.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignalRequest'
+            examples:
+              troca-de-aba:
+                value:
+                  kind: TAB_SWITCH
+                  stage: THEORY
+                  at: '2026-12-12T14:05:10Z'
+                  leftAt: '2026-12-12T14:05:02Z'
+                  returnedAt: '2026-12-12T14:05:10Z'
+                  ref: { questionIndex: 4 }
+              tentativa-de-colar:
+                value:
+                  kind: PASTE_ATTEMPT
+                  stage: DEFENSE
+                  at: '2026-12-12T15:30:40Z'
+                  ref: { turnIndex: 2 }
+      responses:
+        '204':
+          description: Sinal registrado
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+
+  # ---------------------------------------------------------------- theory
+  /v1/attempts/current/theory/start:
+    post:
+      tags: [theory]
+      operationId: startTheory
+      summary: Iniciar ou refazer a teoria (THEO-01, THEO-10)
+      description: |
+        Sorteia 15 questões do banco da role e inicia o timer da primeira. Também é a ação
+        "Refazer a teoria" depois da primeira reprovação (novo sorteio, THEO-10).
+        Idempotente: com a teoria em andamento, devolve o estado atual sem sortear de novo.
+      responses:
+        '200':
+          description: Teoria em andamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TheoryState'
+              examples:
+                teoria:
+                  $ref: '#/components/examples/theory-teoria'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+
+  /v1/attempts/current/theory:
+    get:
+      tags: [theory]
+      operationId: getTheory
+      summary: Estado da teoria e questão atual (THEO-02..08, THEO-11)
+      description: |
+        Aplica o vencimento antes de responder (THEO-05). Nunca contém o gabarito (THEO-11).
+        `lastExpiredIndex` indica que a questão anterior expirou sem resposta.
+      responses:
+        '200':
+          description: Estado da teoria
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TheoryState'
+              examples:
+                teoria-nao-iniciada:
+                  value:
+                    status: NOT_STARTED
+                    tryNumber: 0
+                    maxTries: 2
+                    totalQuestions: 15
+                    answeredCount: 0
+                    current: null
+                    lastExpiredIndex: null
+                    result: null
+                    serverTime: '2026-12-12T13:58:05Z'
+                teoria:
+                  $ref: '#/components/examples/theory-teoria'
+                teoria-questao-expirada:
+                  value:
+                    status: IN_PROGRESS
+                    tryNumber: 1
+                    maxTries: 2
+                    totalQuestions: 15
+                    answeredCount: 8
+                    current:
+                      index: 9
+                      prompt: Seu agente chama uma ferramenta que às vezes demora 40 s. Qual abordagem evita travar a conversa sem perder o resultado?
+                      options:
+                        - { id: o1, text: Aumentar o timeout do modelo para 60 s }
+                        - { id: o2, text: Executar a ferramenta de forma assíncrona e devolver um status ao modelo }
+                        - { id: o3, text: Pedir ao modelo para não usar ferramentas lentas }
+                        - { id: o4, text: Repetir a chamada até ela responder em menos de 5 s }
+                      deadlineAt: '2026-12-12T14:20:00Z'
+                    lastExpiredIndex: 8
+                    result: null
+                    serverTime: '2026-12-12T14:17:00Z'
+                teoria-refazer:
+                  value:
+                    status: RETRY_AVAILABLE
+                    tryNumber: 1
+                    maxTries: 2
+                    totalQuestions: 15
+                    answeredCount: 15
+                    current: null
+                    lastExpiredIndex: null
+                    result:
+                      score: 53
+                      correctCount: 8
+                      total: 15
+                      passed: false
+                      outcome: RETRY_AVAILABLE
+                      cooldownUntil: null
+                    serverTime: '2026-12-12T14:31:00Z'
+                teoria-reprovada:
+                  value:
+                    status: FAILED
+                    tryNumber: 2
+                    maxTries: 2
+                    totalQuestions: 15
+                    answeredCount: 15
+                    current: null
+                    lastExpiredIndex: null
+                    result:
+                      score: 47
+                      correctCount: 7
+                      total: 15
+                      passed: false
+                      outcome: ATTEMPT_FAILED
+                      cooldownUntil: '2026-12-15T14:40:00Z'
+                    serverTime: '2026-12-12T14:40:00Z'
+                teoria-aprovada:
+                  value:
+                    status: PASSED
+                    tryNumber: 1
+                    maxTries: 2
+                    totalQuestions: 15
+                    answeredCount: 15
+                    current: null
+                    lastExpiredIndex: null
+                    result:
+                      score: 87
+                      correctCount: 13
+                      total: 15
+                      passed: true
+                      outcome: ADVANCED
+                      cooldownUntil: null
+                    serverTime: '2026-12-12T14:31:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+
+  /v1/attempts/current/theory/answer:
+    post:
+      tags: [theory]
+      operationId: answerTheory
+      summary: Confirmar a resposta da questão atual (THEO-04, THEO-07..09, INT-06)
+      description: |
+        Sem volta para a anterior. `questionIndex` precisa ser a questão atual; se ela já
+        expirou, a resposta é recusada com `QUESTION_INDEX_MISMATCH` e o web recarrega o estado.
+        A 15ª resposta calcula a nota e devolve `result`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TheoryAnswerRequest'
+            examples:
+              teoria:
+                value: { questionIndex: 7, optionId: o2 }
+      responses:
+        '200':
+          description: Resposta registrada; devolve o novo estado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TheoryState'
+              examples:
+                proxima-questao:
+                  $ref: '#/components/examples/theory-teoria'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          description: Questão não é a atual (`QUESTION_INDEX_MISMATCH`), tentativa pausada (`ATTEMPT_PAUSED`) ou transição inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                questao-expirada:
+                  value:
+                    type: about:blank
+                    title: Esta questão não está mais disponível
+                    status: 409
+                    code: QUESTION_INDEX_MISMATCH
+                    details: { currentIndex: 9 }
+                tentativa-pausada:
+                  $ref: '#/components/examples/problem-tentativa-pausada'
+
+  # ---------------------------------------------------------------- challenge
+  /v1/attempts/current/challenge:
+    get:
+      tags: [challenge]
+      operationId: getChallenge
+      summary: Estado do desafio, etapas, envios e último push (CHAL-05, CHAL-11, CHAL-13)
+      description: |
+        `lastPush.pipeline` é **só informativo** (o que o último push está passando). A decisão
+        de cada etapa vem do envio (`POST .../steps/{n}/submit`), avaliado pela API do GitHub
+        (CHAL-12).
+      responses:
+        '200':
+          description: Estado do desafio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeState'
+              examples:
+                desafio-termo:
+                  value:
+                    status: NOT_STARTED
+                    tryNumber: 0
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: null
+                    variant: null
+                    deadlineAt: null
+                    provisionError: null
+                    currentStep: null
+                    steps: []
+                    lastPush: null
+                    closed: null
+                    serverTime: '2026-12-12T14:32:00Z'
+                desafio-criando-repo:
+                  value:
+                    status: PROVISIONING
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: null
+                    variant: 7f3k
+                    deadlineAt: null
+                    provisionError: null
+                    currentStep: null
+                    steps: []
+                    lastPush: null
+                    closed: null
+                    serverTime: '2026-12-12T14:35:40Z'
+                desafio-erro-repo:
+                  value:
+                    status: PROVISION_FAILED
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: null
+                    variant: 7f3k
+                    deadlineAt: null
+                    provisionError:
+                      code: GITHUB_REPO_CREATE_FAILED
+                      message: 'Repository creation failed: name already exists on this account'
+                    currentStep: null
+                    steps: []
+                    lastPush: null
+                    closed: null
+                    serverTime: '2026-12-12T14:35:55Z'
+                code-challenge:
+                  $ref: '#/components/examples/challenge-code-challenge'
+                envio-recusado:
+                  $ref: '#/components/examples/challenge-envio-recusado'
+                desafio-aguardando-pipeline:
+                  $ref: '#/components/examples/challenge-aguardando-pipeline'
+                etapa-recusada-testes:
+                  value:
+                    status: IN_PROGRESS
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: *challenge-repo
+                    variant: 7f3k
+                    deadlineAt: '2026-12-12T15:36:00Z'
+                    provisionError: null
+                    currentStep: 2
+                    steps:
+                      - *challenge-step-1-done
+                      - number: 2
+                        title: Resposta com citações
+                        instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
+                        allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+                        state: IN_PROGRESS
+                        acceptedSha: null
+                        testsPassed: null
+                        testsTotal: null
+                        lastSubmission:
+                          id: 5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d
+                          step: 2
+                          sha: e81b04d7c6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1
+                          status: REJECTED_TESTS
+                          createdAt: '2026-12-12T14:42:00Z'
+                          decidedAt: '2026-12-12T14:43:10Z'
+                          forbiddenFiles: []
+                          revertCommand: null
+                          tests:
+                            - { name: test_cites_existing_chunk, passed: true }
+                            - { name: test_schema_valid, passed: true }
+                            - { name: test_answer_language, passed: true }
+                            - { name: test_no_uncited_claims, passed: true }
+                            - { name: test_multi_chunk_citation, passed: false }
+                            - { name: test_seed_fields, passed: false }
+                            - { name: test_max_tokens, passed: false }
+                          passedCount: 4
+                          totalCount: 7
+                      - *challenge-step-3-locked
+                    lastPush: *last-push-4-de-7
+                    closed: null
+                    serverTime: '2026-12-12T14:43:20Z'
+                pipeline-nao-encontrado:
+                  value:
+                    status: IN_PROGRESS
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: *challenge-repo
+                    variant: 7f3k
+                    deadlineAt: '2026-12-12T15:36:00Z'
+                    provisionError: null
+                    currentStep: 2
+                    steps:
+                      - *challenge-step-1-done
+                      - number: 2
+                        title: Resposta com citações
+                        instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
+                        allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+                        state: IN_PROGRESS
+                        acceptedSha: null
+                        testsPassed: null
+                        testsTotal: null
+                        lastSubmission:
+                          id: 6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e
+                          step: 2
+                          sha: 7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b
+                          status: PIPELINE_NOT_FOUND
+                          createdAt: '2026-12-12T14:50:00Z'
+                          decidedAt: '2026-12-12T15:00:00Z'
+                          forbiddenFiles: []
+                          revertCommand: null
+                          tests: []
+                          passedCount: null
+                          totalCount: null
+                      - *challenge-step-3-locked
+                    lastPush: 
+                      sha: 7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b
+                      receivedAt: '2026-12-12T14:49:40Z'
+                      afterDeadline: false
+                      pipeline: { status: NOT_FOUND, steps: [] }
+                    closed: null
+                    serverTime: '2026-12-12T15:00:05Z'
+                desafio-refazer:
+                  value:
+                    status: RETRY_AVAILABLE
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: *challenge-repo
+                    variant: 7f3k
+                    deadlineAt: '2026-12-12T15:36:00Z'
+                    provisionError: null
+                    currentStep: null
+                    steps:
+                      - *challenge-step-1-done
+                      - number: 2
+                        title: Resposta com citações
+                        instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
+                        allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+                        state: IN_PROGRESS
+                        acceptedSha: null
+                        testsPassed: null
+                        testsTotal: null
+                        lastSubmission: null
+                      - *challenge-step-3-locked
+                    lastPush: null
+                    closed:
+                      reason: FINISHED
+                      closedAt: '2026-12-12T15:05:00Z'
+                      finalSha: e81b04d7c6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1
+                      lastPushInTimeAt: '2026-12-12T14:41:07Z'
+                      stepsDone: 1
+                      testsScore: 20
+                      ignoredPushes: []
+                    serverTime: '2026-12-12T15:10:00Z'
+                desafio-encerrado:
+                  value:
+                    status: CLOSED
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo:
+                      owner: anaribeiro
+                      name: skillproof-ai-engineer-7f3k
+                      fullName: anaribeiro/skillproof-ai-engineer-7f3k
+                      url: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+                    variant: 7f3k
+                    deadlineAt: '2026-12-12T15:36:00Z'
+                    provisionError: null
+                    currentStep: null
+                    steps:
+                      - number: 1
+                        title: Busca nos documentos
+                        instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
+                        allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
+                        state: DONE
+                        acceptedSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+                        testsPassed: 6
+                        testsTotal: 6
+                        lastSubmission: null
+                      - number: 2
+                        title: Resposta com citações
+                        instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
+                        allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+                        state: DONE
+                        acceptedSha: 8d24f31c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b
+                        testsPassed: 7
+                        testsTotal: 7
+                        lastSubmission: null
+                      - number: 3
+                        title: Recusa e nova tentativa
+                        instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
+                        allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
+                        state: IN_PROGRESS
+                        acceptedSha: null
+                        testsPassed: null
+                        testsTotal: null
+                        lastSubmission: null
+                    lastPush:
+                      sha: 0b7e2c1d9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c
+                      receivedAt: '2026-12-12T15:58:03Z'
+                      afterDeadline: true
+                      pipeline: null
+                    closed:
+                      reason: DEADLINE
+                      closedAt: '2026-12-12T15:36:00Z'
+                      finalSha: 8d24f31c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b
+                      lastPushInTimeAt: '2026-12-12T15:19:42Z'
+                      stepsDone: 2
+                      testsScore: 40
+                      ignoredPushes:
+                        - { sha: 0b7e2c1d9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c, receivedAt: '2026-12-12T15:58:03Z' }
+                    serverTime: '2026-12-12T15:58:10Z'
+                desafio-reprovado:
+                  summary: 2ª reprovação no desafio; tentativa encerrada (ATT-07)
+                  value:
+                    status: FAILED
+                    tryNumber: 2
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo:
+                      owner: anaribeiro
+                      name: skillproof-ai-engineer-9q2m
+                      fullName: anaribeiro/skillproof-ai-engineer-9q2m
+                      url: https://github.com/anaribeiro/skillproof-ai-engineer-9q2m
+                    variant: 9q2m
+                    deadlineAt: '2026-12-12T17:20:00Z'
+                    provisionError: null
+                    currentStep: null
+                    steps:
+                      - *challenge-step-1-done
+                      - number: 2
+                        title: Resposta com citações
+                        instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
+                        allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+                        state: IN_PROGRESS
+                        acceptedSha: null
+                        testsPassed: null
+                        testsTotal: null
+                        lastSubmission: null
+                      - *challenge-step-3-locked
+                    lastPush: null
+                    closed:
+                      reason: DEADLINE
+                      closedAt: '2026-12-12T17:20:00Z'
+                      finalSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+                      lastPushInTimeAt: '2026-12-12T16:48:12Z'
+                      stepsDone: 1
+                      testsScore: 20
+                      ignoredPushes: []
+                    serverTime: '2026-12-12T17:31:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          $ref: '#/components/responses/StageNotAvailable'
+
+  /v1/attempts/current/challenge/start:
+    post:
+      tags: [challenge]
+      operationId: startChallenge
+      summary: Aceitar o termo e iniciar (ou refazer) o desafio (CHAL-01..06, CHAL-19)
+      description: |
+        Enfileira `challenge.provision`: cria o repositório público a partir do template, grava
+        a configuração da seed e o `STEPS.md`, cria o webhook. O prazo de 1 h só começa quando
+        tudo fica pronto. Na refação (2ª tentativa da etapa), cria um novo repositório com nova seed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [acceptTerms]
+              properties:
+                acceptTerms:
+                  type: boolean
+                  const: true
+                  description: Termo "o repositório e as evidências da avaliação serão públicos"
+            examples:
+              desafio-termo:
+                value: { acceptTerms: true }
+      responses:
+        '202':
+          description: Provisionamento enfileirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeState'
+              examples:
+                desafio-criando-repo:
+                  value:
+                    status: PROVISIONING
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: null
+                    variant: 7f3k
+                    deadlineAt: null
+                    provisionError: null
+                    currentStep: null
+                    steps: []
+                    lastPush: null
+                    closed: null
+                    serverTime: '2026-12-12T14:35:40Z'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          description: GitHub não conectado (`GITHUB_NOT_CONNECTED`, CHAL-01), pausada ou transição inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                github-nao-conectado:
+                  value:
+                    type: about:blank
+                    title: Conecte o GitHub para iniciar o desafio
+                    status: 409
+                    code: GITHUB_NOT_CONNECTED
+                transicao-invalida:
+                  $ref: '#/components/examples/problem-transicao-invalida'
+
+  /v1/attempts/current/challenge/retry-provision:
+    post:
+      tags: [challenge]
+      operationId: retryChallengeProvision
+      summary: Tentar de novo criar o repositório ou o webhook (CHAL-06)
+      description: Só vale com `status = PROVISION_FAILED`. Não gasta tentativa da etapa.
+      responses:
+        '202':
+          description: Provisionamento enfileirado de novo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeState'
+              examples:
+                desafio-criando-repo:
+                  summary: Provisionamento enfileirado de novo depois do erro (CHAL-06)
+                  value:
+                    status: PROVISIONING
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: null
+                    variant: 7f3k
+                    deadlineAt: null
+                    provisionError: null
+                    currentStep: null
+                    steps: []
+                    lastPush: null
+                    closed: null
+                    serverTime: '2026-12-12T14:36:20Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+
+  /v1/attempts/current/challenge/steps/{n}/submit:
+    post:
+      tags: [challenge]
+      operationId: submitChallengeStep
+      summary: Enviar a etapa N para avaliação (CHAL-09..16, CHAL-21..25)
+      description: |
+        Avalia o último SHA registrado da tentativa (CHAL-09, CHAL-23). Sem nenhum push registrado
+        (ex.: o candidato apagou o webhook), a API busca o SHA da branch padrão via Octokit e usa o
+        `created_at` do run como horário (CHAL-21); por isso não existe erro de "sem push". O corpo é vazio:
+        **nenhum endpoint aceita nota ou resultado de teste do candidato** (CHAL-12).
+        O resultado sai em `ChallengeState.steps[n].lastSubmission`: `PENDING_PIPELINE`,
+        `REJECTED_FILES`, `REJECTED_TESTS`, `PIPELINE_NOT_FOUND` ou `ACCEPTED`.
+        Envios recusados não gastam tentativa nem pausam o prazo (CHAL-15).
+      parameters:
+        - $ref: '#/components/parameters/StepNumber'
+      responses:
+        '202':
+          description: Envio registrado e enfileirado (`challenge.evaluate-step`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepSubmission'
+              examples:
+                envio-registrado:
+                  value:
+                    id: 3e9f1a2b-4c5d-4e6f-8a9b-0c1d2e3f4a5b
+                    step: 2
+                    sha: e81b04d7c6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1
+                    status: PENDING_PIPELINE
+                    createdAt: '2026-12-12T14:41:30Z'
+                    decidedAt: null
+                    forbiddenFiles: []
+                    revertCommand: null
+                    tests: []
+                    passedCount: null
+                    totalCount: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          description: Etapa não é a atual (`STEP_NOT_CURRENT`), desafio encerrado ou tentativa pausada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                etapa-nao-atual:
+                  value:
+                    type: about:blank
+                    title: Esta etapa não está em andamento
+                    status: 409
+                    code: STEP_NOT_CURRENT
+                    details: { currentStep: 2 }
+
+  /v1/attempts/current/challenge/finish:
+    post:
+      tags: [challenge]
+      operationId: finishChallenge
+      summary: Finalizar o desafio (CHAL-17)
+      description: |
+        Enfileira `challenge.close`: fixa o último SHA recebido dentro do prazo como SHA final
+        e leva a tentativa para `ANALYZING`. Pode ser chamado com etapas incompletas.
+      responses:
+        '202':
+          description: Encerramento enfileirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeState'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+
+  # ---------------------------------------------------------------- analysis
+  /v1/attempts/current/analysis:
+    get:
+      tags: [analysis]
+      operationId: getAnalysis
+      summary: Andamento e resultado da revisão do código (REV-01..06)
+      responses:
+        '200':
+          description: Estado da análise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisState'
+              examples:
+                analisando-codigo:
+                  value:
+                    status: RUNNING
+                    finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
+                    startedAt: '2026-12-12T15:34:00Z'
+                    result: null
+                analise-concluida:
+                  value:
+                    status: DONE
+                    finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
+                    startedAt: '2026-12-12T15:34:00Z'
+                    result:
+                      testsScore: 60
+                      reviewScore: 18
+                      challengeScore: 78
+                      passed: true
+                      outcome: ADVANCED
+                      review: *review-summary
+                analise-reprovada:
+                  summary: Nota do desafio abaixo de 60; o candidato pode refazer (ATT-06)
+                  value:
+                    status: DONE
+                    finalSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+                    startedAt: '2026-12-12T15:34:00Z'
+                    result:
+                      testsScore: 20
+                      reviewScore: 18
+                      challengeScore: 38
+                      passed: false
+                      outcome: RETRY_AVAILABLE
+                      review: *review-summary
+                analise-pausada:
+                  value:
+                    status: PAUSED
+                    finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
+                    startedAt: '2026-12-12T15:34:00Z'
+                    result: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          $ref: '#/components/responses/StageNotAvailable'
+
+  # ---------------------------------------------------------------- defense
+  /v1/attempts/current/defense:
+    get:
+      tags: [defense]
+      operationId: getDefense
+      summary: Estado da defesa, conversa e pergunta atual (DEF-01, DEF-03..06, DEF-13)
+      description: |
+        Aplica os vencimentos antes de responder (DEF-02, DEF-06). Enquanto a IA gera a próxima
+        pergunta, `current` é `null` e `generatingQuestion` é `true`.
+      responses:
+        '200':
+          description: Estado da defesa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefenseState'
+              examples:
+                defesa-liberada:
+                  value:
+                    status: AWAITING_START
+                    tryNumber: 0
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: null
+                    totalQuestions: 6
+                    turns: []
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: null
+                    serverTime: '2026-12-12T15:35:20Z'
+                defesa:
+                  $ref: '#/components/examples/defense-defesa'
+                avaliando-defesa:
+                  value:
+                    status: EVALUATING
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: null
+                    serverTime: '2026-12-12T15:41:30Z'
+                defesa-concluida:
+                  value:
+                    status: PASSED
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: { score: 86, passed: true, outcome: ADVANCED }
+                    serverTime: '2026-12-12T15:42:00Z'
+                defesa-refazer:
+                  summary: 1ª defesa abaixo de 60; nova janela para iniciar (ATT-06, DEF-14)
+                  value:
+                    status: RETRY_AVAILABLE
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:42:00Z'
+                    startDeadlineAt: '2026-12-13T15:42:00Z'
+                    startedAt: null
+                    totalQuestions: 6
+                    turns: []
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: { score: 52, passed: false, outcome: RETRY_AVAILABLE }
+                    serverTime: '2026-12-12T15:42:30Z'
+                defesa-reprovada:
+                  summary: 2ª defesa abaixo de 60; tentativa encerrada (ATT-07)
+                  value:
+                    status: FAILED
+                    tryNumber: 2
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:42:00Z'
+                    startDeadlineAt: '2026-12-13T15:42:00Z'
+                    startedAt: '2026-12-12T16:10:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: { score: 48, passed: false, outcome: ATTEMPT_FAILED }
+                    serverTime: '2026-12-12T16:17:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          $ref: '#/components/responses/StageNotAvailable'
+
+  /v1/attempts/current/defense/start:
+    post:
+      tags: [defense]
+      operationId: startDefense
+      summary: Iniciar (ou refazer) a defesa (DEF-03, DEF-12, DEF-14)
+      description: |
+        Enfileira `defense.question` para a primeira pergunta. Na 2ª tentativa da etapa, as
+        perguntas são novas, sobre o mesmo SHA final (DEF-12).
+      responses:
+        '202':
+          description: Defesa iniciada; a primeira pergunta está sendo gerada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefenseState'
+              examples:
+                gerando-primeira-pergunta:
+                  summary: Defesa iniciada; a IA gera a pergunta 1
+                  value:
+                    status: IN_PROGRESS
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: []
+                    current: null
+                    generatingQuestion: true
+                    rubric: *defense-rubric
+                    result: null
+                    serverTime: '2026-12-12T15:36:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+
+  /v1/attempts/current/defense/answer:
+    post:
+      tags: [defense]
+      operationId: answerDefense
+      summary: Enviar a resposta da pergunta atual (DEF-05..08)
+      description: |
+        `turnIndex` precisa ser a pergunta atual. Depois da última resposta, a API enfileira
+        `defense.evaluate` e o estado passa a `EVALUATING`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefenseAnswerRequest'
+            examples:
+              defesa:
+                value:
+                  turnIndex: 3
+                  text: Com pergunta curta o embedding carrega pouco sinal, então os scores caem e o limiar fixo pode descartar tudo.
+      responses:
+        '202':
+          description: Resposta registrada; próxima pergunta ou avaliação enfileirada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefenseState'
+              examples:
+                avaliando-defesa:
+                  summary: Última resposta registrada; avaliação enfileirada (DEF-07)
+                  value:
+                    status: EVALUATING
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: null
+                    serverTime: '2026-12-12T15:41:25Z'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+        '409':
+          description: Pergunta não é a atual (`TURN_INDEX_MISMATCH`), tempo esgotado ou tentativa pausada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                pergunta-expirada:
+                  value:
+                    type: about:blank
+                    title: Esta pergunta não está mais disponível
+                    status: 409
+                    code: TURN_INDEX_MISMATCH
+                    details: { currentIndex: 4 }
+
+  # ---------------------------------------------------------------- results
+  /v1/attempts/current/result:
+    get:
+      tags: [results]
+      operationId: getResult
+      summary: Resultado consolidado (RES-01..04)
+      description: Para a tentativa ativa ou a última encerrada. `status = PENDING` enquanto não há resultado.
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultState'
+              examples:
+                resultado:
+                  value:
+                    attemptId: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f
+                    track: AI_ENGINEER
+                    status: APPROVED
+                    failureReason: null
+                    failedStage: null
+                    stages:
+                      - { stage: THEORY, score: 87, weight: 0.2, points: 17.4 }
+                      - { stage: CHALLENGE, score: 78, weight: 0.4, points: 31.2 }
+                      - { stage: DEFENSE, score: 86, weight: 0.4, points: 34.4 }
+                    finalScore: 83
+                    thresholds: { stageMinimum: 60, finalMinimum: 70 }
+                    review: *review-summary
+                    defense: *defense-evaluation
+                    cooldownUntil: null
+                    certificate: *certificate-summary
+                resultado-reprovado:
+                  value:
+                    attemptId: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+                    track: AI_ENGINEER
+                    status: FAILED
+                    failureReason: FINAL_BELOW_MINIMUM
+                    failedStage: null
+                    stages:
+                      - { stage: THEORY, score: 81, weight: 0.2, points: 16.2 }
+                      - { stage: CHALLENGE, score: 62, weight: 0.4, points: 24.8 }
+                      - { stage: DEFENSE, score: 61, weight: 0.4, points: 24.4 }
+                    finalScore: 65
+                    thresholds: { stageMinimum: 60, finalMinimum: 70 }
+                    review: *review-summary
+                    defense: *defense-evaluation
+                    cooldownUntil: '2026-12-15T15:44:00Z'
+                    certificate: null
+                reprovado-na-etapa:
+                  value:
+                    attemptId: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+                    track: FULL_STACK
+                    status: FAILED
+                    failureReason: STAGE_FAILED_TWICE
+                    failedStage: THEORY
+                    stages:
+                      - { stage: THEORY, score: 47, weight: 0.2, points: null }
+                      - { stage: CHALLENGE, score: null, weight: 0.4, points: null }
+                      - { stage: DEFENSE, score: null, weight: 0.4, points: null }
+                    finalScore: null
+                    thresholds: { stageMinimum: 60, finalMinimum: 70 }
+                    review: null
+                    defense: null
+                    cooldownUntil: '2026-12-15T14:40:00Z'
+                    certificate: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoActiveAttempt'
+
+  # ---------------------------------------------------------------- certificates
+  /v1/certificates/mine:
+    get:
+      tags: [certificates]
+      operationId: getMyCertificate
+      summary: Certificado do usuário (CERT-01, CERT-04)
+      responses:
+        '200':
+          description: Certificado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyCertificate'
+              examples:
+                certificado-no-app:
+                  value:
+                    code: SKP-7F3K-Q9DM
+                    track: AI_ENGINEER
+                    name: Ana Ribeiro
+                    status: VALID
+                    issuedAt: '2026-12-12T15:44:00Z'
+                    expiresAt: '2028-12-12T15:44:00Z'
+                    finalScore: 83
+                    stageScores: { theory: 87, challenge: 78, defense: 86 }
+                    repoUrl: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+                    finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
+                    verifyUrl: https://skillproof.example/verify/SKP-7F3K-Q9DM
+                    pdfUrl: /v1/certificates/SKP-7F3K-Q9DM/pdf
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/CertificateNotFound'
+
+  /v1/certificates/{code}/pdf:
+    get:
+      tags: [certificates]
+      operationId: getCertificatePdf
+      summary: PDF de uma página do certificado (CERT-04)
+      description: Só o dono do certificado ou um admin. Idioma pelo `Accept-Language`.
+      parameters:
+        - $ref: '#/components/parameters/CertificateCode'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: PDF com nome, role, datas, notas, SHA final, código e QR code para `/verify/<código>`
+          content:
+            application/pdf:
+              schema:
+                type: string
+                contentMediaType: application/pdf
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CertificateNotFound'
+
+  /.well-known/skillproof-signing-key:
+    get:
+      tags: [certificates]
+      operationId: getSigningKey
+      summary: Chave pública Ed25519 de verificação (CERT-03)
+      description: URL pública e fixa. JWK conforme RFC 8037.
+      security: []
+      responses:
+        '200':
+          description: Chave pública
+          content:
+            application/jwk+json:
+              schema:
+                $ref: '#/components/schemas/Jwk'
+              examples:
+                chave-publica:
+                  value:
+                    kty: OKP
+                    crv: Ed25519
+                    x: 11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo
+                    kid: skp-2026-12
+                    alg: EdDSA
+                    use: sig
+
+  # ---------------------------------------------------------------- verification
+  /v1/verify/{code}:
+    get:
+      tags: [verification]
+      operationId: verifyCertificate
+      summary: Verificação pública com evidências (VER-01..13)
+      description: |
+        Sem login. A cada acesso a API recalcula o hash do payload e confere a assinatura.
+        Nunca devolve questões da teoria (VER-10) nem sinais de integridade (VER-11).
+        Tudo vem do banco: a resposta não muda se o repositório for apagado (VER-13).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CertificateCode'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Certificado encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+              examples:
+                verificacao-publica:
+                  $ref: '#/components/examples/verification-valido'
+                verificacao-revogado:
+                  value:
+                    code: SKP-7F3K-Q9DM
+                    status: REVOKED
+                    name: Ana Ribeiro
+                    track: AI_ENGINEER
+                    issuedAt: '2026-12-12T15:44:00Z'
+                    expiresAt: '2028-12-12T15:44:00Z'
+                    revokedAt: '2026-12-20T10:00:00Z'
+                    finalScore: 83
+                    signature: { valid: true, algorithm: Ed25519, keyId: skp-2026-12, payloadHash: 9c4e1a7b22f0b81d5e3307ac4f19d2e6b0a1e47c93f25d18e6a7c0b4f2d91e85, publicKeyUrl: /.well-known/skillproof-signing-key }
+                    evidence: null
+                verificacao-expirado:
+                  value:
+                    code: SKP-7F3K-Q9DM
+                    status: EXPIRED
+                    name: Ana Ribeiro
+                    track: AI_ENGINEER
+                    issuedAt: '2026-12-12T15:44:00Z'
+                    expiresAt: '2028-12-12T15:44:00Z'
+                    revokedAt: null
+                    finalScore: 83
+                    signature: { valid: true, algorithm: Ed25519, keyId: skp-2026-12, payloadHash: 9c4e1a7b22f0b81d5e3307ac4f19d2e6b0a1e47c93f25d18e6a7c0b4f2d91e85, publicKeyUrl: /.well-known/skillproof-signing-key }
+                    evidence: *verification-evidence
+                verificacao-assinatura-invalida:
+                  value:
+                    code: SKP-7F3K-Q9DM
+                    status: INVALID_SIGNATURE
+                    name: Ana Ribeiro
+                    track: AI_ENGINEER
+                    issuedAt: '2026-12-12T15:44:00Z'
+                    expiresAt: '2028-12-12T15:44:00Z'
+                    revokedAt: null
+                    finalScore: 83
+                    signature: { valid: false, algorithm: Ed25519, keyId: skp-2026-12, payloadHash: 4d1e09a7c3b2f88e01d6a95c7e2b3f40a8c6e1d2b7f9054c3e6a1d8b2f7c9e05, publicKeyUrl: /.well-known/skillproof-signing-key }
+                    evidence: null
+        '404':
+          description: Código inexistente (VER-04). O web responde 404 na página.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                verificacao-nao-encontrado:
+                  $ref: '#/components/examples/problem-certificado-nao-encontrado'
+
+  # ---------------------------------------------------------------- admin
+  /v1/admin/attempts:
+    get:
+      tags: [admin]
+      operationId: listAdminAttempts
+      summary: Listar tentativas com filtros (ADM-01)
+      description: Filtros e contagens são feitos na API (design, "Onde as regras rodam").
+      parameters:
+        - name: track
+          in: query
+          description: Uma ou mais trilhas
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Track'
+        - name: status
+          in: query
+          description: |
+            Um ou mais grupos de status. `IN_PROGRESS` = `THEORY`, `CHALLENGE`, `ANALYZING`,
+            `DEFENSE` ou `EVALUATING`.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/AdminStatusFilter'
+        - name: hasSignals
+          in: query
+          schema: { type: boolean }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de tentativas, mais recentes primeiro (`updatedAt`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAttemptPage'
+              examples:
+                admin-tentativas:
+                  value:
+                    page: 1
+                    pageSize: 20
+                    total: 128
+                    items:
+                      - { id: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f, user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com }, track: AI_ENGINEER, status: APPROVED, finalScore: 83, signalCount: 3, updatedAt: '2026-12-12T15:44:00Z' }
+                      - { id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d, user: { id: 1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b, name: Bruno Lima, email: bruno@example.com }, track: FULL_STACK, status: CHALLENGE, finalScore: null, signalCount: 0, updatedAt: '2026-12-12T15:30:00Z' }
+                      - { id: 2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e, user: { id: 2f3e4d5c-6b7a-4089-9bac-1d2e3f4a5b6c, name: Carla Souza, email: carla@example.com }, track: DATA_ENGINEER, status: PAUSED, finalScore: null, signalCount: 1, updatedAt: '2026-12-12T15:36:00Z' }
+                      - { id: 3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f, user: { id: 3f4e5d6c-7b8a-4190-8cbd-2e3f4a5b6c7d, name: Diego Alves, email: diego@example.com }, track: AI_ENGINEER, status: FAILED, finalScore: 65, signalCount: 0, updatedAt: '2026-12-12T14:02:00Z' }
+                      - { id: 4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f8a, user: { id: 4f5e6d7c-8b9a-4201-9dce-3f4a5b6c7d8e, name: Elisa Prado, email: elisa@example.com }, track: FULL_STACK, status: THEORY, finalScore: null, signalCount: 0, updatedAt: '2026-12-12T13:55:00Z' }
+                      - { id: 5e6f7a8b-9c0d-4e1f-8a3b-4c5d6e7f8a9b, user: { id: 5f6e7d8c-9bab-4312-8edf-4a5b6c7d8e9f, name: Felipe Rocha, email: felipe@example.com }, track: AI_ENGINEER, status: DEFENSE, finalScore: null, signalCount: 5, updatedAt: '2026-12-12T13:40:00Z' }
+                      - { id: 6f7a8b9c-0d1e-4f2a-9b4c-5d6e7f8a9b0c, user: { id: 6f7e8d9c-abbc-4423-9fe0-5b6c7d8e9f0a, name: Gabi Nunes, email: gabi@example.com }, track: DATA_ENGINEER, status: APPROVED, finalScore: 77, signalCount: 0, updatedAt: '2026-12-11T18:21:00Z' }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/attempts/{id}:
+    get:
+      tags: [admin]
+      operationId: getAdminAttempt
+      summary: Detalhe da tentativa com sinais e alertas (ADM-02)
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Detalhe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAttemptDetail'
+              examples:
+                admin-detalhe:
+                  $ref: '#/components/examples/admin-detalhe'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/admin/attempts/{id}/resume:
+    post:
+      tags: [admin]
+      operationId: resumeAdminAttempt
+      summary: Retomar uma tentativa pausada (ATT-10)
+      description: Volta ao estado anterior (`pausedFrom`), recria os prazos com o tempo que restava e resolve os alertas abertos.
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Tentativa retomada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAttemptDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+
+  /v1/admin/certificates/{code}/revoke:
+    post:
+      tags: [admin]
+      operationId: revokeCertificate
+      summary: Revogar um certificado (ADM-03)
+      parameters:
+        - $ref: '#/components/parameters/CertificateCode'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+            examples:
+              admin-revogar:
+                value: { reason: 'Defesa feita por outra pessoa, confirmada pelo candidato.' }
+      responses:
+        '200':
+          description: Certificado revogado; a verificação passa a mostrar Revogado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevokedCertificate'
+              examples:
+                admin-revogar:
+                  value:
+                    code: SKP-7F3K-Q9DM
+                    status: REVOKED
+                    revokedAt: '2026-12-20T10:00:00Z'
+                    revokeReason: Defesa feita por outra pessoa, confirmada pelo candidato.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CertificateNotFound'
+        '409':
+          description: Certificado já revogado (`ALREADY_REVOKED`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                certificado-ja-revogado:
+                  value:
+                    type: about:blank
+                    title: Certificado já revogado
+                    status: 409
+                    code: ALREADY_REVOKED
+
+  /v1/admin/users/{id}/reset-cooldown:
+    post:
+      tags: [admin]
+      operationId: resetUserCooldown
+      summary: Zerar a carência de um usuário (ADM-04)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Carência zerada
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------- internal
+  /webhooks/github:
+    post:
+      tags: [internal]
+      operationId: receiveGithubWebhook
+      summary: Webhook do repositório do candidato (CHAL-08, CHAL-11)
+      description: |
+        Chamado pelo GitHub, não pelo web. Eventos `push` (grava SHA e horário do servidor) e
+        `workflow_run` (reavalia envios pendentes e atualiza `lastPush.pipeline`). A assinatura
+        HMAC usa o segredo próprio de cada repositório. Outros eventos são aceitos e ignorados.
+      x-internal: true
+      security: []
+      parameters:
+        - name: X-GitHub-Event
+          in: header
+          required: true
+          schema:
+            type: string
+            examples: [push, workflow_run, ping]
+        - name: X-GitHub-Delivery
+          in: header
+          required: true
+          schema: { type: string }
+        - name: X-Hub-Signature-256
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: '^sha256=[0-9a-f]{64}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Payload do GitHub (formato definido pelo GitHub)
+              additionalProperties: true
+      responses:
+        '202':
+          description: Evento aceito
+        '401':
+          description: Assinatura HMAC inválida; nada é gravado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+components:
+  securitySchemes:
+    accessCookie:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: JWT de acesso (15 min), cookie `httpOnly`, `Secure`, `SameSite=Lax`
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: Refresh token rotativo, cookie `httpOnly`, `Secure`, `SameSite=Lax`
+
+  headers:
+    SetSessionCookies:
+      description: Define `access_token` e `refresh_token` (`httpOnly; Secure; SameSite=Lax`)
+      schema: { type: string }
+    ClearSessionCookies:
+      description: Expira `access_token` e `refresh_token`
+      schema: { type: string }
+
+  parameters:
+    StepNumber:
+      name: n
+      in: path
+      required: true
+      description: Número da etapa do desafio
+      schema: { type: integer, minimum: 1, maximum: 3 }
+    AttemptId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CertificateCode:
+      name: code
+      in: path
+      required: true
+      description: Código do certificado, `SKP-XXXX-XXXX` em Crockford base32 (CERT-01)
+      schema:
+        $ref: '#/components/schemas/CertificateCode'
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      description: '`pt*` → Português; qualquer outro → Inglês'
+      schema: { type: string, examples: [pt-BR, en-US] }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    ValidationFailed:
+      description: Corpo ou parâmetros inválidos
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            erro-validacao:
+              value:
+                type: about:blank
+                title: Dados inválidos
+                status: 400
+                code: VALIDATION_FAILED
+                details:
+                  fields:
+                    - { field: track, code: INVALID_ENUM }
+    Unauthenticated:
+      description: JWT ausente ou expirado (AUTH-07). O web tenta `/v1/auth/refresh` uma vez; se falhar, vai ao login.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            nao-autenticado:
+              value:
+                type: about:blank
+                title: Não autenticado
+                status: 401
+                code: UNAUTHENTICATED
+    Forbidden:
+      description: Sem permissão (ADM-05)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            sem-permissao:
+              value:
+                type: about:blank
+                title: Acesso negado
+                status: 403
+                code: FORBIDDEN
+    NotFound:
+      description: Recurso não encontrado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            nao-encontrado:
+              value:
+                type: about:blank
+                title: Não encontrado
+                status: 404
+                code: NOT_FOUND
+    NoActiveAttempt:
+      description: O usuário não tem tentativa ativa nem encerrada
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            sem-tentativa:
+              value:
+                type: about:blank
+                title: Nenhuma tentativa
+                status: 404
+                code: NO_ACTIVE_ATTEMPT
+    StageNotAvailable:
+      description: A tentativa ainda não chegou a esta etapa (`STAGE_NOT_AVAILABLE`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            etapa-indisponivel:
+              value:
+                type: about:blank
+                title: Etapa ainda não liberada
+                status: 409
+                code: STAGE_NOT_AVAILABLE
+                details: { status: THEORY }
+    CertificateNotFound:
+      description: Certificado não encontrado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            certificado-nao-encontrado:
+              $ref: '#/components/examples/problem-certificado-nao-encontrado'
+    InvalidTransition:
+      description: |
+        Ação incompatível com o estado da tentativa (`INVALID_TRANSITION`, nada muda) ou tentativa
+        pausada (`ATTEMPT_PAUSED`). O web recarrega a tela atual.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            transicao-invalida:
+              $ref: '#/components/examples/problem-transicao-invalida'
+            tentativa-pausada:
+              $ref: '#/components/examples/problem-tentativa-pausada'
+    ServiceUnavailable:
+      description: 'Banco ou dependência indisponível (ex.: cota do Neon esgotada)'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    # ---------------------------------------------------------- comuns
+    Problem:
+      type: object
+      description: Erro no formato RFC 9457, com `code` estável para o web traduzir
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+        title:
+          type: string
+          description: Resumo legível, em inglês ou português; o web exibe a tradução de `code`
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        details:
+          type: object
+          description: Dados extras do erro (`lockedUntil`, `until`, `fields`, `currentIndex`…)
+          additionalProperties: true
+
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_FAILED
+        - PASSWORD_TOO_SHORT
+        - EMAIL_TAKEN
+        - INVALID_CREDENTIALS
+        - LOGIN_LOCKED
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - NOT_FOUND
+        - RATE_LIMITED
+        - GITHUB_OAUTH_FAILED
+        - GITHUB_IN_USE
+        - GITHUB_NOT_CONNECTED
+        - NO_ACTIVE_ATTEMPT
+        - STAGE_NOT_AVAILABLE
+        - ATTEMPT_ALREADY_ACTIVE
+        - COOLDOWN_ACTIVE
+        - ALREADY_CERTIFIED
+        - INVALID_TRANSITION
+        - ATTEMPT_PAUSED
+        - QUESTION_INDEX_MISMATCH
+        - STEP_NOT_CURRENT
+        - TURN_INDEX_MISMATCH
+        - CERTIFICATE_NOT_FOUND
+        - ALREADY_REVOKED
+        - INVALID_WEBHOOK_SIGNATURE
+        - SERVICE_UNAVAILABLE
+
+    Track:
+      type: string
+      enum: [AI_ENGINEER, FULL_STACK, DATA_ENGINEER]
+
+    AttemptStatus:
+      type: string
+      description: Máquina de estados da tentativa (ATT-08)
+      enum: [THEORY, CHALLENGE, ANALYZING, DEFENSE, EVALUATING, APPROVED, FAILED, PAUSED]
+
+    Stage:
+      type: string
+      enum: [THEORY, CHALLENGE, DEFENSE]
+
+    StageOutcome:
+      type: string
+      description: |
+        Consequência de uma etapa concluída. `ADVANCED`: passou para a próxima etapa.
+        `RETRY_AVAILABLE`: reprovou pela 1ª vez, pode refazer (ATT-06).
+        `ATTEMPT_FAILED`: reprovou pela 2ª vez, tentativa encerrada (ATT-07).
+      enum: [ADVANCED, RETRY_AVAILABLE, ATTEMPT_FAILED]
+
+    Sha:
+      type: string
+      pattern: '^[0-9a-f]{40}$'
+
+    CertificateCode:
+      type: string
+      pattern: '^SKP-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$'
+      examples: [SKP-7F3K-Q9DM]
+
+    CodeAnchor:
+      type: object
+      description: Trecho do código do SHA final
+      required: [path, startLine, endLine]
+      properties:
+        path: { type: string }
+        startLine: { type: integer, minimum: 1 }
+        endLine: { type: integer, minimum: 1 }
+        snippet:
+          type: string
+          description: Linhas do trecho, quando a tela mostra o código
+
+    TestResult:
+      type: object
+      required: [name, passed]
+      properties:
+        name: { type: string }
+        passed: { type: boolean }
+
+    # ---------------------------------------------------------- auth / me
+    SignupRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 8, maxLength: 128 }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 1 }
+
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        role:
+          type: string
+          enum: [USER, ADMIN]
+
+    Me:
+      type: object
+      required: [user, github, activeAttempt, cooldownUntil, certificate, eligibility, serverTime]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        github:
+          description: Conta do GitHub vinculada, ou `null`
+          oneOf:
+            - type: object
+              required: [login]
+              properties:
+                login: { type: string }
+            - type: 'null'
+        activeAttempt:
+          oneOf:
+            - $ref: '#/components/schemas/AttemptSummary'
+            - type: 'null'
+        cooldownUntil:
+          type: [string, 'null']
+          format: date-time
+          description: Fim da carência (ATT-03)
+        certificate:
+          oneOf:
+            - $ref: '#/components/schemas/CertificateSummary'
+            - type: 'null'
+        eligibility:
+          $ref: '#/components/schemas/Eligibility'
+        serverTime:
+          type: string
+          format: date-time
+
+    Eligibility:
+      type: object
+      description: Se o usuário pode criar uma tentativa agora, já decidido pela API
+      required: [canStart, blockedReason, until]
+      properties:
+        canStart: { type: boolean }
+        blockedReason:
+          type: [string, 'null']
+          enum: [ATTEMPT_ACTIVE, COOLDOWN, CERTIFIED, null]
+        until:
+          type: [string, 'null']
+          format: date-time
+
+    AttemptSummary:
+      type: object
+      required: [id, track, status, pausedFrom, paused, startedAt, currentStage, nextDeadlineAt, stages, challenge]
+      properties:
+        id: { type: string, format: uuid }
+        track:
+          $ref: '#/components/schemas/Track'
+        status:
+          $ref: '#/components/schemas/AttemptStatus'
+        pausedFrom:
+          oneOf:
+            - $ref: '#/components/schemas/AttemptStatus'
+            - type: 'null'
+        paused:
+          description: Presente quando `status = PAUSED` (ATT-09, ATT-10)
+          oneOf:
+            - type: object
+              required: [since, frozenRemainingSeconds]
+              properties:
+                since: { type: string, format: date-time }
+                frozenRemainingSeconds:
+                  type: [integer, 'null']
+                  description: Tempo que restava no prazo ativo, congelado até a retomada
+            - type: 'null'
+        startedAt: { type: string, format: date-time }
+        currentStage:
+          oneOf:
+            - $ref: '#/components/schemas/Stage'
+            - type: 'null'
+        nextDeadlineAt:
+          type: [string, 'null']
+          format: date-time
+          description: Prazo ativo da etapa atual (questão, desafio, início ou resposta da defesa)
+        stages:
+          type: object
+          required: [theory, challenge, defense]
+          properties:
+            theory: { $ref: '#/components/schemas/StageProgress' }
+            challenge: { $ref: '#/components/schemas/StageProgress' }
+            defense: { $ref: '#/components/schemas/StageProgress' }
+        challenge:
+          description: Resumo do desafio para o dashboard, quando já foi iniciado
+          oneOf:
+            - type: object
+              required: [currentStep, totalSteps, repoFullName, lastPush]
+              properties:
+                currentStep: { type: [integer, 'null'] }
+                totalSteps: { type: integer }
+                repoFullName: { type: [string, 'null'] }
+                lastPush:
+                  oneOf:
+                    - $ref: '#/components/schemas/LastPush'
+                    - type: 'null'
+            - type: 'null'
+
+    StageProgress:
+      type: object
+      description: Progresso de uma etapa para a barra lateral e o dashboard
+      required: [state, tryNumber, maxTries, score, progress]
+      properties:
+        state:
+          type: string
+          enum: [LOCKED, NOT_STARTED, IN_PROGRESS, PASSED, RETRY_AVAILABLE, FAILED]
+        tryNumber:
+          type: integer
+          minimum: 0
+          maximum: 2
+          description: Tentativa da etapa em curso (0 = não iniciada)
+        maxTries: { type: integer, const: 2 }
+        score: { type: [integer, 'null'], minimum: 0, maximum: 100 }
+        progress:
+          description: '"Questão 7 de 15", "Etapa 2 de 3", "Pergunta 3 de 6"'
+          oneOf:
+            - type: object
+              required: [current, total]
+              properties:
+                current: { type: integer }
+                total: { type: integer }
+            - type: 'null'
+
+    Config:
+      type: object
+      required: [demoMode, timing, scoring]
+      properties:
+        demoMode: { type: boolean }
+        timing:
+          type: object
+          required: [theoryQuestionCount, theoryQuestionSeconds, challengeSteps, challengeSeconds, defenseStartWindowSeconds, defenseQuestionCount, defenseAnswerSeconds, cooldownSeconds]
+          properties:
+            theoryQuestionCount: { type: integer }
+            theoryQuestionSeconds: { type: integer }
+            challengeSteps: { type: integer }
+            challengeSeconds: { type: integer }
+            defenseStartWindowSeconds: { type: integer }
+            defenseQuestionCount: { type: integer }
+            defenseAnswerSeconds: { type: integer }
+            cooldownSeconds: { type: integer }
+        scoring:
+          type: object
+          required: [weights, stageMinimum, finalMinimum, maxTriesPerStage]
+          properties:
+            weights:
+              type: object
+              required: [theory, challenge, defense]
+              properties:
+                theory: { type: number }
+                challenge: { type: number }
+                defense: { type: number }
+            stageMinimum: { type: integer }
+            finalMinimum: { type: integer }
+            maxTriesPerStage: { type: integer }
+
+    SignalRequest:
+      type: object
+      required: [kind, stage, at]
+      properties:
+        kind:
+          type: string
+          enum: [TAB_SWITCH, WINDOW_BLUR, PASTE_ATTEMPT, COPY_ATTEMPT]
+        stage:
+          type: string
+          enum: [THEORY, DEFENSE]
+        at:
+          type: string
+          format: date-time
+          description: Horário do navegador (informativo; a API grava o próprio horário)
+        leftAt:
+          type: string
+          format: date-time
+          description: Saída da aba (só `TAB_SWITCH`, usado em INT-06)
+        returnedAt:
+          type: string
+          format: date-time
+          description: Volta à aba (só `TAB_SWITCH`, usado em INT-06)
+        ref:
+          type: object
+          description: Questão ou pergunta em que o sinal ocorreu
+          properties:
+            questionIndex: { type: integer, minimum: 1 }
+            turnIndex: { type: integer, minimum: 1 }
+
+    # ---------------------------------------------------------- theory
+    TheoryState:
+      type: object
+      required: [status, tryNumber, maxTries, totalQuestions, answeredCount, current, lastExpiredIndex, result, serverTime]
+      properties:
+        status:
+          type: string
+          enum: [NOT_STARTED, IN_PROGRESS, PASSED, RETRY_AVAILABLE, FAILED]
+        tryNumber: { type: integer, minimum: 0, maximum: 2 }
+        maxTries: { type: integer, const: 2 }
+        totalQuestions: { type: integer, const: 15 }
+        answeredCount: { type: integer, minimum: 0, maximum: 15 }
+        current:
+          oneOf:
+            - $ref: '#/components/schemas/TheoryQuestion'
+            - type: 'null'
+        lastExpiredIndex:
+          type: [integer, 'null']
+          description: Índice da questão anterior se ela expirou sem resposta (THEO-05)
+        result:
+          oneOf:
+            - $ref: '#/components/schemas/TheoryResult'
+            - type: 'null'
+        serverTime: { type: string, format: date-time }
+
+    TheoryQuestion:
+      type: object
+      description: Questão atual. Nunca contém a alternativa correta (THEO-11).
+      required: [index, prompt, options, deadlineAt]
+      properties:
+        index:
+          type: integer
+          minimum: 1
+          maximum: 15
+          description: Posição da questão, de 1 a 15
+        prompt: { type: string }
+        options:
+          type: array
+          description: Já embaralhadas para este candidato (THEO-02). Os ids são opacos.
+          minItems: 2
+          items:
+            type: object
+            required: [id, text]
+            properties:
+              id: { type: string }
+              text: { type: string }
+        deadlineAt: { type: string, format: date-time }
+
+    TheoryResult:
+      type: object
+      required: [score, correctCount, total, passed, outcome, cooldownUntil]
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100, description: 'acertos / 15 × 100 (THEO-07)' }
+        correctCount: { type: integer }
+        total: { type: integer }
+        passed: { type: boolean }
+        outcome:
+          $ref: '#/components/schemas/StageOutcome'
+        cooldownUntil:
+          type: [string, 'null']
+          format: date-time
+
+    TheoryAnswerRequest:
+      type: object
+      required: [questionIndex, optionId]
+      properties:
+        questionIndex: { type: integer, minimum: 1, maximum: 15 }
+        optionId: { type: string }
+
+    # ---------------------------------------------------------- challenge
+    SubmissionStatus:
+      type: string
+      enum: [PENDING_PIPELINE, PIPELINE_NOT_FOUND, REJECTED_FILES, REJECTED_TESTS, ACCEPTED]
+
+    ChallengeState:
+      type: object
+      required: [status, tryNumber, maxTries, githubLogin, repo, variant, deadlineAt, provisionError, currentStep, steps, lastPush, closed, serverTime]
+      properties:
+        status:
+          type: string
+          description: |
+            `CLOSED`: encerrado, análise do código em andamento. Depois da análise:
+            `PASSED` (nota ≥ 60), `RETRY_AVAILABLE` (1ª reprovação, ATT-06; `start` cria um novo
+            repositório com nova seed, CHAL-19) ou `FAILED` (2ª reprovação, ATT-07).
+          enum: [NOT_STARTED, PROVISIONING, PROVISION_FAILED, IN_PROGRESS, CLOSED, PASSED, RETRY_AVAILABLE, FAILED]
+        tryNumber: { type: integer, minimum: 0, maximum: 2 }
+        maxTries: { type: integer, const: 2 }
+        githubLogin:
+          type: [string, 'null']
+          description: '`null` bloqueia o início (CHAL-01)'
+        repo:
+          oneOf:
+            - $ref: '#/components/schemas/Repo'
+            - type: 'null'
+        variant: { type: [string, 'null'] }
+        deadlineAt:
+          type: [string, 'null']
+          format: date-time
+          description: Só existe depois que repositório e webhook ficam prontos (CHAL-05); `null` com a tentativa em `PAUSED` (ATT-10)
+        provisionError:
+          description: Erro do GitHub ao criar repositório ou webhook (CHAL-06)
+          oneOf:
+            - type: object
+              required: [code, message]
+              properties:
+                code:
+                  type: string
+                  enum: [GITHUB_REPO_CREATE_FAILED, GITHUB_CONFIG_COMMIT_FAILED, GITHUB_WEBHOOK_CREATE_FAILED, GITHUB_UNAVAILABLE]
+                message:
+                  type: string
+                  description: Mensagem original do GitHub
+            - type: 'null'
+        currentStep: { type: [integer, 'null'], minimum: 1, maximum: 3 }
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChallengeStep'
+        lastPush:
+          oneOf:
+            - $ref: '#/components/schemas/LastPush'
+            - type: 'null'
+        closed:
+          oneOf:
+            - $ref: '#/components/schemas/ChallengeClosed'
+            - type: 'null'
+        serverTime: { type: string, format: date-time }
+
+    Repo:
+      type: object
+      required: [owner, name, fullName, url]
+      properties:
+        owner: { type: string }
+        name: { type: string }
+        fullName: { type: string }
+        url: { type: string, format: uri }
+
+    ChallengeStep:
+      type: object
+      required: [number, title, instructions, allowedFiles, state, acceptedSha, testsPassed, testsTotal, lastSubmission]
+      properties:
+        number: { type: integer, minimum: 1, maximum: 3 }
+        title: { type: string }
+        instructions: { type: string, description: 'Markdown, no idioma do `Accept-Language`' }
+        allowedFiles:
+          type: array
+          description: Padrões de caminho que a etapa pode alterar (CHAL-07, CHAL-10)
+          items: { type: string }
+        state:
+          type: string
+          enum: [LOCKED, IN_PROGRESS, DONE]
+        acceptedSha:
+          oneOf:
+            - $ref: '#/components/schemas/Sha'
+            - type: 'null'
+        testsPassed: { type: [integer, 'null'] }
+        testsTotal: { type: [integer, 'null'] }
+        lastSubmission:
+          oneOf:
+            - $ref: '#/components/schemas/StepSubmission'
+            - type: 'null'
+
+    StepSubmission:
+      type: object
+      required: [id, step, sha, status, createdAt, decidedAt, forbiddenFiles, revertCommand, tests, passedCount, totalCount]
+      properties:
+        id: { type: string, format: uuid }
+        step: { type: integer, minimum: 1, maximum: 3 }
+        sha:
+          $ref: '#/components/schemas/Sha'
+        status:
+          $ref: '#/components/schemas/SubmissionStatus'
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: [string, 'null'], format: date-time }
+        forbiddenFiles:
+          type: array
+          description: Arquivos fora da lista da etapa (`REJECTED_FILES`, CHAL-10)
+          items: { type: string }
+        revertCommand:
+          type: [string, 'null']
+          description: Comando git para desfazer os arquivos proibidos
+        tests:
+          type: array
+          description: Testes da etapa, com resultado (`REJECTED_TESTS` e `ACCEPTED`, CHAL-13)
+          items:
+            $ref: '#/components/schemas/TestResult'
+        passedCount: { type: [integer, 'null'] }
+        totalCount: { type: [integer, 'null'] }
+
+    LastPush:
+      type: object
+      description: |
+        Último push recebido pelo webhook. `pipeline` é **só informativo**: mostra o resultado
+        do `grade.yml` desse SHA, lido no `workflow_run`. Nunca decide uma etapa (CHAL-12).
+      required: [sha, receivedAt, afterDeadline, pipeline]
+      properties:
+        sha:
+          $ref: '#/components/schemas/Sha'
+        receivedAt: { type: string, format: date-time }
+        afterDeadline:
+          type: boolean
+          description: Push recebido depois do prazo; registrado e ignorado (CHAL-16)
+        pipeline:
+          oneOf:
+            - type: object
+              required: [status, steps]
+              properties:
+                status:
+                  type: string
+                  enum: [PENDING, RUNNING, COMPLETED, NOT_FOUND]
+                steps:
+                  type: array
+                  items:
+                    type: object
+                    required: [step, passed, total, tests]
+                    properties:
+                      step: { type: integer, minimum: 1, maximum: 3 }
+                      passed: { type: integer }
+                      total: { type: integer }
+                      tests:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/TestResult'
+            - type: 'null'
+
+    ChallengeClosed:
+      type: object
+      required: [reason, closedAt, finalSha, lastPushInTimeAt, stepsDone, testsScore, ignoredPushes]
+      properties:
+        reason:
+          type: string
+          enum: [FINISHED, DEADLINE]
+        closedAt: { type: string, format: date-time }
+        finalSha:
+          oneOf:
+            - $ref: '#/components/schemas/Sha'
+            - type: 'null'
+        lastPushInTimeAt: { type: [string, 'null'], format: date-time }
+        stepsDone: { type: integer, minimum: 0, maximum: 3 }
+        testsScore: { type: integer, minimum: 0, maximum: 60, description: '20 por etapa (CHAL-18)' }
+        ignoredPushes:
+          type: array
+          description: Pushes recebidos depois do prazo (CHAL-16)
+          items:
+            type: object
+            required: [sha, receivedAt]
+            properties:
+              sha:
+                $ref: '#/components/schemas/Sha'
+              receivedAt: { type: string, format: date-time }
+
+    # ---------------------------------------------------------- analysis
+    AnalysisState:
+      type: object
+      required: [status, finalSha, startedAt, result]
+      properties:
+        status:
+          type: string
+          enum: [RUNNING, DONE, PAUSED]
+        finalSha:
+          oneOf:
+            - $ref: '#/components/schemas/Sha'
+            - type: 'null'
+        startedAt: { type: string, format: date-time }
+        result:
+          oneOf:
+            - type: object
+              required: [testsScore, reviewScore, challengeScore, passed, outcome, review]
+              properties:
+                testsScore: { type: integer, minimum: 0, maximum: 60 }
+                reviewScore: { type: integer, minimum: 0, maximum: 40 }
+                challengeScore: { type: integer, minimum: 0, maximum: 100 }
+                passed: { type: boolean }
+                outcome:
+                  $ref: '#/components/schemas/StageOutcome'
+                review:
+                  $ref: '#/components/schemas/ReviewSummary'
+            - type: 'null'
+
+    ReviewSummary:
+      type: object
+      description: Revisão do código pela IA (REV-02, REV-07)
+      required: [score, maxScore, summary, criteria]
+      properties:
+        score: { type: integer, minimum: 0, maximum: 40 }
+        maxScore: { type: integer, const: 40 }
+        summary: { type: string }
+        criteria:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewCriterion'
+
+    ReviewCriterion:
+      type: object
+      required: [id, label, score, maxScore, justification, citations]
+      properties:
+        id:
+          type: string
+          enum: [CORRECTNESS, DESIGN, READABILITY, TRACK_SPECIFIC]
+        label:
+          type: string
+          description: Nome do critério no idioma do pedido (o da trilha vem do `rubric.yaml`)
+        score: { type: integer, minimum: 0 }
+        maxScore: { type: integer }
+        justification: { type: string }
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeAnchor'
+
+    # ---------------------------------------------------------- defense
+    DefenseCriterionId:
+      type: string
+      description: Rubrica da defesa (DEF-08)
+      enum: [CODE_UNDERSTANDING, DECISION_JUSTIFICATION, CONCEPT_MASTERY, PROBLEM_IDENTIFICATION, IMPROVEMENT_PROPOSALS]
+
+    DefenseState:
+      type: object
+      required: [status, tryNumber, maxTries, unlockedAt, startDeadlineAt, startedAt, totalQuestions, turns, current, generatingQuestion, rubric, result, serverTime]
+      properties:
+        status:
+          type: string
+          enum: [AWAITING_START, IN_PROGRESS, EVALUATING, PASSED, RETRY_AVAILABLE, FAILED]
+        tryNumber: { type: integer, minimum: 0, maximum: 2 }
+        maxTries: { type: integer, const: 2 }
+        unlockedAt: { type: string, format: date-time }
+        startDeadlineAt:
+          type: string
+          format: date-time
+          description: 24 h depois da liberação para iniciar (DEF-01, DEF-14)
+        startedAt: { type: [string, 'null'], format: date-time }
+        totalQuestions: { type: integer, description: '6, ou 3 no modo demo' }
+        turns:
+          type: array
+          description: Perguntas já respondidas ou expiradas, em ordem (DEF-13)
+          items:
+            $ref: '#/components/schemas/DefenseTurn'
+        current:
+          oneOf:
+            - $ref: '#/components/schemas/DefenseQuestion'
+            - type: 'null'
+        generatingQuestion:
+          type: boolean
+          description: A IA está gerando a próxima pergunta
+        rubric:
+          type: array
+          items:
+            type: object
+            required: [id, label, weight]
+            properties:
+              id:
+                $ref: '#/components/schemas/DefenseCriterionId'
+              label: { type: string }
+              weight: { type: number }
+        result:
+          oneOf:
+            - type: object
+              required: [score, passed, outcome]
+              properties:
+                score: { type: integer, minimum: 0, maximum: 100 }
+                passed: { type: boolean }
+                outcome:
+                  $ref: '#/components/schemas/StageOutcome'
+            - type: 'null'
+        serverTime: { type: string, format: date-time }
+
+    DefenseQuestion:
+      type: object
+      required: [index, question, anchor, deadlineAt]
+      properties:
+        index: { type: integer, minimum: 1 }
+        question: { type: string }
+        anchor:
+          $ref: '#/components/schemas/CodeAnchor'
+        deadlineAt:
+          type: string
+          format: date-time
+          description: 4 min por resposta (DEF-05)
+
+    DefenseTurn:
+      type: object
+      required: [index, question, anchor, answer, answeredAt, expired]
+      properties:
+        index: { type: integer, minimum: 1 }
+        question: { type: string }
+        anchor:
+          $ref: '#/components/schemas/CodeAnchor'
+        answer:
+          type: string
+          description: Vazia quando o tempo acabou (DEF-06)
+        answeredAt: { type: [string, 'null'], format: date-time }
+        expired: { type: boolean }
+
+    DefenseAnswerRequest:
+      type: object
+      required: [turnIndex, text]
+      properties:
+        turnIndex: { type: integer, minimum: 1 }
+        text:
+          type: string
+          maxLength: 20000
+          description: O web mostra um contador e impede passar do limite, para não perder a resposta com o timer correndo
+
+    DefenseEvaluation:
+      type: object
+      required: [score, criteria]
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100 }
+        criteria:
+          type: array
+          items:
+            type: object
+            required: [id, label, score, maxScore, justification, quotes]
+            properties:
+              id:
+                $ref: '#/components/schemas/DefenseCriterionId'
+              label: { type: string }
+              score: { type: integer, minimum: 0 }
+              maxScore: { type: integer }
+              justification: { type: string }
+              quotes:
+                type: array
+                description: Trechos das respostas do candidato (DEF-09)
+                items:
+                  type: object
+                  required: [turnIndex, text]
+                  properties:
+                    turnIndex: { type: integer, minimum: 1 }
+                    text: { type: string }
+
+    # ---------------------------------------------------------- results
+    ResultState:
+      type: object
+      required: [attemptId, track, status, failureReason, failedStage, stages, finalScore, thresholds, review, defense, cooldownUntil, certificate]
+      properties:
+        attemptId: { type: string, format: uuid }
+        track:
+          $ref: '#/components/schemas/Track'
+        status:
+          type: string
+          enum: [PENDING, APPROVED, FAILED]
+        failureReason:
+          type: [string, 'null']
+          description: |
+            `FINAL_BELOW_MINIMUM`: todas as etapas ≥ 60 e final < 70 (RES-03).
+            `STAGE_FAILED_TWICE`: reprovou duas vezes na mesma etapa (ATT-07).
+          enum: [FINAL_BELOW_MINIMUM, STAGE_FAILED_TWICE, null]
+        failedStage:
+          oneOf:
+            - $ref: '#/components/schemas/Stage'
+            - type: 'null'
+        stages:
+          type: array
+          items:
+            type: object
+            required: [stage, score, weight, points]
+            properties:
+              stage:
+                $ref: '#/components/schemas/Stage'
+              score: { type: [integer, 'null'] }
+              weight: { type: number }
+              points:
+                type: [number, 'null']
+                description: score × weight, calculado pela API
+        finalScore:
+          type: [integer, 'null']
+          description: 0,2 × teoria + 0,4 × desafio + 0,4 × defesa, arredondado (RES-01)
+        thresholds:
+          type: object
+          required: [stageMinimum, finalMinimum]
+          properties:
+            stageMinimum: { type: integer }
+            finalMinimum: { type: integer }
+        review:
+          oneOf:
+            - $ref: '#/components/schemas/ReviewSummary'
+            - type: 'null'
+        defense:
+          oneOf:
+            - $ref: '#/components/schemas/DefenseEvaluation'
+            - type: 'null'
+        cooldownUntil: { type: [string, 'null'], format: date-time }
+        certificate:
+          oneOf:
+            - $ref: '#/components/schemas/CertificateSummary'
+            - type: 'null'
+
+    # ---------------------------------------------------------- certificates
+    CertificateStatus:
+      type: string
+      enum: [VALID, REVOKED, EXPIRED]
+
+    CertificateSummary:
+      type: object
+      required: [code, track, status, issuedAt, expiresAt, finalScore, verifyUrl]
+      properties:
+        code:
+          $ref: '#/components/schemas/CertificateCode'
+        track:
+          $ref: '#/components/schemas/Track'
+        status:
+          $ref: '#/components/schemas/CertificateStatus'
+        issuedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        finalScore: { type: integer }
+        verifyUrl: { type: string, format: uri }
+
+    MyCertificate:
+      allOf:
+        - $ref: '#/components/schemas/CertificateSummary'
+        - type: object
+          required: [name, stageScores, repoUrl, finalSha, pdfUrl]
+          properties:
+            name: { type: string }
+            stageScores:
+              $ref: '#/components/schemas/StageScores'
+            repoUrl: { type: string, format: uri }
+            finalSha:
+              $ref: '#/components/schemas/Sha'
+            pdfUrl: { type: string, format: uri-reference }
+
+    StageScores:
+      type: object
+      required: [theory, challenge, defense]
+      properties:
+        theory: { type: integer }
+        challenge: { type: integer }
+        defense: { type: integer }
+
+    RevokedCertificate:
+      type: object
+      required: [code, status, revokedAt, revokeReason]
+      properties:
+        code:
+          $ref: '#/components/schemas/CertificateCode'
+        status: { type: string, const: REVOKED }
+        revokedAt: { type: string, format: date-time }
+        revokeReason: { type: string }
+
+    Jwk:
+      type: object
+      required: [kty, crv, x, kid, alg, use]
+      properties:
+        kty: { type: string, const: OKP }
+        crv: { type: string, const: Ed25519 }
+        x: { type: string, description: Chave pública em base64url }
+        kid: { type: string }
+        alg: { type: string, const: EdDSA }
+        use: { type: string, const: sig }
+
+    # ---------------------------------------------------------- verification
+    Verification:
+      type: object
+      required: [code, status, name, track, issuedAt, expiresAt, revokedAt, finalScore, signature, evidence]
+      properties:
+        code:
+          $ref: '#/components/schemas/CertificateCode'
+        status:
+          type: string
+          description: '`INVALID_SIGNATURE` substitui `VALID` quando a assinatura não confere (VER-03)'
+          enum: [VALID, REVOKED, EXPIRED, INVALID_SIGNATURE]
+        name: { type: string }
+        track:
+          $ref: '#/components/schemas/Track'
+        issuedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        revokedAt: { type: [string, 'null'], format: date-time }
+        finalScore: { type: integer }
+        signature:
+          type: object
+          required: [valid, algorithm, keyId, payloadHash, publicKeyUrl]
+          properties:
+            valid: { type: boolean }
+            algorithm: { type: string, const: Ed25519 }
+            keyId: { type: string }
+            payloadHash:
+              type: string
+              description: SHA-256 do payload canônico (RFC 8785), em hex
+              pattern: '^[0-9a-f]{64}$'
+            publicKeyUrl: { type: string, format: uri-reference }
+        evidence:
+          description: |
+            Evidências (VER-05..09). Presentes com `VALID` e `EXPIRED` (a nota e as evidências
+            continuam públicas depois da validade). `null` com `REVOKED` e `INVALID_SIGNATURE`:
+            o web mostra só o cabeçalho com o status (telas 13-estados-21 e 23).
+          oneOf:
+            - $ref: '#/components/schemas/VerificationEvidence'
+            - type: 'null'
+
+    VerificationEvidence:
+      type: object
+      required: [theory, challenge, defense, timeline]
+      properties:
+        theory:
+          type: object
+          description: Só a nota; nunca as questões (VER-10)
+          required: [score, weight, correctCount, total]
+          properties:
+            score: { type: integer }
+            weight: { type: number }
+            correctCount: { type: integer }
+            total: { type: integer }
+        challenge:
+          type: object
+          required: [score, weight, testsScore, reviewScore, repoUrl, finalSha, steps, review]
+          properties:
+            score: { type: integer }
+            weight: { type: number }
+            testsScore: { type: integer }
+            reviewScore: { type: integer }
+            repoUrl: { type: string, format: uri }
+            finalSha:
+              $ref: '#/components/schemas/Sha'
+            steps:
+              type: array
+              description: Nomes e resultados dos testes, sem o código (VER-07)
+              items:
+                type: object
+                required: [number, title, passed, total, tests]
+                properties:
+                  number: { type: integer }
+                  title: { type: string }
+                  passed: { type: integer }
+                  total: { type: integer }
+                  tests:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TestResult'
+            review:
+              $ref: '#/components/schemas/ReviewSummary'
+        defense:
+          type: object
+          required: [score, weight, evaluation, turns]
+          properties:
+            score: { type: integer }
+            weight: { type: number }
+            evaluation:
+              $ref: '#/components/schemas/DefenseEvaluation'
+            turns:
+              type: array
+              description: Perguntas, respostas e nota da IA por pergunta (VER-08)
+              items:
+                type: object
+                required: [index, question, anchor, answer, assessment]
+                properties:
+                  index: { type: integer }
+                  question: { type: string }
+                  anchor:
+                    $ref: '#/components/schemas/CodeAnchor'
+                  answer: { type: string }
+                  assessment: { type: string }
+        timeline:
+          type: array
+          description: Horários do servidor (VER-09)
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+
+    TimelineEvent:
+      type: object
+      required: [kind, at, data]
+      properties:
+        kind:
+          type: string
+          enum: [ATTEMPT_STARTED, THEORY_DONE, REPO_CREATED, STEP_ACCEPTED, CHALLENGE_CLOSED, DEFENSE_DONE, CERT_ISSUED]
+        at: { type: string, format: date-time }
+        data:
+          type: [object, 'null']
+          description: 'Dados do evento: `score`, `step`, `sha`, `track`'
+          additionalProperties: true
+
+    # ---------------------------------------------------------- admin
+    AdminStatusFilter:
+      type: string
+      enum: [IN_PROGRESS, PAUSED, APPROVED, FAILED]
+
+    AdminUserRef:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+
+    AdminAttemptPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, user, track, status, finalScore, signalCount, updatedAt]
+            properties:
+              id: { type: string, format: uuid }
+              user:
+                $ref: '#/components/schemas/AdminUserRef'
+              track:
+                $ref: '#/components/schemas/Track'
+              status:
+                $ref: '#/components/schemas/AttemptStatus'
+              finalScore: { type: [integer, 'null'] }
+              signalCount: { type: integer }
+              updatedAt: { type: string, format: date-time }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
+    SignalKind:
+      type: string
+      enum: [TAB_SWITCH, WINDOW_BLUR, PASTE_ATTEMPT, COPY_ATTEMPT, QUICK_ANSWER_AFTER_RETURN, CONCENTRATED_COMMIT]
+
+    AdminAttemptDetail:
+      type: object
+      required: [id, user, track, status, pausedFrom, createdAt, updatedAt, endedAt, stageTries, scores, certificate, repoUrl, signals, alerts, llmCostUsdMicros, timeline]
+      properties:
+        id: { type: string, format: uuid }
+        user:
+          allOf:
+            - $ref: '#/components/schemas/AdminUserRef'
+            - type: object
+              required: [cooldownUntil]
+              properties:
+                cooldownUntil: { type: [string, 'null'], format: date-time }
+        track:
+          $ref: '#/components/schemas/Track'
+        status:
+          $ref: '#/components/schemas/AttemptStatus'
+        pausedFrom:
+          oneOf:
+            - $ref: '#/components/schemas/AttemptStatus'
+            - type: 'null'
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        endedAt: { type: [string, 'null'], format: date-time }
+        stageTries:
+          type: object
+          required: [theory, challenge, defense]
+          properties:
+            theory: { type: integer }
+            challenge: { type: integer }
+            defense: { type: integer }
+        scores:
+          type: object
+          required: [theory, challenge, defense, final]
+          properties:
+            theory: { type: [integer, 'null'] }
+            challenge: { type: [integer, 'null'] }
+            defense: { type: [integer, 'null'] }
+            final: { type: [integer, 'null'] }
+        certificate:
+          oneOf:
+            - type: object
+              required: [code, status, revokedAt, revokeReason]
+              properties:
+                code:
+                  $ref: '#/components/schemas/CertificateCode'
+                status:
+                  $ref: '#/components/schemas/CertificateStatus'
+                revokedAt: { type: [string, 'null'], format: date-time }
+                revokeReason: { type: [string, 'null'] }
+            - type: 'null'
+        repoUrl: { type: [string, 'null'], format: uri }
+        signals:
+          type: object
+          description: Só para admin (INT-04)
+          required: [summary, items]
+          properties:
+            summary:
+              type: array
+              description: Agrupado por tipo e etapa, já contado pela API
+              items:
+                type: object
+                required: [kind, stage, count, refs]
+                properties:
+                  kind:
+                    $ref: '#/components/schemas/SignalKind'
+                  stage:
+                    $ref: '#/components/schemas/Stage'
+                  count: { type: integer }
+                  refs:
+                    type: array
+                    description: Questões ou perguntas em que ocorreu
+                    items: { type: integer }
+                  detail:
+                    type: object
+                    description: 'Ex.: `{ commitSharePercent: 84 }` para `CONCENTRATED_COMMIT`'
+                    additionalProperties: true
+            items:
+              type: array
+              items:
+                type: object
+                required: [id, kind, stage, occurredAt]
+                properties:
+                  id: { type: string, format: uuid }
+                  kind:
+                    $ref: '#/components/schemas/SignalKind'
+                  stage:
+                    $ref: '#/components/schemas/Stage'
+                  occurredAt: { type: string, format: date-time }
+                  detail:
+                    type: object
+                    additionalProperties: true
+        alerts:
+          type: array
+          items:
+            type: object
+            required: [id, kind, message, createdAt, resolvedAt]
+            properties:
+              id: { type: string, format: uuid }
+              kind:
+                type: string
+                enum: [AI_UNAVAILABLE, GITHUB_UNAVAILABLE, CLAUDE_UNAVAILABLE, COST_CEILING]
+              message: { type: string }
+              createdAt: { type: string, format: date-time }
+              resolvedAt: { type: [string, 'null'], format: date-time }
+        llmCostUsdMicros: { type: integer, minimum: 0 }
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+
+  examples:
+    # ---------------------------------------------------------- me
+    me-escolha-trilha:
+      summary: Logado, GitHub conectado, sem tentativa (03-escolha-trilha)
+      value:
+        user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com, role: USER }
+        github: { login: anaribeiro }
+        activeAttempt: null
+        cooldownUntil: null
+        certificate: null
+        eligibility: { canStart: true, blockedReason: null, until: null }
+        serverTime: '2026-12-12T13:57:00Z'
+    me-escolha-trilha-sem-github:
+      summary: Recém-cadastrado, sem GitHub (aviso na escolha de role)
+      value:
+        user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com, role: USER }
+        github: null
+        activeAttempt: null
+        cooldownUntil: null
+        certificate: null
+        eligibility: { canStart: true, blockedReason: null, until: null }
+        serverTime: '2026-12-12T13:50:00Z'
+    me-dashboard-em-andamento:
+      summary: Tentativa na etapa 2 do desafio (13-estados-01)
+      value:
+        user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com, role: USER }
+        github: { login: anaribeiro }
+        activeAttempt:
+          id: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f
+          track: AI_ENGINEER
+          status: CHALLENGE
+          pausedFrom: null
+          paused: null
+          startedAt: '2026-12-12T13:58:00Z'
+          currentStage: CHALLENGE
+          nextDeadlineAt: '2026-12-12T15:36:00Z'
+          stages:
+            theory: { state: PASSED, tryNumber: 1, maxTries: 2, score: 87, progress: null }
+            challenge: { state: IN_PROGRESS, tryNumber: 1, maxTries: 2, score: null, progress: { current: 2, total: 3 } }
+            defense: { state: LOCKED, tryNumber: 0, maxTries: 2, score: null, progress: null }
+          challenge:
+            currentStep: 2
+            totalSteps: 3
+            repoFullName: anaribeiro/skillproof-ai-engineer-7f3k
+            lastPush: *last-push-4-de-7
+        cooldownUntil: null
+        certificate: null
+        eligibility: { canStart: false, blockedReason: ATTEMPT_ACTIVE, until: null }
+        serverTime: '2026-12-12T14:57:48Z'
+    me-dashboard-carencia:
+      summary: Reprovado, em carência (13-estados-02)
+      value:
+        user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com, role: USER }
+        github: { login: anaribeiro }
+        activeAttempt: null
+        cooldownUntil: '2026-12-15T15:44:00Z'
+        certificate: null
+        eligibility: { canStart: false, blockedReason: COOLDOWN, until: '2026-12-15T15:44:00Z' }
+        serverTime: '2026-12-12T16:00:00Z'
+    me-dashboard-certificado:
+      summary: Certificado emitido (13-estados-03)
+      value:
+        user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com, role: USER }
+        github: { login: anaribeiro }
+        activeAttempt: null
+        cooldownUntil: null
+        certificate: *certificate-summary
+        eligibility: { canStart: false, blockedReason: CERTIFIED, until: null }
+        serverTime: '2026-12-12T16:00:00Z'
+    me-tentativa-pausada:
+      summary: Tentativa pausada por falha técnica (13-estados-04)
+      value:
+        user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com, role: USER }
+        github: { login: anaribeiro }
+        activeAttempt:
+          id: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f
+          track: AI_ENGINEER
+          status: PAUSED
+          pausedFrom: ANALYZING
+          paused: { since: '2026-12-12T15:36:30Z', frozenRemainingSeconds: null }
+          startedAt: '2026-12-12T13:58:00Z'
+          currentStage: CHALLENGE
+          nextDeadlineAt: null
+          stages:
+            theory: { state: PASSED, tryNumber: 1, maxTries: 2, score: 87, progress: null }
+            challenge: { state: IN_PROGRESS, tryNumber: 1, maxTries: 2, score: null, progress: { current: 3, total: 3 } }
+            defense: { state: LOCKED, tryNumber: 0, maxTries: 2, score: null, progress: null }
+          challenge:
+            currentStep: null
+            totalSteps: 3
+            repoFullName: anaribeiro/skillproof-ai-engineer-7f3k
+            lastPush: null
+        cooldownUntil: null
+        certificate: null
+        eligibility: { canStart: false, blockedReason: ATTEMPT_ACTIVE, until: null }
+        serverTime: '2026-12-12T15:37:00Z'
+
+    # ---------------------------------------------------------- theory
+    theory-teoria:
+      summary: Questão 7 de 15 com timer (04-teoria)
+      value:
+        status: IN_PROGRESS
+        tryNumber: 1
+        maxTries: 2
+        totalQuestions: 15
+        answeredCount: 6
+        current:
+          index: 7
+          prompt: Seu pipeline de RAG responde bem a perguntas frequentes, mas inventa uma política de reembolso quando a pergunta não está nos documentos. Qual mudança ataca a causa do problema?
+          options:
+            - { id: o1, text: Aumentar a temperatura do modelo para gerar respostas mais variadas }
+            - { id: o2, text: Exigir citação de um trecho recuperado e recusar quando a similaridade ficar abaixo do limiar }
+            - { id: o3, text: Trocar o modelo de embeddings por um com mais dimensões }
+            - { id: o4, text: Adicionar ao prompt a instrução “não invente respostas” }
+          deadlineAt: '2026-12-12T14:12:00Z'
+        lastExpiredIndex: null
+        result: null
+        serverTime: '2026-12-12T14:09:46Z'
+
+    # ---------------------------------------------------------- challenge
+    challenge-code-challenge:
+      summary: Etapa 2 em andamento com o último push (05-code-challenge)
+      value:
+        status: IN_PROGRESS
+        tryNumber: 1
+        maxTries: 2
+        githubLogin: anaribeiro
+        repo:
+          owner: anaribeiro
+          name: skillproof-ai-engineer-7f3k
+          fullName: anaribeiro/skillproof-ai-engineer-7f3k
+          url: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+        variant: 7f3k
+        deadlineAt: '2026-12-12T15:36:00Z'
+        provisionError: null
+        currentStep: 2
+        steps:
+          - number: 1
+            title: Busca nos documentos
+            instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
+            allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
+            state: DONE
+            acceptedSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+            testsPassed: 6
+            testsTotal: 6
+            lastSubmission: null
+          - number: 2
+            title: Resposta com citações
+            instructions: Gere a resposta a partir dos trechos recuperados. Cada afirmação precisa citar o id de um trecho, e a saída precisa validar contra o schema da sua variante.
+            allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+            state: IN_PROGRESS
+            acceptedSha: null
+            testsPassed: null
+            testsTotal: null
+            lastSubmission: null
+          - number: 3
+            title: Recusa e nova tentativa
+            instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
+            allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
+            state: LOCKED
+            acceptedSha: null
+            testsPassed: null
+            testsTotal: null
+            lastSubmission: null
+        lastPush: *last-push-4-de-7
+        closed: null
+        serverTime: '2026-12-12T14:57:48Z'
+    challenge-envio-recusado:
+      summary: Envio da etapa 2 recusado por arquivos proibidos (06-envio-recusado)
+      value:
+        status: IN_PROGRESS
+        tryNumber: 1
+        maxTries: 2
+        githubLogin: anaribeiro
+        repo:
+          owner: anaribeiro
+          name: skillproof-ai-engineer-7f3k
+          fullName: anaribeiro/skillproof-ai-engineer-7f3k
+          url: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+        variant: 7f3k
+        deadlineAt: '2026-12-12T15:36:00Z'
+        provisionError: null
+        currentStep: 2
+        steps:
+          - number: 1
+            title: Busca nos documentos
+            instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
+            allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
+            state: DONE
+            acceptedSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+            testsPassed: 6
+            testsTotal: 6
+            lastSubmission: null
+          - number: 2
+            title: Resposta com citações
+            instructions: Gere a resposta a partir dos trechos recuperados. Cada afirmação precisa citar o id de um trecho, e a saída precisa validar contra o schema da sua variante.
+            allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+            state: IN_PROGRESS
+            acceptedSha: null
+            testsPassed: null
+            testsTotal: null
+            lastSubmission:
+              id: 3e9f1a2b-4c5d-4e6f-8a9b-0c1d2e3f4a5b
+              step: 2
+              sha: c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3
+              status: REJECTED_FILES
+              createdAt: '2026-12-12T14:57:30Z'
+              decidedAt: '2026-12-12T14:57:33Z'
+              forbiddenFiles: [.github/workflows/grade.yml, tests/test_step2_citations.py]
+              revertCommand: git checkout 51c0e9a -- .github tests/test_step2_citations.py
+              tests: []
+              passedCount: null
+              totalCount: null
+          - number: 3
+            title: Recusa e nova tentativa
+            instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
+            allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
+            state: LOCKED
+            acceptedSha: null
+            testsPassed: null
+            testsTotal: null
+            lastSubmission: null
+        lastPush:
+          sha: c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3
+          receivedAt: '2026-12-12T14:57:10Z'
+          afterDeadline: false
+          pipeline: { status: RUNNING, steps: [] }
+        closed: null
+        serverTime: '2026-12-12T14:57:48Z'
+    challenge-aguardando-pipeline:
+      summary: Envio da etapa 2 aguardando o grade.yml (13-estados-11)
+      value:
+        status: IN_PROGRESS
+        tryNumber: 1
+        maxTries: 2
+        githubLogin: anaribeiro
+        repo:
+          owner: anaribeiro
+          name: skillproof-ai-engineer-7f3k
+          fullName: anaribeiro/skillproof-ai-engineer-7f3k
+          url: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+        variant: 7f3k
+        deadlineAt: '2026-12-12T15:36:00Z'
+        provisionError: null
+        currentStep: 2
+        steps:
+          - number: 1
+            title: Busca nos documentos
+            instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
+            allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
+            state: DONE
+            acceptedSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+            testsPassed: 6
+            testsTotal: 6
+            lastSubmission: null
+          - number: 2
+            title: Resposta com citações
+            instructions: Gere a resposta a partir dos trechos recuperados.
+            allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+            state: IN_PROGRESS
+            acceptedSha: null
+            testsPassed: null
+            testsTotal: null
+            lastSubmission:
+              id: 4f0a1b2c-3d4e-4f5a-9b6c-7d8e9f0a1b2c
+              step: 2
+              sha: 8d24f31c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b
+              status: PENDING_PIPELINE
+              createdAt: '2026-12-12T15:19:50Z'
+              decidedAt: null
+              forbiddenFiles: []
+              revertCommand: null
+              tests: []
+              passedCount: null
+              totalCount: null
+          - number: 3
+            title: Recusa e nova tentativa
+            instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
+            allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
+            state: LOCKED
+            acceptedSha: null
+            testsPassed: null
+            testsTotal: null
+            lastSubmission: null
+        lastPush:
+          sha: 8d24f31c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b
+          receivedAt: '2026-12-12T15:19:42Z'
+          afterDeadline: false
+          pipeline: { status: RUNNING, steps: [] }
+        closed: null
+        serverTime: '2026-12-12T15:20:10Z'
+
+    # ---------------------------------------------------------- review / defense
+    defense-defesa:
+      summary: Pergunta 3 de 6 com trecho citado e timer (07-defesa)
+      value:
+        status: IN_PROGRESS
+        tryNumber: 1
+        maxTries: 2
+        unlockedAt: '2026-12-12T15:35:10Z'
+        startDeadlineAt: '2026-12-13T15:35:10Z'
+        startedAt: '2026-12-12T15:36:00Z'
+        totalQuestions: 6
+        turns:
+          - index: 1
+            question: Por que você escolheu chunks de 400 tokens com sobreposição de 50?
+            anchor: { path: src/index.py, startLine: 12, endLine: 15 }
+            answer: Testei 200 e 800 com as perguntas do eval. Com 200 a resposta perdia contexto de tabela; com 800 a citação ficava vaga.
+            answeredAt: '2026-12-12T15:37:40Z'
+            expired: false
+          - index: 2
+            question: Por que você separou a validação do schema da geração da resposta?
+            anchor: { path: src/answer.py, startLine: 30, endLine: 48 }
+            answer: Para poder tentar de novo só a geração quando o JSON vem inválido, sem refazer a busca.
+            answeredAt: '2026-12-12T15:39:05Z'
+            expired: false
+        current:
+          index: 3
+          question: Seu retriever descarta trechos com score abaixo de 0,72. O que acontece com perguntas muito curtas, como “reembolso?”, e como você calibraria esse valor?
+          anchor:
+            path: src/retriever.py
+            startLine: 40
+            endLine: 43
+            snippet: "def retrieve(query: str, k: int = 4) -> list[Chunk]:\n    vec = embed(query)\n    hits = index.search(vec, k=k)\n    return [h for h in hits if h.score >= 0.72]"
+          deadlineAt: '2026-12-12T15:43:12Z'
+        generatingQuestion: false
+        rubric: *defense-rubric
+        result: null
+        serverTime: '2026-12-12T15:40:00Z'
+    # ---------------------------------------------------------- certificates / verification
+    verification-valido:
+      summary: Certificado válido com evidências (10-verificacao-publica)
+      value:
+        code: SKP-7F3K-Q9DM
+        status: VALID
+        name: Ana Ribeiro
+        track: AI_ENGINEER
+        issuedAt: '2026-12-12T15:44:00Z'
+        expiresAt: '2028-12-12T15:44:00Z'
+        revokedAt: null
+        finalScore: 83
+        signature:
+          valid: true
+          algorithm: Ed25519
+          keyId: skp-2026-12
+          payloadHash: 9c4e1a7b22f0b81d5e3307ac4f19d2e6b0a1e47c93f25d18e6a7c0b4f2d91e85
+          publicKeyUrl: /.well-known/skillproof-signing-key
+        evidence: *verification-evidence
+
+    # ---------------------------------------------------------- admin
+    admin-detalhe:
+      summary: Detalhe com sinais e alerta resolvido (13-estados-19)
+      value:
+        id: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f
+        user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com, cooldownUntil: null }
+        track: AI_ENGINEER
+        status: APPROVED
+        pausedFrom: null
+        createdAt: '2026-12-12T13:58:00Z'
+        updatedAt: '2026-12-12T15:44:00Z'
+        endedAt: '2026-12-12T15:44:00Z'
+        stageTries: { theory: 1, challenge: 1, defense: 1 }
+        scores: { theory: 87, challenge: 78, defense: 86, final: 83 }
+        certificate: { code: SKP-7F3K-Q9DM, status: VALID, revokedAt: null, revokeReason: null }
+        repoUrl: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+        signals:
+          summary:
+            - { kind: TAB_SWITCH, stage: THEORY, count: 3, refs: [4, 9, 11] }
+            - { kind: PASTE_ATTEMPT, stage: DEFENSE, count: 2, refs: [2, 5] }
+            - { kind: CONCENTRATED_COMMIT, stage: CHALLENGE, count: 1, refs: [], detail: { commitSharePercent: 84 } }
+          items:
+            - { id: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d, kind: TAB_SWITCH, stage: THEORY, occurredAt: '2026-12-12T14:05:10Z', detail: { questionIndex: 4 } }
+            - { id: b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e, kind: TAB_SWITCH, stage: THEORY, occurredAt: '2026-12-12T14:16:40Z', detail: { questionIndex: 9 } }
+            - { id: c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f, kind: TAB_SWITCH, stage: THEORY, occurredAt: '2026-12-12T14:22:05Z', detail: { questionIndex: 11 } }
+            - { id: d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f8a, kind: CONCENTRATED_COMMIT, stage: CHALLENGE, occurredAt: '2026-12-12T15:34:00Z', detail: { commitSharePercent: 84 } }
+            - { id: e5f6a7b8-c9d0-4e1f-8a3b-4c5d6e7f8a9b, kind: PASTE_ATTEMPT, stage: DEFENSE, occurredAt: '2026-12-12T15:38:20Z', detail: { turnIndex: 2 } }
+            - { id: f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8a9b0c, kind: PASTE_ATTEMPT, stage: DEFENSE, occurredAt: '2026-12-12T15:40:50Z', detail: { turnIndex: 5 } }
+        alerts:
+          - id: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+            kind: AI_UNAVAILABLE
+            message: Serviço de IA sem resposta após 3 tentativas
+            createdAt: '2026-12-12T15:36:00Z'
+            resolvedAt: '2026-12-12T15:39:00Z'
+        llmCostUsdMicros: 24000
+        timeline:
+          - { kind: ATTEMPT_STARTED, at: '2026-12-12T13:58:00Z', data: { track: AI_ENGINEER } }
+          - { kind: CERT_ISSUED, at: '2026-12-12T15:44:00Z', data: null }
+
+    # ---------------------------------------------------------- problems
+    problem-transicao-invalida:
+      summary: Ação incompatível com o estado atual
+      value:
+        type: about:blank
+        title: Ação inválida para o estado atual
+        status: 409
+        code: INVALID_TRANSITION
+        details: { status: CHALLENGE }
+    problem-tentativa-pausada:
+      summary: Tentativa pausada por falha técnica (ATT-09)
+      value:
+        type: about:blank
+        title: Tentativa pausada
+        status: 409
+        code: ATTEMPT_PAUSED
+    problem-certificado-nao-encontrado:
+      summary: Certificado não encontrado (13-estados-24)
+      value:
+        type: about:blank
+        title: Certificado não encontrado
+        status: 404
+        code: CERTIFICATE_NOT_FOUND

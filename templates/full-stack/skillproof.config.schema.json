@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "skillproof.config.json da trilha Full Stack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seed", "variant", "schedule", "steps"],
+  "properties": {
+    "seed": { "type": "string", "minLength": 1 },
+    "variant": { "type": "string", "minLength": 1 },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slotMinutes", "maxDurationMinutes", "openHour", "closeHour", "bufferMinutes"],
+      "properties": {
+        "slotMinutes": { "enum": [15, 30] },
+        "maxDurationMinutes": { "enum": [120, 180, 240] },
+        "openHour": { "type": "integer", "minimum": 6, "maximum": 10 },
+        "closeHour": { "type": "integer", "minimum": 17, "maximum": 22 },
+        "bufferMinutes": { "enum": [0, 15, 30, 60] }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["number", "title", "allowedFiles"],
+        "properties": {
+          "number": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "title": { "type": "string" },
+          "allowedFiles": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

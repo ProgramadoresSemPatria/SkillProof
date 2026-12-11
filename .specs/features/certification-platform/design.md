@@ -9,22 +9,22 @@
 
 ## Architecture Overview
 
-Monorepo com três apps e um banco (AD-001, AD-004, AD-006):
+Monorepo com três apps e um banco (AD-001, AD-004, AD-008):
 
-- **`apps/web` (Next.js):** só apresentação. Renderiza o que a API devolve, envia ações e eventos de integridade. Nenhuma regra de negócio roda aqui.
-- **`apps/api` (NestJS):** dona de todo o estado e de todas as regras. É o único serviço que lê e grava no Postgres. Roda a fila de jobs (pg-boss), recebe os webhooks do GitHub, fala com o GitHub via Octokit e chama o serviço de IA.
-- **`apps/ai` (FastAPI):** sem estado e sem banco. Recebe tudo na requisição, chama o Claude e devolve JSON validado por schema.
+- **`frontend` (Next.js):** só apresentação. Renderiza o que a API devolve, envia ações e eventos de integridade. Nenhuma regra de negócio roda aqui.
+- **`backend` (NestJS):** dona de todo o estado e de todas as regras. É o único serviço que lê e grava no Postgres. Roda a fila de jobs (pg-boss), recebe os webhooks do GitHub, fala com o GitHub via Octokit e chama o serviço de IA.
+- **`ai` (FastAPI):** sem estado e sem banco. Recebe tudo na requisição, chama o Claude e devolve JSON validado por schema.
 - **PostgreSQL no Neon (Free):** tabelas relacionais para o que é filtrado ou entra em regra; JSONB para documentos (questões, respostas, justificativas, resultados de testes).
 - **Repositório do candidato (GitHub):** criado a partir do template da trilha. O `grade.yml` roda os testes a cada push; a API lê o resultado pela API do GitHub (AD-003).
 
 ```mermaid
 flowchart LR
     subgraph Browser
-        W[apps/web<br/>Next.js]
+        W[frontend<br/>Next.js]
     end
     subgraph Azure Container Apps - ambiente demo
-        API[apps/api<br/>NestJS + pg-boss]
-        AI[apps/ai<br/>FastAPI<br/>ingress interno]
+        API[backend<br/>NestJS + pg-boss]
+        AI[ai<br/>FastAPI<br/>ingress interno]
     end
     DB[(Neon Postgres<br/>branch demo)]
     KV[Azure Key Vault]
@@ -81,7 +81,7 @@ sequenceDiagram
     participant A as API
     participant Q as pg-boss
     participant G as GitHub API
-    participant I as apps/ai
+    participant I as ai
     participant C as Candidato
 
     A->>Q: challenge.close (Finalizar ou prazo)
@@ -104,7 +104,7 @@ sequenceDiagram
 
 ### Onde as regras rodam
 
-Toda regra que muda o que o usuário vê roda em `apps/api`, em serviços de domínio escritos como funções puras sobre os dados (sem Nest, sem Prisma), testados com Vitest:
+Toda regra que muda o que o usuário vê roda em `backend`, em serviços de domínio escritos como funções puras sobre os dados (sem Nest, sem Prisma), testados com Vitest:
 
 - máquina de estados da tentativa (ATT-08), tentativas por etapa, carência e trava de role;
 - sorteio e embaralhamento das questões, correção e nota da teoria;
@@ -114,27 +114,31 @@ Toda regra que muda o que o usuário vê roda em `apps/api`, em serviços de dom
 - status do certificado (Válido, Revogado, Expirado, Assinatura inválida);
 - filtros e contagens do painel admin (ADM-01) e a contagem de sinais.
 
-O `apps/web` não filtra, não ordena e não calcula nada que apareça na tela. Recebe o resultado pronto da API.
+O `frontend` não filtra, não ordena e não calcula nada que apareça na tela. Recebe o resultado pronto da API.
 
 ---
 
 ## Code Reuse Analysis
 
-O repositório tem só a spec, o contexto e o design visual (`design/`). Não há código para reaproveitar. O que conta como reuso são bibliotecas e contratos gerados.
+O monorepo já contém os três apps, os contratos e o design visual. Cada serviço
+mantém dependências e configurações próprias (AD-007). Os componentes abaixo descrevem o reuso planejado e o que já
+está disponível no repositório; `content/`, `templates/` e `infra/` são partes
+planejadas que ainda não existem.
 
 ### Existing Components to Leverage
 
 | Component | Location | How to Use |
 | --- | --- | --- |
-| Telas e estados no FigCraft | `design/skillproof.figcraft`, `design/exports/*.png` | Referência visual das telas e dos 25 estados; tokens de cor e tipografia viram o tema do `apps/web` |
-| Octokit (`@octokit/rest`, `@octokit/webhooks`) | dependência do `apps/api` | Repositório a partir de template, conteúdo de arquivos, webhooks, compare, runs, artefatos, verificação de HMAC |
-| pg-boss | dependência do `apps/api` | Fila no próprio Postgres: jobs com retry e backoff, jobs agendados para prazos |
-| Prisma + `@prisma/adapter-neon` | dependência do `apps/api` | Acesso ao banco pela conexão com pooler; migrations pela conexão direta |
-| SDK `anthropic` (Python) | dependência do `apps/ai` | Chamadas ao Claude com saída estruturada e cache de prompt |
-| `node:crypto` | runtime do `apps/api` | Ed25519 (assinar e verificar) e AES-256-GCM (token do GitHub) |
-| `argon2` | dependência do `apps/api` | Hash de senha argon2id (AUTH-04) |
-| next-intl | dependência do `apps/web` | Idioma pelo `Accept-Language` (I18N-01, I18N-02) |
-| `pdfkit` + `qrcode` | dependência do `apps/api` | PDF do certificado com QR code (CERT-04) |
+| Telas e estados no FigCraft | `frontend/design/skillproof.figcraft`, `frontend/design/exports/*.png` | Referência visual das telas e dos 25 estados; tokens de cor e tipografia viram o tema do `frontend` |
+| Octokit (`@octokit/rest`, `@octokit/webhooks`) | dependência do `backend` | Repositório a partir de template, conteúdo de arquivos, webhooks, compare, runs, artefatos, verificação de HMAC |
+| pg-boss | dependência do `backend` | Fila no próprio Postgres: jobs com retry e backoff, jobs agendados para prazos |
+| Prisma + `@prisma/adapter-neon` | dependência do `backend` | Acesso ao banco pela conexão com pooler; migrations pela conexão direta |
+| SDK `anthropic` (Python) | dependência do `ai` | Chamadas ao Claude com saída estruturada e cache de prompt |
+| `node:crypto` | runtime do `backend` | Ed25519 (assinar e verificar) e AES-256-GCM (token do GitHub) |
+| `argon2` | dependência do `backend` | Hash de senha argon2id (AUTH-04) |
+| next-intl | dependência do `frontend` | Idioma pelo `Accept-Language` (I18N-01, I18N-02) |
+| Tailwind CSS | dependência do `frontend` | Tema escuro: cores e tipografia do `frontend/design/` viram tokens do Tailwind |
+| `pdfkit` + `qrcode` | dependência do `backend` | PDF do certificado com QR code (CERT-04) |
 
 ### Integration Points
 
@@ -143,7 +147,7 @@ O repositório tem só a spec, o contexto e o design visual (`design/`). Não h�
 | GitHub OAuth | OAuth App com escopos `public_repo` e `admin:repo_hook` (GH-01). Token guardado com AES-256-GCM |
 | GitHub REST | Octokit autenticado com o token do candidato: template, commit de configuração, webhook, compare, runs, artefatos |
 | GitHub webhooks | `POST /webhooks/github`, eventos `push` e `workflow_run`, segredo HMAC próprio por repositório |
-| Claude | API da Anthropic direto (D2-Q4), só a partir do `apps/ai` |
+| Claude | API da Anthropic direto (D2-Q4), só a partir do `ai` |
 | Neon | `DATABASE_URL` (pooler, app) e `DATABASE_URL_UNPOOLED` (migrations e pg-boss) |
 | Azure Key Vault | Segredos referenciados pelos Container Apps: chave Ed25519, chave AES, segredo do JWT, OAuth do GitHub, chave da Anthropic, URLs do Neon |
 
@@ -155,46 +159,39 @@ O repositório tem só a spec, o contexto e o design visual (`design/`). Não h�
 
 ```
 /
-├── apps/
-│   ├── web/            Next.js (App Router)
-│   ├── api/            NestJS
-│   └── ai/             FastAPI (uv)
-├── docs/
-│   └── contracts/      api.openapi.yaml e ai.openapi.yaml: fonte da verdade dos contratos (AD-006)
-├── packages/
-│   ├── api-client/     cliente TS gerado de docs/contracts/api.openapi.yaml (usado pelo web)
-│   ├── ai-client/      cliente TS gerado de docs/contracts/ai.openapi.yaml (usado pelo api)
-│   └── config/         tsconfig, eslint, prettier compartilhados
-├── content/
+├── frontend/           Next.js (App Router), design visual
+├── backend/            NestJS e contrato da API
+├── ai/                 FastAPI (uv) e contrato da IA
+├── docs/               PRD compartilhado
+├── content/            # Planejado; ainda não existe
 │   ├── ai-engineer/    questions.yaml, challenge.yaml, rubric.yaml
 │   ├── full-stack/
 │   └── data-engineer/
-├── templates/          fonte dos repositórios-template de cada trilha (publicados como repos template no GitHub)
-├── infra/              scripts de deploy (az CLI) e docker-compose de dev
-├── pnpm-workspace.yaml, turbo.json
+├── templates/          # Planejado; fonte dos repositórios-template
+├── infra/              # Planejado; scripts de deploy e Docker
 └── .github/workflows/  ci.yml, deploy.yml
 ```
 
-- pnpm workspaces + Turborepo para os apps TypeScript; uv para o `apps/ai` (D3-Q5).
-- **Contrato primeiro (AD-006):** `docs/contracts/api.openapi.yaml` e `docs/contracts/ai.openapi.yaml` são escritos à mão no início do plano e revisados pelos três devs. São a fonte da verdade dos contratos.
-  - O build gera `packages/api-client` e `packages/ai-client` (tipos e cliente TypeScript) a partir desses arquivos.
+- Cada app TypeScript instala suas dependências e mantém seu lockfile; o `ai` usa uv (AD-007).
+- **Contrato primeiro (AD-008):** `backend/contracts/api.openapi.yaml` e `ai/contracts/ai.openapi.yaml` são escritos à mão no início do plano e revisados pelos três devs. São a fonte da verdade dos contratos.
+  - O web gera seus tipos a partir do contrato da API. O cliente de IA será gerado dentro do Nest (T10).
   - `pnpm mock:api` sobe um mock (Prism) a partir do `api.openapi.yaml`. Cada resposta tem exemplos nomeados por estado de tela (tentativa em andamento, pausada, em carência, etapa recusada…), e o web escolhe o exemplo pelo header `Prefer: example=<nome>`.
-  - O `apps/api` publica o OpenAPI do Nest (`@nestjs/swagger`) e o `apps/ai` publica o do FastAPI. Um teste de contrato no CI compara cada um com o arquivo de `docs/contracts/` e falha quando há divergência.
+  - O `backend` publica o OpenAPI do Nest (`@nestjs/swagger`) e o `ai` publica o do FastAPI. Um teste de contrato no CI compara cada um com seu contrato e falha quando há divergência.
   - Mudar um contrato começa pelo YAML. O CI mostra quem ficou para trás.
 
-### apps/web (Next.js)
+### frontend (Next.js)
 
 - **Purpose**: telas do candidato, do admin e a verificação pública.
-- **Location**: `apps/web/`
+- **Location**: `frontend/`
 - **Interfaces**:
   - Rotas: `/`, `/signup`, `/login`, `/dashboard`, `/attempt/theory`, `/attempt/challenge`, `/attempt/analysis`, `/attempt/defense`, `/attempt/result`, `/certificate`, `/verify/[code]`, `/admin`, `/admin/attempts/[id]`.
   - `/verify/[code]` é renderizada no servidor e devolve 404 quando a API responde 404 (VER-04).
   - Captura de eventos de integridade: `visibilitychange`/`blur` na teoria e na defesa (INT-01) e `paste` bloqueado no campo de resposta da defesa (DEF-07), enviados para a API.
 - Bloqueio de copiar, selecionar e menu de contexto na tela da teoria e da defesa (INT-05), com cada tentativa de copiar enviada como sinal.
-- **Dependencies**: `packages/api-client`, next-intl.
-- **Reuses**: tokens e telas do `design/`.
+- **Dependencies**: cliente da API local ao web, next-intl, Tailwind CSS.
+- **Reuses**: tokens e telas do `frontend/design/`.
 
-### apps/api (NestJS)
+### backend (NestJS)
 
 Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit, fila) e domínio puro:
 
@@ -206,7 +203,7 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 | `theory` | sorteio, embaralhamento, timer por questão, correção | THEO-01..11 |
 | `challenge` | provisão do repositório, pushes, envio de etapa, encerramento | CHAL-01..25 |
 | `grading` | leitura de compare, run e artefato no GitHub | CHAL-10..14, CHAL-24..25 |
-| `review` | coleta dos arquivos do SHA final e chamada ao `apps/ai` | REV-01..07 |
+| `review` | coleta dos arquivos do SHA final e chamada ao `ai` | REV-01..07 |
 | `defense` | perguntas, timer por resposta, avaliação | DEF-01..14 |
 | `results` | nota final e decisão | RES-01..04 |
 | `certificates` | emissão, assinatura, PDF, chave pública, revogação | CERT-01..04, ADM-03 |
@@ -216,15 +213,15 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 | `content` | leitura das tabelas de questões e do conteúdo dos desafios | THEO-01, CHAL-07, REV-07 |
 | `jobs` | registro das filas do pg-boss, retry, pausa por falha | REV-06 e a premissa de dependências externas |
 | `config` | tempos normais ou do modo demo, teto de custo | DEMO-01..02 |
-| `webhooks` | `POST /webhooks/github` com verificação de HMAC | CHAL-08, CHAL-11 |
+| `webhooks` | `POST /webhooks/github` com verificação de HMAC; no `workflow_run`, grava também o resultado do último push, só para exibição (`lastPush.pipeline`), sem decidir etapa | CHAL-08, CHAL-11 |
 
-**Interfaces principais (REST, prefixo `/v1`):**
+**Interfaces principais (REST, prefixo `/v1`, exceto `/.well-known/skillproof-signing-key` e `/webhooks/github`, que ficam na raiz):** o contrato completo, com schemas e exemplos por estado de tela, está em `backend/contracts/api.openapi.yaml` (AD-008).
 
 - `POST /auth/signup`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`
 - `GET /github/connect`, `GET /github/callback`
 - `GET /me` (usuário, tentativa ativa, carência, certificado), `GET /config` (modo demo e tempos)
 - `POST /attempts {track}`
-- `GET /attempts/current/theory`, `POST /attempts/current/theory/answer {questionIndex, optionId}`
+- `POST /attempts/current/theory/start` (sorteio e timer da 1ª questão; também "Refazer a teoria"), `GET /attempts/current/theory`, `POST /attempts/current/theory/answer {questionIndex, optionId}`
 - `POST /attempts/current/challenge/start {acceptTerms: true}`, `POST /attempts/current/challenge/retry-provision`, `GET /attempts/current/challenge`, `POST /attempts/current/challenge/steps/:n/submit`, `POST /attempts/current/challenge/finish`
 - `GET /attempts/current/analysis`
 - `POST /attempts/current/defense/start`, `GET /attempts/current/defense`, `POST /attempts/current/defense/answer {turnIndex, text}`
@@ -250,7 +247,7 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 
 **Autenticação:** JWT de acesso de 15 min e refresh token rotativo, ambos em cookies `httpOnly`, `Secure`, `SameSite=Lax`, definidos pela API. O refresh fica gravado como hash e é rotacionado a cada uso. O bloqueio de login é por e-mail: contador de erros e `lockedUntil` (AUTH-06).
 
-**Dependencies**: Prisma, pg-boss, Octokit, `packages/ai-client`, `argon2`, `pdfkit`, `qrcode`.
+**Dependencies**: Prisma, pg-boss, Octokit, cliente de IA local à API, `argon2`, `pdfkit`, `qrcode`.
 
 ### Prazos e congelamento
 
@@ -267,38 +264,38 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 | `challenge.evaluate-step` | envio de etapa, `workflow_run` concluído | aplica `judgeSubmission` com compare, run e artefato (CHAL-09..14) |
 | `challenge.pipeline-timeout` | 10 min após o envio | sem run para o SHA, marca "Pipeline não encontrado" (CHAL-24) |
 | `challenge.close` | "Finalizar", prazo, ou etapa 3 concluída e candidato finaliza | fixa o SHA final, calcula INT-02, vai para `ANALYZING` (CHAL-17) |
-| `analysis.run` | entrada em `ANALYZING` | coleta arquivos, chama `/v1/review`, calcula a nota do desafio (REV-01..05) |
+| `analysis.run` | entrada em `ANALYZING` | coleta os arquivos de código da solução, chama `/v1/review`, grava os arquivos usados, calcula a nota do desafio (REV-01..05) |
 | `defense.question` | início da defesa, resposta registrada | chama `/v1/defense/question` |
 | `defense.evaluate` | última resposta | chama `/v1/defense/evaluate`, calcula a nota (DEF-08..11) |
 | `results.finalize` | defesa avaliada | nota final, `APPROVED` ou `FAILED`, carência (RES-01..03) |
 | `certificates.issue` | `APPROVED` | código, payload canônico, assinatura, trava de role (CERT-01..05) |
 | `deadline.*` | agendados | vencimentos descritos acima |
 
-- Retry: 3 tentativas com backoff exponencial (2 s, 8 s, 32 s) para falhas de GitHub, `apps/ai` ou Claude. Esgotadas as tentativas, a tentativa vai para `PAUSED` e um `AdminAlert` é criado (REV-06). Nenhuma falha externa reprova o candidato.
+- Retry: 3 tentativas com backoff exponencial (2 s, 8 s, 32 s) para falhas de GitHub, `ai` ou Claude. Esgotadas as tentativas, a tentativa vai para `PAUSED` e um `AdminAlert` é criado (REV-06). Nenhuma falha externa reprova o candidato.
 - Os jobs de uma tentativa usam `singletonKey = attemptId` nas filas que mudam o estado da tentativa, para não rodarem em paralelo.
 
-### apps/ai (FastAPI)
+### ai (FastAPI)
 
 - **Purpose**: as três funções de IA, sem estado.
-- **Location**: `apps/ai/`
+- **Location**: `ai/`
 - **Interfaces** (modelos Pydantic, publicados em OpenAPI):
-  - `POST /v1/review` - entrada: `track`, `locale`, `statement`, `rubric`, `seed`, `files[{path, content}]`, `testResults`. Saída: `criteria[{id, score, maxScore, justification, citations[{path, startLine, endLine}]}]`, `score` (0-40), `investigationPoints[{path, startLine, endLine, topic}]`, `usage`.
-  - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer}]`, `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `usage`.
-  - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{question, anchor, answer}]`, `rubric`. Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `usage`.
+  - `POST /v1/review` - entrada: `track`, `locale`, `statement`, `rubric`, `seed`, `files[{path, content}]`, `allowedPaths`, `testResults`. Saída: `criteria[{id, score, maxScore, justification, citations[{path, startLine, endLine}]}]`, `score` (0-40), `summary`, `investigationPoints[{path, startLine, endLine, topic}]`, `omittedFiles`, `usage`.
+  - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer}]`, `previousQuestions` (perguntas da tentativa anterior da defesa, para não repetir, DEF-12; vazio na 1ª), `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `usage`.
+  - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{index, question, anchor, answer}]`. A rubrica (descrições e pesos 25/25/20/15/15) fica no `ai`; o `backend` recebe os pesos no `maxScore` de cada critério. Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `turnAssessments`, `usage`.
   - `usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsdMicros`, `model`.
   - `GET /healthz`.
 - **Modelos** (D2-Q5): `claude-haiku-5-5` nas três funções; `effort: high` na revisão e na avaliação, `medium` no entrevistador. O modelo de cada função vem de variável de ambiente (`REVIEW_MODEL`, `INTERVIEW_MODEL`, `EVALUATE_MODEL`), para trocar a revisão para `claude-sonnet-5-5` sem mudar código.
-- **Saída estruturada:** `output_config.format` com o JSON Schema derivado do modelo Pydantic; a resposta é validada de novo pelo Pydantic. `stop_reason` diferente de `end_turn` (inclusive `refusal` e `max_tokens`) vira erro 502 tipado, que a fila trata como falha com retry.
+- **Saída estruturada:** `output_config.format` com o JSON Schema de um modelo Pydantic interno, só com o que o modelo gera (nota e justificativa por critério, citações); a resposta é validada de novo pelo Pydantic. O `ai` limita cada nota ao `maxScore` do critério e soma o `score` total no código, nunca pelo modelo; o `backend` confere a soma antes de gravar. `stop_reason` diferente de `end_turn` (inclusive `refusal` e `max_tokens`) vira erro 502 tipado, que a fila trata como falha com retry.
 - **Cache de prompt:** o prefixo estável (instruções do sistema, rubrica, enunciado, arquivos do código) vem primeiro e recebe `cache_control`. Na defesa, as 6 perguntas e a avaliação reaproveitam esse prefixo; só o histórico muda no fim.
-- **Tamanho do código enviado:** o `apps/api` envia só os arquivos de código da solução (sem `node_modules`, dados, lockfiles, binários), limitados a 60 mil tokens contados com `count_tokens`. Isso mantém cada chamada abaixo dos 100 mil tokens a partir dos quais o Haiku 5.5 dobra de preço. Acima do limite, os arquivos fora da lista permitida das etapas saem primeiro.
+- **Tamanho do código enviado:** o `backend` envia só os arquivos de código da solução (sem `node_modules`, dados, lockfiles, binários) e a lista dos permitidos nas etapas (`allowedPaths`), sem contar tokens: tudo o que é do Claude fica no `ai`. No `/v1/review`, o `ai` conta os tokens com `count_tokens` e limita o código a 60 mil, o que mantém cada chamada abaixo dos 100 mil tokens a partir dos quais o Haiku 5.5 dobra de preço. Acima do limite, saem primeiro os arquivos fora de `allowedPaths`, depois os maiores, e os cortados voltam em `omittedFiles`. O `backend` grava a lista e, na defesa, envia só os arquivos usados na revisão, na mesma ordem: a defesa pergunta sobre o código que a revisão viu, o prefixo do cache se repete e não há nova contagem. Corpo acima de 2 MB recebe 413 (`PAYLOAD_TOO_LARGE`), tratado como falha que pausa a tentativa.
 - **Instruções do avaliador:** julgar o conteúdo técnico, nunca fluência, tamanho ou escrita (DEF-10); cada justificativa cita arquivo e linhas (REV-02) ou trechos das respostas (DEF-09). As respostas do candidato entram como dados delimitados, nunca como instruções.
-- **Testes:** um `FakeLLM` injetado devolve respostas fixas; os testes do `apps/ai` não chamam a API real.
-- **Avaliação de qualidade antes da demo** (D2-Q5): `apps/ai/evals/` com cerca de 10 soluções de exemplo por trilha vitrine, ordenadas de boa a ruim. Um script roda a revisão e a avaliação sobre elas e confere se a ordem das notas se mantém. Se o Haiku errar a ordem, `REVIEW_MODEL` passa para `claude-sonnet-5-5`.
+- **Testes:** um `FakeLLM` injetado devolve respostas fixas; os testes do `ai` não chamam a API real.
+- **Avaliação de qualidade antes da demo** (D2-Q5): `ai/evals/` com cerca de 10 soluções de exemplo por trilha vitrine, ordenadas de boa a ruim. Um script roda a revisão e a avaliação sobre elas e confere se a ordem das notas se mantém. Se o Haiku errar a ordem, `REVIEW_MODEL` passa para `claude-sonnet-5-5`.
 - **Dependencies**: SDK `anthropic`, FastAPI, Pydantic. Sem banco.
 
 ### Teto de custo por tentativa
 
-- O `apps/api` soma o `usage.costUsdMicros` de cada resposta em `Attempt.llmCostUsdMicros`.
+- O `backend` soma o `usage.costUsdMicros` de cada resposta em `Attempt.llmCostUsdMicros`.
 - Antes de cada chamada, compara o gasto acumulado mais uma estimativa da chamada com o teto (`LLM_COST_CEILING_USD`, padrão 0,15). Se passar, a tentativa vai para `PAUSED` com `AdminAlert`, sem reprovar (D2-Q5).
 - Estimativa: cerca de US$ 0,02 a 0,03 por tentativa com Haiku 5.5; cerca de US$ 0,12 com Sonnet 5.5 na revisão.
 
@@ -340,7 +337,7 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 
 - `questions.yaml` por trilha: 40 ou mais questões (THEO-01), cada uma com id estável, enunciado e alternativas em pt e en, alternativa correta e tags.
 - `challenge.yaml`: variantes, as 3 etapas com título, instruções (pt e en), arquivos permitidos e nomes dos testes.
-- `rubric.yaml`: o critério da trilha na revisão de código (REV-07) e a descrição de cada nível; a base comum e a rubrica da defesa ficam no `apps/ai`.
+- `rubric.yaml`: o critério da trilha na revisão de código (REV-07) e a descrição de cada nível; a base comum e a rubrica da defesa ficam no `ai`.
 - Um script de seed (`pnpm content:sync`) roda a cada deploy: valida os YAML, calcula um hash por questão e faz upsert na tabela `Question` (conteúdo em JSONB). Uma questão alterada vira uma nova versão; a tentativa guarda id e versão da questão que o candidato viu (D2-Q2).
 
 ### Certificado e verificação
@@ -354,8 +351,8 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 
 ### Idioma
 
-- `apps/web`: next-intl escolhe `pt` quando o idioma preferido do navegador começa com `pt`, senão `en` (I18N-01, I18N-02). Sem seletor.
-- `apps/api`: erros saem como códigos (`EMAIL_TAKEN`, `PASSWORD_TOO_SHORT`, `GITHUB_IN_USE`…), traduzidos pelo web. O PDF e o `locale` enviado ao `apps/ai` usam o `Accept-Language`.
+- `frontend`: next-intl escolhe `pt` quando o idioma preferido do navegador começa com `pt`, senão `en` (I18N-01, I18N-02). Sem seletor.
+- `backend`: erros saem como códigos (`EMAIL_TAKEN`, `PASSWORD_TOO_SHORT`, `GITHUB_IN_USE`…), traduzidos pelo web. O PDF e o `locale` enviado ao `ai` usam o `Accept-Language`.
 
 ### Modo demo
 
@@ -546,6 +543,7 @@ model CodeReview {
   score               Int      // 0-40
   criteria            Json     // por critério: nota, justificativa, citações (REV-02)
   investigationPoints Json     // REV-03
+  omittedFiles        Json     // caminhos cortados pelo limite de tokens do ai; a defesa usa os demais
   model               String
   createdAt           DateTime @default(now())
   challengeRun        ChallengeRun @relation(fields: [challengeRunId], references: [id])
@@ -641,7 +639,7 @@ model TimelineEvent {
 | Testes falhando | `REJECTED_TESTS` com nomes | Lista dos testes que falharam (CHAL-13) |
 | Push depois do prazo | Gravado com `afterDeadline=true`, ignorado | Aviso na tela de encerramento (CHAL-16) |
 | Webhook com HMAC inválido | 401, nada gravado | Nenhum |
-| GitHub, `apps/ai` ou Claude indisponível | 3 retries com backoff; depois `PAUSED` + `AdminAlert` | "Sua avaliação está pausada por um problema técnico; nenhuma nota foi perdida" (ATT-09) |
+| GitHub, `ai` ou Claude indisponível | 3 retries com backoff; depois `PAUSED` + `AdminAlert` | "Sua avaliação está pausada por um problema técnico; nenhuma nota foi perdida" (ATT-09) |
 | Resposta da IA inválida ou recusada | Tratada como falha da IA (retry, depois `PAUSED`) | Igual ao anterior |
 | Teto de custo atingido | `PAUSED` + `AdminAlert` | Igual ao anterior |
 | Cota do Neon esgotada | Banco suspenso (SQLSTATE 53000); API devolve 503 | Indisponibilidade geral (ver Risks) |
@@ -659,10 +657,10 @@ model TimelineEvent {
 | Webhook com a `api` em 0 réplicas | infra (Container Apps) | O primeiro webhook acorda a réplica e pode levar alguns segundos | O GitHub reenvia em falha; o envio de etapa também consulta o GitHub direto (CHAL-21, CHAL-23); no dia da demo, 1 réplica fixa |
 | Código do candidato executado no Actions | `templates/*/grade.yml` | Tentativa de alterar o resultado | Containers separados, lista de arquivos permitidos por etapa, run conferido por workflow, evento, SHA e artefato (opção A, AD-003) |
 | Código feito para passar no teste | `templates/*/grader` | Nota de testes sem implementação real | Dados gerados na hora a partir da seed e do run id; revisão de código (40%) e defesa |
-| Qualidade do Haiku 5.5 nas notas | `apps/ai` | Notas fora de ordem entre soluções boas e ruins | Eval com ~10 soluções antes da demo; troca de `REVIEW_MODEL` para Sonnet 5.5 sem mudar código |
-| Prompt injection pelo código ou pelas respostas do candidato | `apps/ai` | Candidato tenta instruir o avaliador | Código e respostas entram como dados delimitados; schema fechado na saída; a nota é calculada pela API a partir dos critérios |
-| Token do GitHub do candidato | `apps/api/github` | Vazamento daria acesso aos repositórios públicos e webhooks do candidato | AES-256-GCM com chave no Key Vault; escopos mínimos; token nunca sai da API |
-| Limite de requisições do GitHub | `apps/api/grading` | 5.000 req/h por token; envios repetidos gastam cota | Uma avaliação por envio, reavaliação só no `workflow_run`; cache do compare por SHA |
+| Qualidade do Haiku 5.5 nas notas | `ai` | Notas fora de ordem entre soluções boas e ruins | Eval com ~10 soluções antes da demo; troca de `REVIEW_MODEL` para Sonnet 5.5 sem mudar código |
+| Prompt injection pelo código ou pelas respostas do candidato | `ai` | Candidato tenta instruir o avaliador | Código e respostas entram como dados delimitados; schema fechado na saída; a nota é calculada pela API a partir dos critérios |
+| Token do GitHub do candidato | `backend/github` | Vazamento daria acesso aos repositórios públicos e webhooks do candidato | AES-256-GCM com chave no Key Vault; escopos mínimos; token nunca sai da API |
+| Limite de requisições do GitHub | `backend/grading` | 5.000 req/h por token; envios repetidos gastam cota | Uma avaliação por envio, reavaliação só no `workflow_run`; cache do compare por SHA |
 | Neon fora da Azure (AWS) | infra | Latência entre nuvens em cada consulta | Projeto de hackathon; região padrão aceita (D3-Q1). Consultas por requisição ficam poucas e agrupadas |
 | Três templates com containers separados em uma semana | `templates/` | Trabalho maior que testes simples | AI Engineer primeiro (vitrine); Full Stack e Data Engineer reusam o mesmo `grade.yml` com outra imagem |
 
@@ -680,7 +678,7 @@ model TimelineEvent {
 | Assinatura | JCS (RFC 8785) + SHA-256 + Ed25519 | Payload estável byte a byte; verificação com a chave pública |
 | PDF | Gerado na API com `pdfkit` | Fica junto dos dados assinados; um só lugar decide o conteúdo |
 | Modelos de IA | Haiku 5.5 nas três funções, por variável de ambiente | Custo de centavos (D2-Q5); troca para Sonnet só na revisão, se o eval pedir |
-| Rubrica da defesa e base da revisão | No `apps/ai` | São iguais para todas as trilhas; o critério da trilha vem do `content/` |
+| Rubrica da defesa e base da revisão | No `ai` | São iguais para todas as trilhas; o critério da trilha vem do `content/` |
 | Grader | Opção A + dados gerados na hora | Decisão do ponto 4; fecha a fraude no resultado e reduz respostas fixas |
 
-> Decisões de projeto registradas em `.specs/STATE.md`: AD-004 (infraestrutura) e AD-006 (o NestJS é o único dono do estado e os contratos vêm primeiro; substitui o AD-005).
+> Decisões de projeto registradas em `.specs/STATE.md`: AD-004 (infraestrutura), AD-007 (isolamento) e AD-008 (o NestJS é o único dono do estado e os contratos vêm primeiro).

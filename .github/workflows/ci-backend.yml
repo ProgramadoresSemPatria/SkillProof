@@ -1,0 +1,60 @@
+name: CI backend
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths: &paths
+      - "backend/**"
+      - "ai/contracts/ai.openapi.yaml"
+      - "package.json"
+      - ".github/workflows/ci-backend.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: skillproof_e2e
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres -d skillproof_e2e" --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL_E2E: postgresql://postgres:ci-only@127.0.0.1:5432/skillproof_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm build
+      - name: Aplicar migrations no banco de teste
+        run: DATABASE_URL="$DATABASE_URL_E2E" DATABASE_URL_UNPOOLED="$DATABASE_URL_E2E" pnpm exec prisma migrate deploy
+      - name: Rodar testes unitários e e2e
+        env:
+          JWT_SECRET: ci-only
+          FRONTEND_ORIGIN: http://localhost:3000
+        run: pnpm test

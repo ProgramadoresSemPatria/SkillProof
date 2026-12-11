@@ -1,0 +1,28 @@
+{
+  "seed": "local",
+  "variant": "local",
+  "retrieval": { "topK": 4, "minScore": 0.2 },
+  "output": { "answerField": "answer", "citationsField": "citations" },
+  "generation": {
+    "maxAttempts": 3,
+    "maxOutputTokens": 600,
+    "refusalMessage": "Não encontrei isso nos documentos."
+  },
+  "steps": [
+    {
+      "number": 1,
+      "title": "Busca nos documentos",
+      "allowedFiles": ["src/retriever.py", "src/index.py", "tests/test_mine_*.py"]
+    },
+    {
+      "number": 2,
+      "title": "Resposta com citações",
+      "allowedFiles": ["src/answer.py", "src/schema.py", "tests/test_mine_*.py"]
+    },
+    {
+      "number": 3,
+      "title": "Recusa e nova tentativa",
+      "allowedFiles": ["src/answer.py", "src/guard.py", "tests/test_mine_*.py"]
+    }
+  ]
+}

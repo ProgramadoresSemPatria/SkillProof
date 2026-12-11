@@ -1,0 +1,77 @@
+import { type StoredEvaluation, type StoredTurn, evaluationView } from '../../defense/domain/defense';
+import { STAGE_WEIGHTS } from '../../results/domain/scores';
+import { type Locale, type StoredReviewCriteria, type Text, reviewSummary } from '../../review/domain/review';
+
+/** Tipos de evento da linha do tempo que o contrato expõe (VER-09). */
+export const TIMELINE_KINDS = ['ATTEMPT_STARTED', 'THEORY_DONE', 'REPO_CREATED', 'STEP_ACCEPTED', 'CHALLENGE_CLOSED', 'DEFENSE_DONE', 'CERT_ISSUED'] as const;
+
+export interface EvidenceSource {
+  scores: { theory: number; challenge: number; defense: number };
+  theory: { answers: Array<{ correct: boolean }>; totalQuestions: number };
+  run: { repoUrl: string; finalSha: string; review: { score: number; criteria: StoredReviewCriteria } };
+  /** Etapas do desafio, com título nos dois idiomas, quando o conteúdo da trilha estiver disponível. */
+  steps: Array<{ number: number; title: Text | null }>;
+  submissions: Array<{ step: number; status: string; testResults: unknown; createdAt: Date }>;
+  defense: { evaluation: StoredEvaluation; turns: StoredTurn[] };
+  timeline: Array<{ kind: string; at: Date; data: unknown }>;
+}
+
+interface TestResult {
+  name: string;
+  passed: boolean;
+}
+
+const testResults = (value: unknown): TestResult[] =>
+  Array.isArray(value) ? value.filter((t): t is TestResult => typeof t?.name === 'string' && typeof t?.passed === 'boolean').map(({ name, passed }) => ({ name, passed })) : [];
+
+/** A submissão que vale para a etapa: a última aceita; sem nenhuma aceita, a última enviada. */
+function submissionOf(step: number, submissions: EvidenceSource['submissions']) {
+  const mine = submissions.filter((s) => s.step === step).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  return mine.find((s) => s.status === 'ACCEPTED') ?? mine[0];
+}
+
+/**
+ * Evidências da verificação pública (VER-05..10), montadas só a partir do que está no banco (VER-13).
+ * Da teoria sai apenas a nota e a contagem, nunca as questões (VER-10); sinais de integridade nem entram na entrada (VER-11).
+ */
+export function buildEvidence(source: EvidenceSource, locale: Locale) {
+  const review = reviewSummary(source.run.review.score, source.run.review.criteria, locale);
+  const closed = source.defense.turns.filter((t) => t.answeredAt !== null || t.expired).sort((a, b) => a.index - b.index);
+  return {
+    theory: {
+      score: source.scores.theory,
+      weight: STAGE_WEIGHTS.theory,
+      correctCount: source.theory.answers.filter((a) => a.correct).length,
+      total: source.theory.totalQuestions,
+    },
+    challenge: {
+      score: source.scores.challenge,
+      weight: STAGE_WEIGHTS.challenge,
+      testsScore: source.scores.challenge - review.score,
+      reviewScore: review.score,
+      repoUrl: source.run.repoUrl,
+      finalSha: source.run.finalSha,
+      steps: source.steps.map(({ number, title }) => {
+        const tests = testResults(submissionOf(number, source.submissions)?.testResults);
+        return { number, title: title?.[locale] ?? `${locale === 'pt' ? 'Etapa' : 'Step'} ${number}`, passed: tests.filter((t) => t.passed).length, total: tests.length, tests };
+      }),
+      review,
+    },
+    defense: {
+      score: source.scores.defense,
+      weight: STAGE_WEIGHTS.defense,
+      evaluation: evaluationView(source.defense.evaluation, locale),
+      turns: closed.map((t) => ({
+        index: t.index,
+        question: t.question,
+        anchor: t.anchor,
+        answer: t.answer,
+        assessment: source.defense.evaluation.turnAssessments.find((a) => a.turnIndex === t.index)?.assessment ?? '',
+      })),
+    },
+    timeline: source.timeline
+      .filter((e) => (TIMELINE_KINDS as readonly string[]).includes(e.kind))
+      .sort((a, b) => a.at.getTime() - b.at.getTime())
+      .map((e) => ({ kind: e.kind, at: e.at.toISOString(), data: e.data ?? null })),
+  };
+}

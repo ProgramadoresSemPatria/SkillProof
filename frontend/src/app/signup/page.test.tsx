@@ -1,0 +1,239 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getMessages } from '@/i18n/messages';
+import type { Locale } from '@/i18n/locale';
+import SignupPage from './page';
+import { toast } from 'sonner';
+
+const push = vi.fn();
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+
+const fetchMock = vi.fn<typeof fetch>();
+
+const ME = { id: 'u1', name: 'Ana Ribeiro', email: 'ana@example.com', role: 'CANDIDATE' };
+
+function problem(status: number, code: string, details?: Record<string, unknown>) {
+  return Response.json(
+    { type: 'about:blank', title: code, status, code, ...(details ? { details } : {}) },
+    { status, headers: { 'Content-Type': 'application/problem+json' } },
+  );
+}
+
+async function renderSignup(options: { next?: string; locale?: Locale } = {}) {
+  const locale = options.locale ?? 'pt';
+  const page = await SignupPage({
+    searchParams: Promise.resolve(options.next === undefined ? {} : { next: options.next }),
+  });
+  render(
+    <NextIntlClientProvider locale={locale} messages={await getMessages(locale)}>
+      {page}
+    </NextIntlClientProvider>,
+  );
+}
+
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function submitForm() {
+  fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+}
+
+function fillAndSubmit(password = 'correct-horse-9') {
+  fill('Nome', 'Ana Ribeiro');
+  fill('E-mail', 'ana@example.com');
+  fill('Senha', password);
+  submitForm();
+}
+
+async function expectToast(text: string) {
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(text), expect.anything()),
+  );
+}
+
+describe('tela de cadastro', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.mocked(toast.error).mockClear();
+    fetchMock.mockReset();
+    push.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it('AUTH-01 o formulário usa POST, para a senha nunca ir na URL se o JavaScript não carregar', async () => {
+    await renderSignup();
+    expect(screen.getByLabelText('E-mail').closest('form')).toHaveAttribute('method', 'post');
+  });
+
+  it('AUTH-01 envia nome, e-mail e senha e leva ao dashboard depois de criar a conta', async () => {
+    fetchMock.mockResolvedValue(Response.json(ME, { status: 201 }));
+    await renderSignup();
+
+    fillAndSubmit();
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
+    const request = fetchMock.mock.calls[0]?.[0] as Request;
+    expect(request.method).toBe('POST');
+    expect(new URL(request.url).pathname).toBe('/api/v1/auth/signup');
+    expect(await request.json()).toEqual({
+      name: 'Ana Ribeiro',
+      email: 'ana@example.com',
+      password: 'correct-horse-9',
+    });
+  });
+
+  it('AUTH-01 depois do cadastro volta para a tela de next quando ela é interna', async () => {
+    fetchMock.mockResolvedValue(Response.json(ME, { status: 201 }));
+    await renderSignup({ next: '/dashboard/teoria' });
+
+    fillAndSubmit();
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/teoria'));
+  });
+
+  it('AUTH-01 um next de outro site é ignorado e leva ao dashboard', async () => {
+    fetchMock.mockResolvedValue(Response.json(ME, { status: 201 }));
+    await renderSignup({ next: 'https://evil.example/x' });
+
+    fillAndSubmit();
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('AUTH-02 e-mail já cadastrado mostra "E-mail ou senha inválidos" no formulário, sem revelar a conta', async () => {
+    fetchMock.mockResolvedValue(problem(409, 'EMAIL_TAKEN'));
+    await renderSignup();
+
+    fillAndSubmit();
+
+    await expectToast('E-mail ou senha inválidos');
+    expect(screen.queryByText(/já cadastrado/i)).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-03 senha curta mostra o mínimo da API no campo senha', async () => {
+    fetchMock.mockResolvedValue(problem(400, 'PASSWORD_TOO_SHORT', { minLength: 8 }));
+    await renderSignup();
+
+    fillAndSubmit('curta');
+
+    const password = screen.getByLabelText('Senha');
+    await waitFor(() => expect(password).toHaveAttribute('aria-invalid', 'true'));
+    expect(
+      screen.getByText('A senha precisa ter no mínimo 8 caracteres.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-03 usa o mínimo que a API devolve, não um valor fixo', async () => {
+    fetchMock.mockResolvedValue(problem(400, 'PASSWORD_TOO_SHORT', { minLength: 12 }));
+    await renderSignup();
+
+    fillAndSubmit('curta');
+
+    expect(
+      await screen.findByText('A senha precisa ter no mínimo 12 caracteres.'),
+    ).toBeInTheDocument();
+  });
+
+  it('AUTH-01 dados inválidos mostram uma mensagem no campo que a API apontou', async () => {
+    fetchMock.mockResolvedValue(
+      problem(400, 'VALIDATION_FAILED', { fields: [{ field: 'email', code: 'INVALID_EMAIL' }] }),
+    );
+    await renderSignup();
+
+    fillAndSubmit();
+
+    expect(await screen.findByText('Informe um e-mail válido.')).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Nome')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('AUTH-01 campos vazios seguem para a API, sem o balão de validação do navegador', async () => {
+    fetchMock.mockResolvedValue(
+      problem(400, 'VALIDATION_FAILED', {
+        fields: [
+          { field: 'name', code: 'REQUIRED' },
+          { field: 'email', code: 'REQUIRED' },
+        ],
+      }),
+    );
+    await renderSignup();
+
+    submitForm();
+
+    expect(await screen.findByText('Informe o seu nome.')).toBeInTheDocument();
+    expect(screen.getByText('Informe um e-mail válido.')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('AUTH-01 erro inesperado e falha de rede mostram a mensagem genérica', async () => {
+    fetchMock.mockResolvedValueOnce(problem(500, 'SERVICE_UNAVAILABLE'));
+    await renderSignup();
+
+    fillAndSubmit();
+    await expectToast('Não foi possível criar a conta.');
+    expect(toast.error).toHaveBeenCalledWith(
+      'Não foi possível criar a conta.',
+      expect.objectContaining({ description: 'Tente novamente.' }),
+    );
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    vi.mocked(toast.error).mockClear();
+    submitForm();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await expectToast('Não foi possível criar a conta.');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-01 o botão fica desabilitado durante o envio, para não criar a conta duas vezes', async () => {
+    let finish: (response: Response) => void = () => {};
+    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (finish = resolve)));
+    await renderSignup();
+
+    fillAndSubmit();
+
+    const button = await screen.findByRole('button', { name: 'Criando conta…' });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    finish(Response.json(ME, { status: 201 }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('AUTH-01 a tela traz o cabeçalho com o link para entrar e o painel "Antes de começar"', async () => {
+    await renderSignup();
+
+    expect(screen.getByRole('heading', { name: 'Crie sua conta' })).toBeInTheDocument();
+    const login = screen.getAllByRole('link', { name: 'Entrar' });
+    expect(login.length).toBeGreaterThanOrEqual(1);
+    for (const link of login) {
+      expect(link).toHaveAttribute('href', '/login');
+    }
+    expect(screen.getByText('Antes de começar')).toBeInTheDocument();
+    expect(screen.getByText('Seu nome vai no certificado.')).toBeInTheDocument();
+    expect(screen.getByText('Uma trilha por pessoa.')).toBeInTheDocument();
+    expect(screen.getByText('Mínimo de 8 caracteres')).toBeInTheDocument();
+  });
+
+  it('AUTH-01 em inglês a tela e a mensagem do e-mail já cadastrado saem em inglês', async () => {
+    fetchMock.mockResolvedValue(problem(409, 'EMAIL_TAKEN'));
+    await renderSignup({ locale: 'en' });
+
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ana' } });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-horse-9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    await expectToast('Invalid email or password');
+  });
+});

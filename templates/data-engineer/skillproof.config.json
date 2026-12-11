@@ -1,0 +1,27 @@
+{
+  "seed": "local",
+  "variant": "local",
+  "csv": {
+    "delimiter": ";",
+    "decimalSeparator": ",",
+    "dateFormat": "DD/MM/YYYY"
+  },
+  "statuses": ["pending", "paid", "shipped", "cancelled"],
+  "steps": [
+    {
+      "number": 1,
+      "title": "Carga tipada",
+      "allowedFiles": ["src/parse.py", "src/pipeline.py", "tests/test_mine_*.py"]
+    },
+    {
+      "number": 2,
+      "title": "Qualidade dos dados",
+      "allowedFiles": ["src/quality.py", "src/pipeline.py", "tests/test_mine_*.py"]
+    },
+    {
+      "number": 3,
+      "title": "Reprocessamento sem duplicar",
+      "allowedFiles": ["src/merge.py", "src/pipeline.py", "tests/test_mine_*.py"]
+    }
+  ]
+}

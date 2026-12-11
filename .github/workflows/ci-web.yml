@@ -1,0 +1,48 @@
+name: CI web
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths: &paths
+      - "frontend/**"
+      - "backend/contracts/**"
+      - ".github/workflows/ci-web.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+# Cancela a execução anterior do mesmo PR quando chega um push novo.
+concurrency:
+  group: ci-web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: typecheck, lint, test e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      # Sem `version`: a action lê o `packageManager` do package.json da raiz.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      # Os scripts geram os tipos a partir de ../backend/contracts/api.openapi.yaml.
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build

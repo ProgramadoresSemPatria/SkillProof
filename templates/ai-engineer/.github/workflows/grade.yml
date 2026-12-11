@@ -1,0 +1,68 @@
+# Correção do code challenge. Arquivo protegido: alterá-lo recusa o envio.
+#
+# O código do candidato e os testes rodam em containers separados, numa rede sem internet.
+# Só o container dos testes enxerga a pasta do resultado.
+name: grade
+
+on:
+  push:
+    branches: [main]
+
+# Sem `concurrency`: um run cancelado seria recusado pela plataforma, e cada SHA precisa do seu.
+
+permissions:
+  contents: read
+
+jobs:
+  grade:
+    name: testes da plataforma
+    # Runner do GitHub: a plataforma recusa run em runner próprio.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Construir as imagens
+        run: |
+          docker build -f Dockerfile.app -t skillproof-app .
+          docker build -f grader/Dockerfile.grader -t skillproof-grader grader
+
+      - name: Subir o app
+        run: |
+          docker network create --internal skillproof
+          docker run -d --name app --network skillproof \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --memory 1g --cpus 1 --pids-limit 256 \
+            -e LLM_URL=http://grader:9000 \
+            skillproof-app
+
+      # O limite fica aqui, e não só no job: estourar o job cancela o run. O SIGINT deixa o
+      # pytest gravar o resultado antes de sair.
+      - name: Rodar os testes
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          timeout --signal=INT --kill-after=30s 8m \
+            docker run --name grader --network skillproof \
+            --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -e APP_URL=http://app:8000 \
+            -e SKILLPROOF_CONFIG=/config/skillproof.config.json \
+            -e RESULTS_PATH=/results/skillproof-results.json \
+            -e GITHUB_RUN_ID -e GITHUB_SHA \
+            -v "$PWD/skillproof.config.json:/config/skillproof.config.json:ro" \
+            -v "$RUNNER_TEMP/results:/results" \
+            skillproof-grader
+
+      # `always()`: com teste reprovado, o resultado também precisa ser publicado.
+      - name: Publicar o resultado
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: skillproof-results
+          path: ${{ runner.temp }}/results/skillproof-results.json
+          if-no-files-found: error
+
+      - name: Mostrar o log do app
+        if: always()
+        run: docker logs --tail 200 app
