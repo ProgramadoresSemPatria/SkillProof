@@ -15,6 +15,7 @@ describe('T60 retomar a tentativa pausada', () => {
     await prisma.adminAlert.deleteMany();
     await prisma.defenseSession.deleteMany();
     await prisma.refreshToken.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
   }
@@ -61,6 +62,7 @@ describe('T60 retomar a tentativa pausada', () => {
   beforeEach(async () => {
     await prisma.adminAlert.deleteMany();
     await prisma.defenseSession.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany({ where: { email: { notIn: ['admin@example.com', 'comum@example.com'] } } });
   });
