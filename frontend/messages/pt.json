@@ -362,7 +362,8 @@
       "badge": "Admin",
       "navLabel": "Navegação do admin",
       "section": "Administração",
-      "attempts": "Tentativas"
+      "attempts": "Tentativas",
+      "backToDashboard": "Voltar ao painel"
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",
@@ -393,6 +394,7 @@
     },
     "list": {
       "title": "Tentativas",
+      "caption": "Tentativas de certificação, com candidato, trilha, status, nota, sinais e última atualização",
       "count": "{total} tentativas · {shown} nesta página",
       "empty": "Nenhuma tentativa com esses filtros.",
       "candidate": "Candidato",
@@ -420,7 +422,28 @@
       "resume": "Retomar tentativa",
       "resetCooldown": "Zerar carência",
       "revoke": "Revogar certificado",
-      "error": "Não foi possível concluir a ação. Veja o estado atual e tente de novo."
+      "resumed": "Tentativa retomada.",
+      "cooldownReset": "Carência zerada."
+    },
+    "confirm": {
+      "cancel": "Cancelar",
+      "resume": {
+        "title": "Retomar esta tentativa?",
+        "body": "Ela volta para a etapa em que foi pausada, com o tempo que restava, e os alertas técnicos abertos são resolvidos.",
+        "confirm": "Retomar tentativa"
+      },
+      "resetCooldown": {
+        "title": "Zerar a carência?",
+        "body": "O candidato poderá iniciar uma nova tentativa agora, sem esperar o fim da carência.",
+        "confirm": "Zerar carência"
+      }
+    },
+    "errors": {
+      "INVALID_TRANSITION": "A tentativa não está mais pausada. Veja o estado atual.",
+      "NOT_FOUND": "Tentativa ou usuário não encontrado. Recarregue a página.",
+      "FORBIDDEN": "Você não tem permissão para esta ação.",
+      "UNAUTHENTICATED": "Sua sessão expirou. Entre de novo.",
+      "UNKNOWN": "Não foi possível concluir a ação. Veja o estado atual e tente de novo."
     },
     "scores": {
       "title": "Notas",
@@ -428,6 +451,21 @@
       "challenge": "Code challenge",
       "defense": "Defesa",
       "final": "Final"
+    },
+    "summary": {
+      "title": "Tentativa",
+      "startedAt": "Iniciada em",
+      "endedAt": "Encerrada em",
+      "inProgress": "Em andamento",
+      "pausedFrom": "Pausada na etapa",
+      "stageTries": "Tentativas por etapa",
+      "repo": "Repositório",
+      "llmCost": "Custo de IA",
+      "cooldownUntil": "Carência até"
+    },
+    "timeline": {
+      "title": "Linha do tempo",
+      "empty": "Nenhum evento registrado."
     },
     "signals": {
       "title": "Sinais de integridade",
@@ -475,7 +513,7 @@
       "cancel": "Cancelar",
       "confirm": "Revogar certificado",
       "error": "Não foi possível revogar. Tente de novo.",
-      "alreadyRevoked": "Este certificado já foi revogado."
+      "alreadyRevoked": "Este certificado já estava revogado. A tela foi atualizada."
     }
   },
   "Challenge": {
