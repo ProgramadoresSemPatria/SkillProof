@@ -11,11 +11,12 @@ import { HealthModule } from './health/health.module';
 import { IntegrityModule } from './integrity/integrity.module';
 import { JobsModule } from './jobs/jobs.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ResultsModule } from './results/results.module';
 import { ReviewModule } from './review/review.module';
 import { TheoryModule } from './theory/theory.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, HealthModule, AuthModule, GithubModule, JobsModule, AttemptsModule, IntegrityModule, TheoryModule, ReviewModule, DefenseModule, AdminModule, ScheduleModule.forRoot()],
+  imports: [ConfigModule, PrismaModule, HealthModule, AuthModule, GithubModule, JobsModule, AttemptsModule, IntegrityModule, TheoryModule, ReviewModule, DefenseModule, ResultsModule, AdminModule, ScheduleModule.forRoot()],
   // Fora do ConfigModule: o controller injeta APP_CONFIG, que vem de config.module (evita import circular).
   controllers: [ConfigController],
 })

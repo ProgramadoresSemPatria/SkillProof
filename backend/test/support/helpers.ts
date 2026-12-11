@@ -191,3 +191,13 @@ export function turn(index: number, state: 'answered' | 'expired' | 'open', answ
     locale: 'pt',
   };
 }
+
+/** `DefenseSession.evaluation` como o job grava: critérios com rótulo nos dois idiomas. */
+export function storedEvaluation(scores: [number, number, number, number, number] = [23, 21, 17, 13, 12]) {
+  const r = evaluateResponse(scores);
+  return {
+    score: r.score,
+    criteria: r.criteria.map((c) => ({ ...c, label: { pt: `Critério ${c.id}`, en: `Criterion ${c.id}` } })),
+    turnAssessments: r.turnAssessments,
+  };
+}

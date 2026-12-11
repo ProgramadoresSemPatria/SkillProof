@@ -13,7 +13,7 @@ import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { timing } from '../config/domain/timing';
 import { type AttemptJob, JobsService } from '../jobs/jobs.service';
-import { DEFENSE_EVALUATE_QUEUE, DEFENSE_QUESTION_QUEUE } from '../jobs/queues';
+import { DEFENSE_EVALUATE_QUEUE, DEFENSE_QUESTION_QUEUE, RESULTS_FINALIZE_QUEUE } from '../jobs/queues';
 import { type DefenseDeadlineJobData, scheduleDefenseAnswer, scheduleDefenseStart } from './defense-deadlines';
 import { PASS_MARK } from '../results/domain/scores';
 import { PrismaService } from '../prisma/prisma.service';
@@ -326,12 +326,27 @@ export class DefenseService {
       await tx.user.update({ where: { id: attempt.userId }, data: { cooldownUntil: failure.cooldownUntil } });
     });
     if (retry) await scheduleDefenseStart(this.jobs, retry);
+    else if (evaluation.score >= PASS_MARK) await this.enqueueFinalize(attemptId);
+  }
+
+  /** Defesa aprovada: o resultado final (RES-01..03) decide `APPROVED` ou `FAILED`. */
+  private async enqueueFinalize(attemptId: string) {
+    try {
+      await this.jobs.send(RESULTS_FINALIZE_QUEUE, { attemptId });
+    } catch (error) {
+      this.logger.error(`falha ao enfileirar ${RESULTS_FINALIZE_QUEUE}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   /** Depois da retomada pelo admin: refaz o que o job parado deixou pendente nesta etapa. */
   async afterResume(attemptId: string): Promise<void> {
     const session = await this.prisma.defenseSession.findFirst({ where: { attemptId, finishedAt: null }, orderBy: { tryNumber: 'desc' } });
-    if (!session) return;
+    if (!session) {
+      // Defesa já avaliada e aprovada, mas o `results.finalize` falhou: refaz o resultado.
+      const last = await this.lastSession(attemptId);
+      if (last?.finishedAt && (last.score ?? 0) >= PASS_MARK) await this.enqueueFinalize(attemptId);
+      return;
+    }
     // A retomada recriou os prazos com o tempo que restava e mudou a versão: reagenda os jobs (ATT-10).
     if (!session.startedAt) return scheduleDefenseStart(this.jobs, session);
     const turns = turnsOf(session);
