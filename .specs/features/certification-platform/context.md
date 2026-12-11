@@ -337,6 +337,12 @@ Referências: `04-teoria` e `13-estados-05` a `07` em `frontend/design/exports/`
 - **`challenge.yaml` e `rubric.yaml` ficam no repositório público**: trazem instruções e critério de avaliação, que o candidato vê de qualquer forma.
 - **Textos em `{pt, en}`**, a API escolhe a variante pela seed e troca os marcadores (`{{maxOutputTokens}}` inclusive, que o `STEPS.md` não usa). A `refusalMessage` é uma string só, como no schema do template.
 
+### Template Full Stack, T66 (2026-12-11)
+
+- **API de reservas de salas, sem tela.** A T66 pede só a API, e o grader testa só por HTTP; a "tela" do R2-Q6 fica de fora. Node 24 com TypeScript por remoção de tipos (sem build nem framework), grader em Python, como na trilha AI Engineer, e o mesmo `grade.yml`. - user: "Aprovar a proposta (Recomendado)"
+- **Três etapas:** 1. criar e listar com validação de entrada (`400 VALIDATION_ERROR` com `field`; slot, duração máxima e horário de funcionamento da variante; `404 ROOM_NOT_FOUND`); 2. conflito de horário (`409 RESERVATION_CONFLICT` com `conflictId`, respeitando o intervalo entre reservas da variante; outra sala não conflita); 3. cancelamento (`DELETE` → `204`, `404 NOT_FOUND`) e idempotência (`Idempotency-Key`: mesmo corpo devolve a mesma reserva; corpo diferente → `422 IDEMPOTENCY_KEY_REUSED`). - user: "Aprovar a proposta (Recomendado)"
+- **Variantes por seed:** `slotMinutes`, `maxDurationMinutes`, `openHour`, `closeHour` e `bufferMinutes`. - user: "Aprovar a proposta (Recomendado)"
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
