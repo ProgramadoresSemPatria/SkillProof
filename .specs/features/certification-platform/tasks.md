@@ -379,8 +379,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Cobre os endpoints listados em backend no design
-- [ ] Cada resposta com estados de tela tem exemplos nomeados (ex.: `tentativa-pausada`, `etapa-recusada-arquivos`)
+- [x] Cobre os endpoints listados em backend no design (as 36 rotas, conferidas em 2026-12-11)
+- [x] Cada resposta com estados de tela tem exemplos nomeados (ex.: `tentativa-pausada`, `etapa-recusada-arquivos`); sem exemplo ficam só o PDF binário, o 401 do webhook e os 202/200 de `challenge/finish` e `admin resume`, que não desenham estado de tela
 - [x] `redocly lint` passa (`@redocly/cli lint`, configuração recomendada, em 2026-12-11)
 - [ ] Revisado pelos três devs
 
