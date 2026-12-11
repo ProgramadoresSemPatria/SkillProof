@@ -1001,8 +1001,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Integração com nock para cada método, incluindo erro 422 e rate limit
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] Integração com nock para cada método, incluindo erro 422 e rate limit
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: integration
 **Gate**: full
