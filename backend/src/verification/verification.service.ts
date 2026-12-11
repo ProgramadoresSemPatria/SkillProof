@@ -88,7 +88,18 @@ export class VerificationService {
       this.prisma.timelineEvent.findMany({ where: { attemptId }, select: { kind: true, at: true, data: true } }),
     ]);
     if (attempt.theoryScore === null || attempt.challengeScore === null || attempt.defenseScore === null || !theory || !run?.review || !run.repoUrl || !run.finalSha || !defense) {
-      throw new Error(`Certificado da tentativa ${attemptId} sem as evidências registradas`);
+      // Dado incompleto não derruba a página pública: o status segue a assinatura e as evidências saem null. O admin vê o log.
+      const missing = [
+        attempt.theoryScore === null && 'theoryScore',
+        attempt.challengeScore === null && 'challengeScore',
+        attempt.defenseScore === null && 'defenseScore',
+        !theory && 'theorySession',
+        !run?.review && 'codeReview',
+        run?.review && (!run.repoUrl || !run.finalSha) && 'repo',
+        !defense && 'defenseSession',
+      ].filter(Boolean);
+      this.logger.error({ event: 'verification_evidence_incomplete', attemptId, missing });
+      return null;
     }
     const content = this.content(track);
     return buildEvidence(

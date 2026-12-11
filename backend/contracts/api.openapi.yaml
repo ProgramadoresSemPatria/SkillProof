@@ -3216,7 +3216,9 @@ components:
           description: |
             Evidências (VER-05..09). Presentes com `VALID` e `EXPIRED` (a nota e as evidências
             continuam públicas depois da validade). `null` com `REVOKED` e `INVALID_SIGNATURE`:
-            o web mostra só o cabeçalho com o status (telas 13-estados-21 e 23).
+            o web mostra só o cabeçalho com o status (telas 13-estados-21 e 23). Também `null`
+            quando a tentativa aprovada não tem as sessões completas (dado incompleto): a página
+            não cai e o admin recebe um log de erro.
           oneOf:
             - $ref: '#/components/schemas/VerificationEvidence'
             - type: 'null'
@@ -3299,7 +3301,7 @@ components:
         at: { type: string, format: date-time }
         data:
           type: [object, 'null']
-          description: 'Dados do evento: `score`, `step`, `sha`, `track`'
+          description: 'Dados do evento, só os campos permitidos de cada tipo: `score`, `step`, `sha`, `track`'
           additionalProperties: true
 
     # ---------------------------------------------------------- admin

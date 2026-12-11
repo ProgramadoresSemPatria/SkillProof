@@ -186,6 +186,19 @@ describe('T56 verificação pública', () => {
     expect(timeline[2].at).toBe(cert.issuedAt.toISOString());
   });
 
+  it.each([
+    ['sem a sessão de teoria', () => prisma.theorySession.deleteMany({ where: { attemptId } })],
+    ['sem a sessão de defesa', () => prisma.defenseSession.deleteMany({ where: { attemptId } })],
+    ['sem o code review', () => prisma.codeReview.deleteMany({ where: { challengeRun: { attemptId } } })],
+  ])('VER-13 tentativa aprovada %s não derruba a verificação: devolve o cabeçalho e evidence null', async (_name, removeData) => {
+    await removeData();
+
+    const res = await verify();
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ code, status: 'VALID', name: 'Ana Ribeiro', finalScore: 83, signature: { valid: true }, evidence: null });
+  });
+
   it('VER-10 da teoria mostra só a nota e a contagem, nunca as questões', async () => {
     const res = await verify();
 
