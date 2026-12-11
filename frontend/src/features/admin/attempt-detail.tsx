@@ -94,6 +94,11 @@ export function AttemptDetail({ id }: { id: string }) {
       if (response.ok) {
         setRevoking(false);
         await load();
+      } else if (error?.code === 'ALREADY_REVOKED') {
+        // Outro admin revogou antes: o modal não tem mais o que fazer e a tela atrás está desatualizada.
+        setRevoking(false);
+        notifyError(t('revoke.alreadyRevoked'));
+        await load();
       } else {
         setRevokeError(error?.code ?? 'UNKNOWN');
       }

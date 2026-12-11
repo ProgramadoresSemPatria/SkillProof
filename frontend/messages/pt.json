@@ -475,7 +475,7 @@
       "cancel": "Cancelar",
       "confirm": "Revogar certificado",
       "error": "Não foi possível revogar. Tente de novo.",
-      "alreadyRevoked": "Este certificado já foi revogado."
+      "alreadyRevoked": "Este certificado já estava revogado. A tela foi atualizada."
     }
   },
   "Challenge": {

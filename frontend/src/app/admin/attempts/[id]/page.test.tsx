@@ -229,10 +229,20 @@ describe('detalhe da tentativa no admin', () => {
     });
   });
 
-  it('ALREADY_REVOKED na revogação mostra o aviso e mantém o modal', async () => {
+  it('ALREADY_REVOKED fecha o modal, avisa e atualiza a tela atrás', async () => {
+    const revogado = {
+      ...DETALHE,
+      certificate: {
+        code: 'SKP-7F3K-Q9DM',
+        status: 'REVOKED' as const,
+        revokedAt: '2026-12-20T10:00:00Z',
+        revokeReason: 'Revogado por outro admin.',
+      },
+    };
     fetchMock
       .mockResolvedValueOnce(Response.json(DETALHE))
-      .mockResolvedValueOnce(problem(409, 'ALREADY_REVOKED'));
+      .mockResolvedValueOnce(problem(409, 'ALREADY_REVOKED'))
+      .mockResolvedValueOnce(Response.json(revogado));
     await renderDetail();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Revogar certificado' }));
@@ -240,7 +250,14 @@ describe('detalhe da tentativa no admin', () => {
     fireEvent.change(dialog.getByLabelText('Motivo'), { target: { value: 'Fraude confirmada' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Revogar certificado' }));
 
-    expect(await dialog.findByText('Este certificado já foi revogado.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText(/Certificado revogado\. Motivo: Revogado por outro admin\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Revogar certificado' })).not.toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith(
+      'Este certificado já estava revogado.',
+      expect.objectContaining({ description: 'A tela foi atualizada.' }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('cancelar fecha o modal sem chamar a API', async () => {

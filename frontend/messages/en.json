@@ -475,7 +475,7 @@
       "cancel": "Cancel",
       "confirm": "Revoke certificate",
       "error": "Could not revoke. Try again.",
-      "alreadyRevoked": "This certificate was already revoked."
+      "alreadyRevoked": "This certificate was already revoked. The page was refreshed."
     }
   },
   "Challenge": {
