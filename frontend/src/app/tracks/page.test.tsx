@@ -71,6 +71,17 @@ describe('escolha da trilha', () => {
     expect(screen.getByRole('radio', { name: /Data Engineer/ })).not.toBeChecked();
   });
 
+  it('cada radio tem como nome acessível o título da trilha e a descrição como apoio', async () => {
+    fetchMock.mockResolvedValue(Response.json(COM_GITHUB));
+    await renderTracks();
+
+    const ai = await screen.findByRole('radio', { name: 'AI Engineer' });
+    expect(ai).toHaveAccessibleDescription(/Teoria sobre LLMs, RAG e avaliação/);
+    expect(screen.getByRole('radio', { name: 'Full Stack Engineer' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Data Engineer' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /AI_ENGINEER|FULL_STACK|DATA_ENGINEER/ })).not.toBeInTheDocument();
+  });
+
   it('GH-01 sem GitHub conectado avisa e leva ao início do OAuth', async () => {
     fetchMock.mockResolvedValue(Response.json(SEM_GITHUB));
     await renderTracks();
