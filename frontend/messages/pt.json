@@ -137,6 +137,7 @@
       "passwordTooShort": "A senha precisa ter no mínimo {min} caracteres.",
       "invalidName": "Informe o seu nome.",
       "invalidEmail": "Informe um e-mail válido.",
+      "passwordRequired": "Informe a sua senha.",
       "invalidField": "Confira este campo.",
       "generic": "Não foi possível criar a conta. Tente novamente."
     },

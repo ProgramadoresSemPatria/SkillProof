@@ -137,6 +137,7 @@
       "passwordTooShort": "The password must have at least {min} characters.",
       "invalidName": "Enter your name.",
       "invalidEmail": "Enter a valid email.",
+      "passwordRequired": "Enter your password.",
       "invalidField": "Check this field.",
       "generic": "We could not create the account. Try again."
     },
