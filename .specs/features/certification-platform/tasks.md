@@ -381,7 +381,7 @@ T88 → T89
 
 - [ ] Cobre os endpoints listados em backend no design
 - [ ] Cada resposta com estados de tela tem exemplos nomeados (ex.: `tentativa-pausada`, `etapa-recusada-arquivos`)
-- [ ] `redocly lint` passa
+- [x] `redocly lint` passa (`@redocly/cli lint`, configuração recomendada, em 2026-12-11)
 - [ ] Revisado pelos três devs
 
 **Tests**: none
@@ -403,7 +403,7 @@ T88 → T89
 **Done when**:
 
 - [ ] Schemas batem com o design (critérios, citações, anchor, usage)
-- [ ] `redocly lint` passa
+- [x] `redocly lint` passa (`@redocly/cli lint`, configuração recomendada, em 2026-12-11)
 - [ ] Revisado por Caio e Matheus
 
 **Tests**: none
