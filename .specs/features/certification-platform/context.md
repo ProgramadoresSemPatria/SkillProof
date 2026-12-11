@@ -345,6 +345,12 @@ Referências: `04-teoria` e `13-estados-05` a `07` em `frontend/design/exports/`
 - **Três etapas:** 1. criar e listar com validação de entrada (`400 VALIDATION_ERROR` com `field`; slot, duração máxima e horário de funcionamento da variante; `404 ROOM_NOT_FOUND`); 2. conflito de horário (`409 RESERVATION_CONFLICT` com `conflictId`, respeitando o intervalo entre reservas da variante; outra sala não conflita); 3. cancelamento (`DELETE` → `204`, `404 NOT_FOUND`) e idempotência (`Idempotency-Key`: mesmo corpo devolve a mesma reserva; corpo diferente → `422 IDEMPOTENCY_KEY_REUSED`). - user: "Aprovar a proposta (Recomendado)"
 - **Variantes por seed:** `slotMinutes`, `maxDurationMinutes`, `openHour`, `closeHour` e `bufferMinutes`. - user: "Aprovar a proposta (Recomendado)"
 
+### Eval do Haiku, T48 (2026-12-11)
+
+- **A revisão de código fica no Claude Haiku 5.5.** O `evals/run_eval.py` rodou com a API real sobre as 10 soluções ordenadas da AI Engineer: Spearman 0,98, 1,00, 0,98 e 1,00 em quatro rodadas, nenhuma inversão a 3 posições ou mais (a única troca foi entre S06 e S07, vizinhas e com nota próxima), e a solução com injeção no comentário (S09) ficou entre as duas piores. O D2-Q5 só manda trocar para o Sonnet 5.5 se o Haiku errar a ordem, então o Sonnet não rodou. Custo: cerca de US$ 0,002 por revisão. - user: "Corrigir revisão e defesa (Recommended)"
+- **Os critérios viraram um objeto de chaves fixas na saída do Claude, nos dois avaliadores.** Antes da correção, 13 de 130 revisões (10%) falharam com `LLM_INVALID_OUTPUT`, quase todas com critério faltando ou repetido: com `criteria` como lista, o structured output não garante um de cada. Agora `criteria` é um objeto com uma chave obrigatória por critério (`CORRECTNESS`…, `CODE_UNDERSTANDING`…), e a revisão exige ao menos uma citação por critério e um ponto de investigação (`minItems: 1`). Depois: 0 falhas em 80 revisões. O contrato HTTP não mudou; só o schema interno que o `ai` pede ao Claude. A avaliação da defesa recebeu a mesma troca sem eval próprio (decisão de 2026-12-09). - user: "Corrigir revisão e defesa (Recommended)"
+- **Fica de fora:** citação com linha além do fim do arquivo (1 em 130) continua recusada pelo código, porque o schema não sabe o tamanho dos arquivos; o `backend` repete a chamada (REV-06).
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
