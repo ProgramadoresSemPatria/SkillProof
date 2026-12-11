@@ -192,6 +192,7 @@ Matheus, reaproveitando o grade.yml da trilha vitrine.
 ```
 T66 → T67
 T68 → T69
+T65, T67, T69 → T91 (antes do lançamento real)
 ```
 
 ### Phase 12: Web: base, conta e painel
@@ -1715,6 +1716,30 @@ T88 → T89
 **Gate**: build
 
 **Commit**: `content: trilha data engineer`
+
+---
+
+#### T91: Nova versão do desafio das 3 trilhas antes do lançamento
+
+**What**: Mudar o desafio de cada trilha para que as soluções de referência que ficaram no histórico público do monorepo (AD-009, risco aceito no `design.md`) deixem de passar no grader. A mudança pode estar nos stubs, na interface testada, nos campos da variante ou na regra de uma etapa. Cada trilha ganha solução de referência e `test_blackbox.py` novos, guardados só no repositório privado, e o template é publicado de novo com o `templates/publish.sh`.
+**Where**: `templates/<trilha>/`, `content/<trilha>/challenge.yaml` e o repositório privado `repo-privado-matheus`
+**Depends on**: T65, T67, T69
+**Reuses**: T61 a T69, `templates/publish.sh`
+**Requirement**: CHAL-07, CHAL-12
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [ ] Em cada trilha, a solução de referência antiga (`git show <commit anterior ao PR #156>:templates/_solutions/<trilha>/`) reprova em ao menos um teste de cada etapa no grader novo
+- [ ] A solução nova passa em todas as variantes do `challenge.yaml`; os stubs e a resposta fixa reprovam
+- [ ] A solução nova e o `test_blackbox.py` novo estão só no repositório privado
+- [ ] Os 3 repositórios-template foram publicados de novo a partir do `HEAD` com a versão nova
+- [ ] Gate passa: `cd templates/<trilha>/grader && uv run pytest`, com as soluções instaladas pelo `instalar-solucoes.sh`
+
+**Tests**: integration
+**Gate**: quick-grader
+
+**Commit**: `feat(templates): nova versao do desafio de <trilha>`
 
 ---
 
