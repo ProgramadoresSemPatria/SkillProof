@@ -342,6 +342,57 @@ describe('página de verificação', () => {
     expect(screen.queryByText('Linha do tempo')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['VALID', VALIDO, 'Certificado válido', '83 de 100'],
+    ['EXPIRED', EXPIRADO, 'Certificado expirado', '83 de 100'],
+  ] as const)('com %s e evidence null mostra o cabeçalho e avisa que as evidências não estão disponíveis', async (_status, verification, badge, score) => {
+    respondWith({ ...verification, evidence: null });
+
+    await renderVerify();
+
+    expect(screen.getByText(badge)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ana Ribeiro' })).toBeInTheDocument();
+    expect(screen.getByText('AI Engineer')).toBeInTheDocument();
+    expect(screen.getByText(score)).toBeInTheDocument();
+    expect(screen.getByText(CODE)).toBeInTheDocument();
+    expect(screen.getByText(SIGNATURE.payloadHash)).toBeInTheDocument();
+    expect(screen.getByText('As evidências desta avaliação não estão disponíveis no momento.')).toBeInTheDocument();
+    expect(screen.queryByText('Linha do tempo')).not.toBeInTheDocument();
+    expect(screen.queryByText('A nota e as evidências da avaliação continuam públicas para consulta.')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['REVOKED', REVOGADO],
+    ['INVALID_SIGNATURE', ASSINATURA_INVALIDA],
+  ] as const)('com %s e evidence null não mostra o aviso de evidências indisponíveis', async (_status, verification) => {
+    respondWith(verification);
+
+    await renderVerify();
+
+    expect(screen.queryByText('As evidências desta avaliação não estão disponíveis no momento.')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['VALID', VALIDO],
+    ['EXPIRED', EXPIRADO],
+  ] as const)('com %s e evidence presente não mostra o aviso de evidências indisponíveis', async (_status, verification) => {
+    respondWith(verification);
+
+    await renderVerify();
+
+    expect(screen.queryByText('As evidências desta avaliação não estão disponíveis no momento.')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Linha do tempo' })).toBeInTheDocument();
+  });
+
+  it('I18N-02 evidence null em inglês mostra o aviso traduzido', async () => {
+    acceptLanguage = 'en-US,en;q=0.9';
+    respondWith({ ...VALIDO, evidence: null });
+
+    await renderVerify();
+
+    expect(screen.getByText('The evidence for this assessment is not available right now.')).toBeInTheDocument();
+  });
+
   it('VER-04 código que a API não conhece devolve 404 (notFound)', async () => {
     respondWith(NAO_ENCONTRADO, 404);
 

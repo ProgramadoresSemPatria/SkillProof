@@ -48,6 +48,7 @@
       "noteTitle": "The digital signature still matches; only the status changed.",
       "noteBody": "If in doubt, contact the person who presented the certificate."
     },
+    "evidenceUnavailable": "The evidence for this assessment is not available right now.",
     "expired": {
       "lead": "This certificate expired on {date}.",
       "note": "The score and the assessment evidence remain public for reference."
@@ -785,6 +786,10 @@
       "VALID": "Valid",
       "REVOKED": "Revoked",
       "EXPIRED": "Expired"
+    },
+    "statusNote": {
+      "REVOKED": "This certificate has been revoked and is no longer valid as proof.",
+      "EXPIRED": "This certificate is past its validity date."
     }
   },
   "Result": {

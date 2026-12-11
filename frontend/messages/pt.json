@@ -48,6 +48,7 @@
       "noteTitle": "A assinatura digital continua conferindo; o que mudou foi o status.",
       "noteBody": "Em caso de dúvida, fale com quem apresentou o certificado."
     },
+    "evidenceUnavailable": "As evidências desta avaliação não estão disponíveis no momento.",
     "expired": {
       "lead": "A validade deste certificado terminou em {date}.",
       "note": "A nota e as evidências da avaliação continuam públicas para consulta."
@@ -785,6 +786,10 @@
       "VALID": "Válido",
       "REVOKED": "Revogado",
       "EXPIRED": "Expirado"
+    },
+    "statusNote": {
+      "REVOKED": "Este certificado foi revogado e não vale mais como comprovação.",
+      "EXPIRED": "Este certificado passou da validade."
     }
   },
   "Result": {
