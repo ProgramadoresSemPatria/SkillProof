@@ -121,8 +121,10 @@ describe('T53 resultado final', () => {
       finalScore: 83,
       thresholds: { stageMinimum: 60, finalMinimum: 70 },
       cooldownUntil: null,
-      certificate: null,
     });
+    // A emissão é um job à parte (T54): o resumo do certificado aparece quando ele termina.
+    const issued = await waitFor(async () => (await result()).body.certificate);
+    expect(issued).toMatchObject({ track: 'AI_ENGINEER', status: 'VALID', finalScore: 83 });
     expect(res.body.review).toMatchObject({ score: 18, maxScore: 40, summary: 'Separação clara entre busca e geração.' });
     expect(res.body.review.criteria.map((c: { label: string; score: number }) => [c.label, c.score])).toEqual([
       ['Critério CORRECTNESS', 5],

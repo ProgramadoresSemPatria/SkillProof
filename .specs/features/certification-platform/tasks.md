@@ -678,8 +678,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Válido, Revogado, Expirado e Assinatura inválida, com a precedência definida
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Válido, Revogado, Expirado e Assinatura inválida, com a precedência definida
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -1382,8 +1382,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: um teste por requisito
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: um teste por requisito
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1403,8 +1403,1257 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: PDF de uma página com nome, trilha, datas, notas por etapa, SHA, código e QR para `/verify/<código>`; textos em pt e en
+- [x] e2e: PDF de uma página com nome, trilha, datas, notas por etapa, SHA, código e QR para `/verify/<código>`; textos em pt e en
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): pdf do certificado`
+
+---
+
+### Phase 9: API: painel admin
+
+P2.
+
+```
+T57 → T58
+T58 → T59
+T59 → T60
+```
+
+### Phase 10: Template AI Engineer e grader
+
+Matheus. A trilha vitrine primeiro.
+
+```
+T61 → T62
+T62 → T63
+T63 → T64
+T61 → T65
+```
+
+### Phase 11: Trilhas Full Stack e Data Engineer
+
+Matheus, reaproveitando o grade.yml da trilha vitrine.
+
+```
+T66 → T67
+T68 → T69
+```
+
+### Phase 12: Web: base, conta e painel
+
+Vandilson, em paralelo com o back desde a fase de contratos, usando `pnpm mock:api`.
+
+```
+T70 → T71
+T71 → T72
+T72 → T73
+T73 → T74
+T74 → T75
+T75 → T76
+```
+
+### Phase 13: Web: jornada do candidato
+
+```
+T77 → T78
+T78 → T79
+T79 → T80
+T80 → T81
+T81 → T82
+T82 → T83
+T83 → T84
+T84 → T90
+```
+
+### Phase 14: Infra e entrega
+
+```
+T85 → T86
+T86 → T87
+T87 → T88
+T88 → T89
+```
+
+---
+
+## Task Breakdown
+
+### Phase 1: Fundação do monorepo - tarefas
+
+#### T1: Monorepo pnpm + Turborepo
+
+**What**: Workspace pnpm com `apps/*` e `packages/*`, `turbo.json` com as tarefas build, typecheck, lint e test, `packages/config` (tsconfig, eslint, prettier) e os scripts da raiz.
+**Where**: `package.json` (raiz), `pnpm-workspace.yaml`, `turbo.json`, `packages/config/`
+**Depends on**: None
+**Reuses**: -
+**Requirement**: AD-001
+**Owner**: Vandilson (Next.js), no lugar do Caio (`context.md`, "Início do web")
+
+**Done when**:
+
+- [x] `pnpm install` e `pnpm build` rodam na raiz sem erro
+- [x] Scripts `build`, `typecheck`, `lint`, `test` na raiz delegam ao Turborepo
+
+**Tests**: none
+**Gate**: build
+
+**Commit**: `chore: criar monorepo com pnpm e turborepo`
+
+---
+
+#### T2: Scaffold do backend
+
+**What**: NestJS com Vitest em dois projetos (`unit` para `src/**/domain/*.spec.ts`, `e2e` para `test/**/*.e2e-spec.ts`), `GET /v1/health` e o módulo `config` lendo variáveis de ambiente validadas.
+**Where**: `backend/`
+**Depends on**: T1
+**Reuses**: `packages/config`
+**Requirement**: AD-006
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] `GET /v1/health` responde 200 em teste e2e
+- [x] Os dois projetos do Vitest rodam com `--reporter=verbose`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): scaffold do NestJS com vitest`
+
+---
+
+#### T3: Scaffold do ai
+
+**What**: FastAPI gerenciado com uv, pytest, ruff e mypy, `GET /healthz`, a interface `LLMClient` e o `FakeLLM` dos testes. Um `package.json` com scripts que chamam o uv, para o Turborepo incluir o app no build, lint e test.
+**Where**: `ai/`
+**Depends on**: T1 (só o `package.json` que liga o app ao Turborepo; a parte Python começa antes)
+**Reuses**: -
+**Requirement**: AD-006
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] `GET /healthz` testado com o cliente de teste do FastAPI
+- [x] `FakeLLM` devolve respostas fixas e registra as chamadas
+- [x] Gate passa: `cd ai && uv run pytest`
+
+**Tests**: unit
+**Gate**: quick-ai
+
+**Commit**: `feat(ai): scaffold do fastapi com uv e pytest`
+
+---
+
+#### T4: Scaffold do frontend
+
+**What**: Next.js (App Router), next-intl com idioma pelo `Accept-Language` (`pt*` → pt, resto → en), tema escuro com os tokens do `frontend/design/` em Tailwind CSS e Vitest + Testing Library.
+**Where**: `frontend/`
+**Depends on**: T1
+**Reuses**: tokens de `frontend/design/skillproof.figcraft`
+**Requirement**: I18N-01, I18N-02
+**Owner**: Vandilson (Next.js)
+
+**Done when**:
+
+- [x] Teste do resolvedor de idioma: `pt-BR` → pt, `en-US` → en, `es` → en
+- [x] Página inicial renderiza com o tema
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
+
+**Tests**: unit
+**Gate**: quick-web
+
+**Commit**: `feat(web): scaffold do next.js com next-intl`
+
+---
+
+#### T5: Schema Prisma e migration inicial
+
+**What**: Todos os modelos do design, a migration inicial com o índice único parcial `one_active_attempt`, o `docker-compose` de dev e teste com Postgres e a configuração de conexão (pooler no app, direta nas migrations).
+**Where**: `backend/prisma/schema.prisma`
+**Depends on**: T2
+**Reuses**: Data Models do design
+**Requirement**: ATT-02
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] `prisma migrate dev` cria todas as tabelas no Postgres local
+- [x] Teste de integração: inserir uma segunda tentativa ativa para o mesmo usuário falha no banco
+- [x] `DATABASE_URL` e `DATABASE_URL_UNPOOLED` documentadas no `.env.example`
+- [x] Gate passa no CI: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: integration
+**Gate**: full
+
+**Commit**: `feat(api): schema prisma e migration inicial`
+
+---
+
+#### T6: CI de build e testes
+
+**What**: um workflow por app, em vez de um `ci.yml` único (acordado com o time para o web não esperar o back). `ci-web.yml` (Vandilson, já criado): typecheck, lint, test e build do `frontend/`. `ci-api.yml` (Caio): install, build, typecheck, lint e testes do api, com Postgres como serviço para os testes e2e. O `ci-ai.yml` fica com quem tocar o `ai/`.
+**Where**: `.github/workflows/ci-web.yml`, `.github/workflows/ci-api.yml`
+**Depends on**: T5
+**Reuses**: -
+**Requirement**: AD-006
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] O CI roda em pull request e push na `main`
+- [x] Falha quando qualquer gate falha
+
+**Tests**: none
+**Gate**: build
+
+**Commit**: `ci: build, lint e testes dos tres apps`
+
+---
+
+### Phase 2: Contratos (dia 1) - tarefas
+
+#### T7: Contrato web ↔ api
+
+**What**: `backend/contracts/api.openapi.yaml` com todos os endpoints P1 e de admin do design, schemas de erro por código e exemplos nomeados por estado de tela.
+**Where**: `backend/contracts/api.openapi.yaml`
+**Depends on**: - (só arquivos YAML; adiantado para antes da fase 1)
+**Reuses**: Components e Error Handling do design; estados das telas em `frontend/design/exports/`
+**Requirement**: AD-006
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] Cobre os endpoints listados em backend no design
+- [ ] Cada resposta com estados de tela tem exemplos nomeados (ex.: `tentativa-pausada`, `etapa-recusada-arquivos`)
+- [ ] `redocly lint` passa
+- [ ] Revisado pelos três devs
+
+**Tests**: none
+**Gate**: build
+
+**Commit**: `docs(contracts): contrato openapi entre web e api`
+
+---
+
+#### T8: Contrato api ↔ ai
+
+**What**: `ai/contracts/ai.openapi.yaml` com `/v1/review`, `/v1/defense/question`, `/v1/defense/evaluate` e `/healthz`, com os modelos de entrada, saída e `usage` do design.
+**Where**: `ai/contracts/ai.openapi.yaml`
+**Depends on**: T7
+**Reuses**: ai no design
+**Requirement**: AD-006
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [ ] Schemas batem com o design (critérios, citações, anchor, usage)
+- [ ] `redocly lint` passa
+- [ ] Revisado por Caio e Matheus
+
+**Tests**: none
+**Gate**: build
+
+**Commit**: `docs(contracts): contrato openapi entre api e ai`
+
+---
+
+#### T9: Cliente gerado e mock do api
+
+**What**: `packages/api-client` gerado do `api.openapi.yaml` (tipos + cliente fetch) e o script `pnpm mock:api` com Prism.
+**Where**: `packages/api-client/`
+**Depends on**: T8
+**Reuses**: `backend/contracts/api.openapi.yaml`
+**Requirement**: AD-006
+**Owner**: Vandilson (Next.js)
+
+**Done when**:
+
+- [x] `pnpm build` gera o cliente a partir do YAML
+- [x] `pnpm mock:api` responde aos exemplos nomeados via `Prefer: example=`
+
+**Tests**: none
+**Gate**: build
+
+**Commit**: `build(contracts): cliente gerado e mock do api`
+
+---
+
+#### T10: Cliente gerado do ai
+
+**What**: `backend/src/ai-client` gerado do `ai.openapi.yaml`, usado pelo `backend`.
+**Where**: `backend/src/ai-client/` (AD-007)
+**Depends on**: T1, T8
+**Reuses**: `ai/contracts/ai.openapi.yaml`
+**Requirement**: AD-006
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] `pnpm --dir backend build` gera o cliente a partir do YAML
+
+**Tests**: none
+**Gate**: build
+
+**Commit**: `build(contracts): cliente gerado do servico de ia`
+
+---
+
+#### T11: Teste de contrato do backend
+
+**What**: Teste que compara o OpenAPI gerado pelo Nest com `api.openapi.yaml`: toda operação implementada existe no YAML com os mesmos schemas.
+**Where**: `backend/test/contract.e2e-spec.ts`, `backend/test/contract-schemas.e2e-spec.ts`
+**Depends on**: T10
+**Reuses**: `@nestjs/swagger`
+**Requirement**: AD-006
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Falha quando um endpoint implementado diverge do YAML
+- [x] Passa com o `GET /v1/health`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `test(api): teste de contrato contra o openapi`
+
+---
+
+#### T12: Teste de contrato do ai
+
+**What**: Teste pytest que compara `app.openapi()` do FastAPI com `ai.openapi.yaml`.
+**Where**: `ai/tests/test_contract.py`
+**Depends on**: T3, T8
+**Reuses**: -
+**Requirement**: AD-006
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Falha quando um endpoint implementado diverge do YAML
+- [x] Gate passa: `cd ai && uv run pytest`
+
+**Tests**: unit
+**Gate**: quick-ai
+
+**Commit**: `test(ai): teste de contrato contra o openapi`
+
+---
+
+### Phase 3: Domínio puro da API - tarefas
+
+#### T13: Máquina de estados da tentativa
+
+**What**: `transition(state, event)` com as transições de ATT-08 e `PAUSED` a partir dos estados assíncronos.
+**Where**: `backend/src/attempts/domain/attempt-state.ts`
+**Depends on**: T11
+**Reuses**: -
+**Requirement**: ATT-08
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Todas as transições válidas aceitas e as demais recusadas, em teste
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): maquina de estados da tentativa`
+
+---
+
+#### T14: Elegibilidade para iniciar tentativa
+
+**What**: `canStartAttempt(user, now)`: tentativa ativa, carência, certificado válido e trava de role.
+**Where**: `backend/src/attempts/domain/eligibility.ts`
+**Depends on**: T13
+**Reuses**: -
+**Requirement**: ATT-01, ATT-02, ATT-03, ATT-05, CERT-05
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Um teste por requisito, mais carência terminando exatamente agora
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): regras para iniciar tentativa`
+
+---
+
+#### T15: Tentativas por etapa e carência
+
+**What**: `registerStageFailure(attempt, stage, timing)`: 1ª reprovação permite refazer, 2ª encerra como `FAILED` e calcula o fim da carência (0 no modo demo).
+**Where**: `backend/src/attempts/domain/stage-tries.ts`
+**Depends on**: T14
+**Reuses**: -
+**Requirement**: ATT-04, ATT-06, ATT-07
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Um teste por requisito, mais carência 0 no modo demo
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): tentativas por etapa e carencia`
+
+---
+
+#### T16: Congelar e retomar prazos
+
+**What**: `freezeDeadlines` e `resumeDeadlines` para `PAUSED`.
+**Where**: `backend/src/attempts/domain/deadlines.ts`
+**Depends on**: T13
+**Reuses**: -
+**Requirement**: ATT-10
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Prazo retomado com exatamente o tempo que faltava; prazo já vencido não volta
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): congelar prazos em pausa`
+
+---
+
+#### T17: Domínio da teoria
+
+**What**: `drawQuestions` (15 do banco, nova seleção na refação), embaralhamento das alternativas por candidato e `scoreTheory`.
+**Where**: `backend/src/theory/domain/theory.ts`
+**Depends on**: T11
+**Reuses**: -
+**Requirement**: THEO-01, THEO-02, THEO-07, THEO-08, THEO-10
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Um teste por requisito; sorteio determinístico pela seed
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): sorteio e nota da teoria`
+
+---
+
+#### T18: Julgamento do envio de etapa
+
+**What**: `judgeSubmission`: arquivos permitidos, run e artefato válidos, 100% dos testes, push dentro do prazo.
+**Where**: `backend/src/challenge/domain/submission.ts`
+**Depends on**: T11
+**Reuses**: -
+**Requirement**: CHAL-10, CHAL-12, CHAL-13, CHAL-14, CHAL-15, CHAL-16, CHAL-25
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Um teste por requisito, mais run de outro workflow, de outro SHA, de evento manual e de runner próprio recusados
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): regras do envio de etapa`
+
+---
+
+#### T19: Cálculo das notas
+
+**What**: `challengeScore`, `defenseScore`, `finalScore` e a decisão de aprovação.
+**Where**: `backend/src/results/domain/scores.ts`
+**Depends on**: T11
+**Reuses**: -
+**Requirement**: CHAL-18, REV-04, REV-05, DEF-08, RES-01, RES-02
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Um teste por requisito, com os limites 59/60 e 69/70
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): calculo das notas`
+
+---
+
+#### T20: Assinatura do certificado
+
+**What**: Código `SKP-XXXX-XXXX`, payload canônico (JCS), hash SHA-256 e assinatura/verificação Ed25519.
+**Where**: `backend/src/certificates/domain/signing.ts`
+**Depends on**: T11
+**Reuses**: `node:crypto`
+**Requirement**: CERT-01, CERT-02, VER-02
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Código não sequencial no formato; payload igual byte a byte para a mesma entrada; assinatura confere e falha com payload alterado
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): assinatura ed25519 do certificado`
+
+---
+
+#### T21: Status do certificado
+
+**What**: `certificateStatus(cert, signatureValid, now)`.
+**Where**: `backend/src/certificates/domain/status.ts`
+**Depends on**: T20
+**Reuses**: -
+**Requirement**: VER-03, VER-12, ADM-03
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Válido, Revogado, Expirado e Assinatura inválida, com a precedência definida
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): status do certificado`
+
+---
+
+#### T22: Tempos normais e do modo demo
+
+**What**: `timing(demoMode)` com os valores de DEMO-01.
+**Where**: `backend/src/config/timing.ts`
+**Depends on**: T11
+**Reuses**: -
+**Requirement**: DEMO-01
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] Teste com os dois conjuntos de valores
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): tempos do modo demo`
+
+---
+
+### Phase 4: API: conta, GitHub e tentativa - tarefas
+
+#### T23: Cadastro
+
+**What**: `POST /v1/auth/signup` com argon2id e códigos de erro.
+**Where**: `backend/src/auth/signup.controller.ts`
+**Depends on**: T22
+**Reuses**: T5
+**Requirement**: AUTH-01, AUTH-02, AUTH-03, AUTH-04
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: um teste por requisito
+- [x] Gate passa no PR #46: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): cadastro com argon2id`
+
+---
+
+#### T24: Login, refresh e bloqueio
+
+**What**: `POST /v1/auth/login`, `/refresh`, `/logout`, cookies httpOnly, refresh rotativo e bloqueio após 5 erros.
+**Where**: `backend/src/auth/session.controller.ts`
+**Depends on**: T23
+**Reuses**: -
+**Requirement**: AUTH-05, AUTH-06
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: JWT de 15 min, refresh rotacionado, bloqueio de 15 min na 5ª senha errada
+- [x] Gate passa no PR #49: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): login, refresh e bloqueio`
+
+---
+
+#### T25: Guards de autenticação e admin
+
+**What**: Guard de JWT (401) e guard de `role=ADMIN` (403).
+**Where**: `backend/src/auth/guards.ts`
+**Depends on**: T24
+**Reuses**: -
+**Requirement**: AUTH-07, ADM-05
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: rota protegida sem token ou expirado → 401; rota admin com usuário comum → 403
+- [x] Gate passa no PR #49: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): guards de autenticacao e admin`
+
+---
+
+#### T26: Conectar GitHub
+
+**What**: `GET /v1/github/connect` e `/callback`: OAuth com os escopos, token AES-256-GCM, conta já vinculada recusada.
+**Where**: `backend/src/github/oauth.controller.ts`
+**Depends on**: T25
+**Reuses**: -
+**Requirement**: GH-01, GH-02, GH-03, GH-04
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e com nock: um teste por requisito
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): conectar conta do github`
+
+---
+
+#### T27: Fila e pausa por falha externa
+
+**What**: Módulo `jobs` com pg-boss (conexão direta), retry 3x com backoff e o helper que leva a tentativa a `PAUSED` com `AdminAlert` e prazos congelados.
+**Where**: `backend/src/jobs/jobs.module.ts`
+**Depends on**: T26
+**Reuses**: pg-boss, T16
+**Requirement**: REV-06, ATT-09, ATT-10
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: job que falha 3 vezes pausa a tentativa, cria o alerta e congela os prazos
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): fila pg-boss com pausa por falha`
+
+---
+
+#### T28: Iniciar tentativa e /me
+
+**What**: `POST /v1/attempts` e `GET /v1/me` com tentativa ativa, carência (data de fim) e certificado.
+**Where**: `backend/src/attempts/attempts.controller.ts`
+**Depends on**: T27
+**Reuses**: T14
+**Requirement**: ATT-01, ATT-02, ATT-03, ATT-05
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: um teste por requisito, incluindo duas requisições simultâneas
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): iniciar tentativa`
+
+---
+
+#### T29: Estado pausado na leitura
+
+**What**: `GET /v1/attempts/current` devolve `PAUSED` com a mensagem de ATT-09 e os prazos congelados.
+**Where**: `backend/src/attempts/current.controller.ts`
+**Depends on**: T28
+**Reuses**: T27
+**Requirement**: ATT-09
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: tentativa pausada devolve a mensagem e nenhum prazo corre
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): leitura da tentativa pausada`
+
+---
+
+#### T30: GET /config
+
+**What**: Modo demo e tempos efetivos para o web.
+**Where**: `backend/src/config/config.controller.ts`
+**Depends on**: T29
+**Reuses**: T22
+**Requirement**: DEMO-01, DEMO-02
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e com `DEMO_MODE=true` e `false`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): endpoint de configuracao`
+
+---
+
+#### T31: Sincronizar conteúdo
+
+**What**: `pnpm content:sync`: valida os YAML de `content/`, exige 40+ questões e 3 etapas com arquivos e testes, e faz upsert versionado em `Question`.
+**Where**: `backend/src/content/sync.ts`
+**Depends on**: T30
+**Reuses**: -
+**Requirement**: THEO-01, CHAL-07
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: banco com 39 questões recusado; questão alterada vira nova versão; etapa sem arquivos permitidos recusada
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): sincronizacao do conteudo versionado`
+
+---
+
+### Phase 5: API: teoria e integridade - tarefas
+
+#### T32: Responder a teoria
+
+**What**: `GET /v1/attempts/current/theory` e `POST .../answer`: uma questão por vez, sem voltar, sem gabarito, tempo no servidor, aprovação leva a `CHALLENGE`.
+**Where**: `backend/src/theory/theory.controller.ts`
+**Depends on**: T31
+**Reuses**: T17
+**Requirement**: THEO-02, THEO-03, THEO-04, THEO-06, THEO-09, THEO-11
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: um teste por requisito; a resposta da API nunca contém a alternativa correta
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): fluxo da teoria`
+
+---
+
+#### T33: Vencimento da questão
+
+**What**: Job `deadline.theory-question` e aplicação do vencimento na leitura.
+**Where**: `backend/src/theory/theory-deadline.job.ts`
+**Depends on**: T32
+**Reuses**: T27
+**Requirement**: THEO-05, THEO-08
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: questão vencida conta como errada e a próxima aparece, com o job e sem ele (leitura); reprovação aplica ATT-06/07
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): vencimento da questao da teoria`
+
+---
+
+#### T34: Registrar sinais
+
+**What**: `POST /v1/attempts/current/signals` para troca de aba, perda de foco, copiar e colar, atualizando `hasIntegritySignals`.
+**Where**: `backend/src/integrity/signals.controller.ts`
+**Depends on**: T33
+**Reuses**: -
+**Requirement**: INT-01, INT-03, INT-04, INT-05, DEF-07
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: sinais gravados com horário; nenhuma nota muda; sinais não aparecem em rotas do candidato nem na verificação
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): registro de sinais de integridade`
+
+---
+
+#### T35: Sinal de resposta logo depois de voltar à aba
+
+**What**: Na confirmação da resposta da teoria, grava `QUICK_ANSWER_AFTER_RETURN` se a resposta veio até 10 s depois do retorno à aba.
+**Where**: `backend/src/integrity/quick-answer.ts`
+**Depends on**: T34
+**Reuses**: T34
+**Requirement**: INT-06
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: 9 s gera o sinal, 11 s não gera, sem troca de aba não gera
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): sinal de resposta rapida apos voltar a aba`
+
+---
+
+### Phase 6: API: code challenge - tarefas
+
+#### T36: Cliente do GitHub
+
+**What**: `GithubService` sobre Octokit: repo a partir de template, gravar arquivo, webhook, compare, runs, jobs, artefato e árvore de arquivos, com retry.
+**Where**: `backend/src/github/github.service.ts`
+**Depends on**: T35
+**Reuses**: Octokit
+**Requirement**: CHAL-02, CHAL-04, CHAL-12
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] Integração com nock para cada método, incluindo erro 422 e rate limit
 - [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: integration
+**Gate**: full
+
+**Commit**: `feat(api): cliente do github`
+
+---
+
+#### T37: Provisionar o desafio
+
+**What**: `POST .../challenge/start` (termo aceito), `/retry-provision` e o job `challenge.provision`; o prazo de 1 h só começa com repo e webhook prontos.
+**Where**: `backend/src/challenge/provision.job.ts`
+**Depends on**: T36
+**Reuses**: T36
+**Requirement**: CHAL-01, CHAL-02, CHAL-03, CHAL-04, CHAL-05, CHAL-06
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: um teste por requisito, incluindo falha na criação do webhook sem prazo iniciado
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): provisionar repositorio do desafio`
+
+---
+
+#### T38: Webhook de push
+
+**What**: `POST /webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
+**Where**: `backend/src/webhooks/github-webhook.controller.ts`
+**Depends on**: T37
+**Reuses**: `@octokit/webhooks`
+**Requirement**: CHAL-08, CHAL-16, CHAL-22
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: HMAC inválido → 401; push dentro e fora do prazo; force-push não muda etapa já concluída
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): webhook de push`
+
+---
+
+#### T39: Enviar etapa
+
+**What**: `POST .../steps/:n/submit` e o job `challenge.evaluate-step` usando `judgeSubmission`.
+**Where**: `backend/src/challenge/evaluate-step.job.ts`
+**Depends on**: T38
+**Reuses**: T18, T36
+**Requirement**: CHAL-09, CHAL-10, CHAL-12, CHAL-13, CHAL-14, CHAL-15, CHAL-20, CHAL-21, CHAL-23, CHAL-25
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: um teste por requisito; nenhuma escrita no repositório depois do commit de configuração
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): envio e avaliacao de etapa`
+
+---
+
+#### T40: Pipeline em andamento e não encontrado
+
+**What**: Reavaliação no webhook `workflow_run` e o job `challenge.pipeline-timeout` (10 min).
+**Where**: `backend/src/challenge/pipeline-timeout.job.ts`
+**Depends on**: T39
+**Reuses**: T39
+**Requirement**: CHAL-11, CHAL-24
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: run rodando → aguardando; run concluído reavalia; sem run em 10 min → não encontrado
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): acompanhamento do pipeline`
+
+---
+
+#### T41: Encerrar o desafio
+
+**What**: `POST .../challenge/finish`, job `deadline.challenge` e `challenge.close`: SHA final, sinal de commit concentrado, `ANALYZING`.
+**Where**: `backend/src/challenge/close.job.ts`
+**Depends on**: T40
+**Reuses**: T38
+**Requirement**: CHAL-17, INT-02
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: finalizar e prazo vencido fixam o último SHA no prazo; commit com 81% das linhas gera o sinal e com 80% não
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): encerramento do desafio`
+
+---
+
+#### T42: Estado do desafio
+
+**What**: `GET .../challenge` com tempo restante, etapas e status de cada envio.
+**Where**: `backend/src/challenge/challenge.controller.ts`
+**Depends on**: T41
+**Reuses**: -
+**Requirement**: CHAL-05, CHAL-11, CHAL-13
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: cada status de etapa aparece com os dados do contrato
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): estado do desafio`
+
+---
+
+#### T43: Refazer o desafio
+
+**What**: Refação cria novo `ChallengeRun` com nova seed e novo repositório.
+**Where**: `backend/src/challenge/retry.service.ts`
+**Depends on**: T42
+**Reuses**: T15, T37
+**Requirement**: CHAL-19
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: 2ª tentativa com seed e repo diferentes
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): refacao do desafio`
+
+---
+
+### Phase 7: Serviço de IA - tarefas
+
+#### T44: Cliente do Claude
+
+**What**: Wrapper do SDK `anthropic`: modelo por variável de ambiente, `output_config.format` com schema do Pydantic, `cache_control` no prefixo, custo em `usage`, `stop_reason` diferente de `end_turn` vira erro 502.
+**Where**: `ai/app/llm/claude.py`
+**Depends on**: T12
+**Reuses**: SDK `anthropic`
+**Requirement**: REV-06
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Testes com o SDK simulado: schema enviado, custo calculado, recusa vira erro
+- [x] Gate passa: `cd ai && uv run pytest`
+
+**Tests**: unit
+**Gate**: quick-ai
+
+**Commit**: `feat(ai): cliente do claude com saida estruturada`
+
+---
+
+#### T45: Revisão de código
+
+**What**: `POST /v1/review`: rubrica base + critério da trilha, nota 0-40, citações de arquivo e linhas, pontos de investigação; contagem com `count_tokens` e corte em 60 mil tokens (fora de `allowedPaths` primeiro, depois os maiores), devolvendo `omittedFiles`.
+**Where**: `ai/app/review.py`
+**Depends on**: T44
+**Reuses**: T44
+**Requirement**: REV-02, REV-03, REV-07
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Um teste por requisito; critério da trilha muda com a trilha; código enviado como dado delimitado
+- [x] Gate passa: `cd ai && uv run pytest`
+
+**Tests**: unit
+**Gate**: quick-ai
+
+**Commit**: `feat(ai): revisao de codigo`
+
+---
+
+#### T46: Pergunta da defesa
+
+**What**: `POST /v1/defense/question`: pergunta citando arquivo e trecho do código, considerando o histórico.
+**Where**: `ai/app/defense_question.py`
+**Depends on**: T45
+**Reuses**: T44
+**Requirement**: DEF-04
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Teste: anchor aponta para arquivo e linhas existentes; histórico entra no pedido
+- [x] Gate passa: `cd ai && uv run pytest`
+
+**Tests**: unit
+**Gate**: quick-ai
+
+**Commit**: `feat(ai): pergunta da defesa`
+
+---
+
+#### T47: Avaliação da defesa
+
+**What**: `POST /v1/defense/evaluate`: nota por critério com justificativa citando as respostas; instrução para julgar só o conteúdo técnico.
+**Where**: `ai/app/defense_evaluate.py`
+**Depends on**: T46
+**Reuses**: T44
+**Requirement**: DEF-09, DEF-10
+**Owner**: Matheus (IA, conteúdo e templates)
+
+> **Decidido em 2026-12-09 (opção A):** a rubrica da defesa (DEF-08: descrições e pesos 25/25/20/15/15) fica no `ai`, e o `/v1/defense/evaluate` não recebe `rubric`. O `maxScore` de cada critério na resposta leva o peso ao `backend`. Registrado no `context.md`, "Revisão do contrato api ↔ ai".
+
+**Done when**:
+
+- [x] Um teste por requisito
+- [x] Gate passa: `cd ai && uv run pytest`
+
+**Tests**: unit
+**Gate**: quick-ai
+
+**Commit**: `feat(ai): avaliacao da defesa`
+
+---
+
+#### T48: Eval de qualidade do Haiku
+
+**What**: `ai/evals/`: ~10 soluções de exemplo da trilha AI Engineer, ordenadas, e o script que confere se a ordem das notas se mantém. Roda à mão antes da demo, com a API real.
+**Where**: `ai/evals/run_eval.py`
+**Depends on**: T47
+**Reuses**: T45, T47
+**Requirement**: REV-07
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [ ] Script imprime a ordem esperada e a obtida; decisão Haiku/Sonnet registrada no `context.md`
+
+**Tests**: none
+**Gate**: build
+
+**Commit**: `feat(ai): eval de qualidade dos avaliadores`
+
+---
+
+### Phase 8: API: análise, defesa, resultado e certificado - tarefas
+
+#### T49: Análise do código
+
+**What**: Job `analysis.run` e `GET .../analysis`: arquivos de código do SHA final e `allowedPaths`, chamada ao `/v1/review` (o corte em 60 mil tokens é do `ai`), gravação de `omittedFiles`, nota do desafio, teto de custo.
+**Where**: `backend/src/review/analysis.job.ts`
+**Depends on**: T43, T47
+**Reuses**: T19, T27, `packages/ai-client`
+**Requirement**: REV-01, REV-04, REV-05, REV-06
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e com o `ai` simulado: um teste por requisito; teto de custo atingido pausa
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): analise do codigo pela ia`
+
+---
+
+#### T50: Conduzir a defesa
+
+**What**: `POST .../defense/start`, `GET .../defense`, `POST .../defense/answer` e o job `defense.question`.
+**Where**: `backend/src/defense/defense.controller.ts`
+**Depends on**: T49
+**Reuses**: `packages/ai-client`
+**Requirement**: DEF-01, DEF-03, DEF-05, DEF-13
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: 6 perguntas uma por vez (3 no modo demo); recarregar mostra a conversa e o tempo restante
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): conducao da defesa`
+
+---
+
+#### T51: Prazos da defesa
+
+**What**: Jobs `deadline.defense-start` (24 h) e `deadline.defense-answer`, também aplicados na leitura.
+**Where**: `backend/src/defense/defense-deadline.job.ts`
+**Depends on**: T50
+**Reuses**: T15, T27
+**Requirement**: DEF-02, DEF-06, DEF-14
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: defesa não iniciada em 24 h reprova a etapa; resposta vencida fica vazia; 2ª tentativa ganha nova janela
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): prazos da defesa`
+
+---
+
+#### T52: Avaliar a defesa
+
+**What**: Job `defense.evaluate`: nota por critério, reprovação abaixo de 60 e refação com novas perguntas sobre o mesmo SHA.
+**Where**: `backend/src/defense/evaluate.job.ts`
+**Depends on**: T51
+**Reuses**: T19
+**Requirement**: DEF-08, DEF-09, DEF-11, DEF-12
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: um teste por requisito
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): avaliacao da defesa`
+
+---
+
+#### T53: Resultado final
+
+**What**: Job `results.finalize` e `GET .../result` com a decomposição das notas.
+**Where**: `backend/src/results/results.controller.ts`
+**Depends on**: T52
+**Reuses**: T19, T15
+**Requirement**: RES-01, RES-02, RES-03, RES-04, INT-03
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: aprovado, reprovado por nota final, carência iniciada; sinais não alteram o resultado
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): resultado consolidado`
+
+---
+
+#### T54: Emitir certificado
+
+**What**: Job `certificates.issue`, trava de role e `GET /.well-known/skillproof-signing-key`.
+**Where**: `backend/src/certificates/issue.job.ts`
+**Depends on**: T53
+**Reuses**: T20
+**Requirement**: CERT-01, CERT-02, CERT-03, CERT-05
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: um teste por requisito
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): emissao do certificado`
+
+---
+
+#### T55: PDF do certificado
+
+**What**: `GET /v1/certificates/:code/pdf` com pdfkit e QR code, no idioma do `Accept-Language`.
+**Where**: `backend/src/certificates/pdf.service.ts`
+**Depends on**: T54
+**Reuses**: `pdfkit`, `qrcode`
+**Requirement**: CERT-04, I18N-01, I18N-02
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [x] e2e: PDF de uma página com nome, trilha, datas, notas por etapa, SHA, código e QR para `/verify/<código>`; textos em pt e en
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1489,7 +2738,7 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: revogado aparece na verificação; sem motivo → 400 (parcial: o 400, o 404, o 409 e a gravação de `revokedAt` e do motivo estão provados, e o detalhe do admin mostra REVOKED; "aparece na verificação" fica para a T56, que ainda não existe)
+- [x] e2e: revogado aparece na verificação; sem motivo → 400 (o 400, o 404, o 409 e a gravação de `revokedAt` e do motivo estão em `admin-revoke.e2e-spec.ts`, o detalhe do admin mostra REVOKED, e "aparece na verificação" está provado em `verification.e2e-spec.ts` (ADM-03, T56): REVOKED com só o cabeçalho)
 - [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
