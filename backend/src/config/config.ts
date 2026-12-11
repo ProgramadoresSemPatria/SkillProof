@@ -63,7 +63,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   const cookieSecure = cookieSecureRaw === 'true';
 
-  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret);
+  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret, env.CERT_SIGNING_KEY);
 
   // Chave AES-256-GCM do token do GitHub (GH-02): 32 bytes em base64.
   const tokenKey = Buffer.from(required(env, 'GITHUB_TOKEN_KEY'), 'base64');
