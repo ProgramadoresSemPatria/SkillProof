@@ -747,6 +747,10 @@
       "VALID": "Valid",
       "REVOKED": "Revoked",
       "EXPIRED": "Expired"
+    },
+    "statusNote": {
+      "REVOKED": "This certificate has been revoked and is no longer valid as proof.",
+      "EXPIRED": "This certificate is past its validity date."
     }
   },
   "Result": {
