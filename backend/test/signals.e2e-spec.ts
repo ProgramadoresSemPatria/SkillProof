@@ -16,6 +16,7 @@ describe('T34 registro de sinais de integridade', () => {
     await prisma.adminAlert.deleteMany();
     await prisma.defenseSession.deleteMany();
     await prisma.refreshToken.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
   }
@@ -96,6 +97,7 @@ describe('T34 registro de sinais de integridade', () => {
   });
 
   it('404 sem tentativa ativa', async () => {
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     expect((await send({ kind: 'TAB_SWITCH', stage: 'THEORY', at })).status).toBe(404);
   });

@@ -30,6 +30,7 @@ describe('T35 sinal de resposta logo depois de voltar à aba', () => {
     await prisma.adminAlert.deleteMany();
     await prisma.defenseSession.deleteMany();
     await prisma.refreshToken.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
     await prisma.question.deleteMany();
