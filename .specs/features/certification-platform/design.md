@@ -280,7 +280,7 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 - **Location**: `ai/`
 - **Interfaces** (modelos Pydantic, publicados em OpenAPI):
   - `POST /v1/review` - entrada: `track`, `locale`, `statement`, `rubric`, `seed`, `files[{path, content}]`, `allowedPaths`, `testResults`. Saída: `criteria[{id, score, maxScore, justification, citations[{path, startLine, endLine}]}]`, `score` (0-40), `summary`, `investigationPoints[{path, startLine, endLine, topic}]`, `omittedFiles`, `usage`.
-  - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer}]`, `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `usage`.
+  - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer}]`, `previousQuestions` (perguntas da tentativa anterior da defesa, para não repetir, DEF-12; vazio na 1ª), `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `usage`.
   - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{index, question, anchor, answer}]`. A rubrica (descrições e pesos 25/25/20/15/15) fica no `ai`; o `backend` recebe os pesos no `maxScore` de cada critério. Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `turnAssessments`, `usage`.
   - `usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsdMicros`, `model`.
   - `GET /healthz`.
