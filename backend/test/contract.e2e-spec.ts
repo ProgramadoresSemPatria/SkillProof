@@ -23,6 +23,7 @@ const IMPLEMENTED_OPERATIONS: Array<{ method: 'get' | 'post'; path: string; stat
   { method: 'post', path: '/v1/attempts/current/theory/start', status: '200' },
   { method: 'get', path: '/v1/attempts/current/theory', status: '200' },
   { method: 'post', path: '/v1/attempts/current/theory/answer', status: '200' },
+  { method: 'get', path: '/v1/admin/attempts', status: '200' },
 ];
 
 // As três que devolvem o shape `Me` no corpo (signup, login, /me); refresh e
@@ -84,6 +85,9 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/attempts/current/theory/answer', status: '401' },
   { method: 'post', path: '/v1/attempts/current/theory/answer', status: '404' },
   { method: 'post', path: '/v1/attempts/current/theory/answer', status: '409' },
+  { method: 'get', path: '/v1/admin/attempts', status: '400' },
+  { method: 'get', path: '/v1/admin/attempts', status: '401' },
+  { method: 'get', path: '/v1/admin/attempts', status: '403' },
 ];
 
 describe('T11 contrato OpenAPI', () => {
