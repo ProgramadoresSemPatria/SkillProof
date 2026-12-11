@@ -112,6 +112,7 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/attempts/current/theory/start', status: '401' },
   { method: 'post', path: '/v1/attempts/current/theory/start', status: '404' },
   { method: 'post', path: '/v1/attempts/current/theory/start', status: '409' },
+  { method: 'post', path: '/v1/attempts/current/theory/start', status: '503' },
   { method: 'get', path: '/v1/attempts/current/theory', status: '401' },
   { method: 'get', path: '/v1/attempts/current/theory', status: '404' },
   { method: 'post', path: '/v1/attempts/current/theory/answer', status: '400' },

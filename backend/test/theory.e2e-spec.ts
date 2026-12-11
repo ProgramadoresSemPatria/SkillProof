@@ -177,6 +177,16 @@ describe('T32 T33 fluxo e vencimento da teoria', () => {
     expect((await start()).status).toBe(409);
   });
 
+  it('THEO-01 trilha com menos de 40 questões ativas responde 503 SERVICE_UNAVAILABLE sem vazar detalhes e sem criar sessão', async () => {
+    await prisma.question.deleteMany({ where: { id: { gt: 'fs-039' } } });
+    const res = await start();
+    expect(res.status).toBe(503);
+    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(res.body).toEqual({ type: 'about:blank', title: 'Trilha sem questões suficientes', status: 503, code: 'SERVICE_UNAVAILABLE' });
+    expect(JSON.stringify(res.body)).not.toMatch(/mínimo|39/);
+    expect(await prisma.theorySession.count({ where: { attemptId } })).toBe(0);
+  });
+
   it('THEO-11 nenhuma resposta da API contém a alternativa correta', async () => {
     const bodies = [(await start()).body, (await read()).body];
     const { index, optionId } = await option(false);
