@@ -51,6 +51,7 @@ const IMPLEMENTED_OPERATIONS: Array<{ method: 'get' | 'post'; path: string; stat
   { method: 'post', path: '/v1/attempts/current/challenge/start', status: '202' },
   { method: 'post', path: '/v1/attempts/current/challenge/retry-provision', status: '202' },
   { method: 'get', path: '/v1/attempts/current/result', status: '200' },
+  { method: 'post', path: '/webhooks/github', status: '202' },
   { method: 'get', path: '/.well-known/skillproof-signing-key', status: '200' },
   { method: 'get', path: '/v1/certificates/mine', status: '200' },
   { method: 'get', path: '/v1/certificates/{code}/pdf', status: '200' },
@@ -145,6 +146,7 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/attempts/current/challenge/retry-provision', status: '401' },
   { method: 'post', path: '/v1/attempts/current/challenge/retry-provision', status: '404' },
   { method: 'post', path: '/v1/attempts/current/challenge/retry-provision', status: '409' },
+  { method: 'post', path: '/webhooks/github', status: '401' },
   { method: 'get', path: '/v1/attempts/current/result', status: '401' },
   { method: 'get', path: '/v1/attempts/current/result', status: '404' },
   { method: 'get', path: '/v1/certificates/mine', status: '401' },
@@ -173,7 +175,11 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
 ];
 
 // Rotas na raiz, fora do /v1 (CERT-03).
-const ROOT_ROUTES = ['/.well-known/skillproof-signing-key'];
+// Rotas fora do /v1 e o método que o contrato documenta nelas; o Nest monta o fallback de 404 para os outros métodos.
+const ROOT_ROUTES = [
+  { path: '/.well-known/skillproof-signing-key', method: 'get' },
+  { path: '/webhooks/github', method: 'post' },
+];
 
 interface RouteLayer {
   rawPath?: string | string[];
@@ -296,7 +302,7 @@ function registeredOperations(app: INestApplication): string[] {
         for (const routePath of paths(layer.route.path)) {
           // Rota excluída do prefixo (`setGlobalPrefix(..., { exclude })`): o Nest monta nela o handler de 404 para os
           // outros métodos. É o fallback interno, como o `*path` do /v1; a rota real (GET) continua sendo coletada.
-          if (!prefix && ROOT_ROUTES.includes(routePath) && layer.route.methods.post) continue;
+          if (!prefix && ROOT_ROUTES.some((root) => root.path === routePath && Object.entries(layer.route!.methods).some(([m, on]) => on && m !== root.method))) continue;
           for (const [method, enabled] of Object.entries(layer.route.methods)) {
             if (!enabled) continue;
             // O Nest registra esse wildcard interno para responder 404.
@@ -474,7 +480,7 @@ describe('T11 contrato OpenAPI', () => {
       return result;
     });
 
-    const infrastructure = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const infrastructure = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       infrastructure.setGlobalPrefix('v1');
       infrastructure.use(cookieParser());
@@ -571,7 +577,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 detecta rota HTTP implementada ausente do Swagger e preserva rota documentada', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       await probe.init();
@@ -592,7 +598,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita filtro global que transforma rota inexistente em endpoint', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       probe.useGlobalFilters({
@@ -610,7 +616,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita filtro permitido com comportamento substituído', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       const filter = new ProblemDetailsFilter();
@@ -638,7 +644,7 @@ describe('T11 contrato OpenAPI', () => {
     @Module({ controllers: [ShadowController] })
     class ShadowModule {}
 
-    const probe = await NestFactory.create(ShadowModule, { logger: false });
+    const probe = await NestFactory.create(ShadowModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       await probe.init();
@@ -653,7 +659,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it.each(['/', '/v1/middleware-endpoint'])('T11 rejeita middleware não reconhecido em %s', async (mount) => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       probe.use(mount, function cookieParser(_request: unknown, response: { end: (body: string) => void }) {
@@ -672,7 +678,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita middleware de infraestrutura duplicado', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       probe.use(cookieParser());
@@ -685,7 +691,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita middleware não reconhecido mesmo quando apenas encaminha a requisição', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       probe.use('/v1/middleware', (_request: unknown, _response: unknown, next: () => void) => next());
@@ -697,7 +703,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita endpoint em middleware de router aninhado', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       const router = new ExpressAdapter().getInstance().router;
@@ -713,7 +719,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita middleware que possui uma propriedade stack sem ser router', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       const handler = Object.assign(
@@ -730,7 +736,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita router com dispatch substituído', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       const router = new ExpressAdapter().getInstance().router;
@@ -746,7 +752,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita configuração estática do Swagger que expõe outra pasta', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       probe.use(cookieParser());
@@ -762,7 +768,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita configuração CORS que responde como endpoint', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       probe.enableCors((
@@ -781,7 +787,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita configuração não aprovada do cookie parser', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       probe.use(cookieParser('different-secret'));
@@ -793,7 +799,7 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita body parser configurado para responder como endpoint', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       const options = {
@@ -816,8 +822,8 @@ describe('T11 contrato OpenAPI', () => {
   });
 
   it('T11 rejeita substituição de handler estático mesmo com código idêntico', async () => {
-    const probe = await NestFactory.create(CoverageProbeModule, { logger: false });
-    const replacement = await NestFactory.create(CoverageProbeModule, { logger: false });
+    const probe = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
+    const replacement = await NestFactory.create(CoverageProbeModule, { logger: false, rawBody: true });
     try {
       probe.setGlobalPrefix('v1');
       replacement.setGlobalPrefix('v1');
