@@ -92,10 +92,10 @@
 ### Matheus
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: banco de questões da T65 no repositório privado. T66 mergeada (PR #137). T65 entregue (PR #136), com o critério aberto até a T31. T48 em stand-by a pedido do Matheus (PR #19)
-- **Completed**: T3, T10, T12, T44 a T47, T61 a T64 (trilha AI Engineer, PR #134), T65 (PR #136), T66 (trilha Full Stack, PR #137) e o CI do `ai/` (PR #36). O banco de questões da T65 (46 questões, com gabarito) está em `ProgramadoresSemPatria/repo-privado-matheus` (`ai-engineer/questions.yaml`, conferido igual ao arquivo local); o clone fica em `C:\Users\mathe\Projects\Skillproof\repo-privado-matheus`
+- **Phase / Task**: T68 (template Data Engineer) feita, PR para a `develop` aberto. T65 entregue (PR #136), com o critério aberto até a T31. T48 em stand-by a pedido do Matheus (PR #19)
+- **Completed**: T3, T10, T12, T44 a T47, T61 a T64 (trilha AI Engineer, PR #134), T65 (PR #136), T66 (trilha Full Stack, PR #137), T68 (trilha Data Engineer: ETL de CSVs para DuckDB como CLI; o grader lê o `warehouse.duckdb` em outro container; 21 testes caixa-preta, conferido também com Docker) e o CI do `ai/` (PR #36). O banco de questões da T65 (46 questões, com gabarito) está em `ProgramadoresSemPatria/repo-privado-matheus` (`ai-engineer/questions.yaml`, conferido igual ao arquivo local); o clone fica em `C:\Users\mathe\Projects\Skillproof\repo-privado-matheus`
 - **In-progress** (file:line): none
-- **Next step**: T68 (template Data Engineer). T67 e T69: o `questions.yaml` de cada trilha vai para o repositório privado, em `full-stack/` e `data-engineer/`
+- **Next step**: T67 e T69 (conteúdo Full Stack e Data Engineer). O `challenge.yaml` da Data Engineer usa os marcadores `{{delimiter}}`, `{{decimalSeparator}}` e `{{dateFormat}}`; os status válidos ficam só no `skillproof.config.json`. Nas duas: o `questions.yaml` de cada trilha vai para o repositório privado, em `full-stack/` e `data-engineer/`
 - **Blockers**: O critério da T65 pede `pnpm content:sync` (T31, Caio). Para o Caio: a T31 lê `content/<trilha>/questions.yaml`, que no repositório público fica no `.gitignore`; o `deploy.yml` (T87) precisa clonar `ProgramadoresSemPatria/repo-privado-matheus` com uma credencial só de leitura (deploy key como secret) e copiar os bancos antes do sync; os testes usam `content/_example/questions.yaml`; as instruções da AI Engineer usam `{{maxOutputTokens}}`; no CHAL-10, a união dos `allowedFiles` das etapas 1 a N vale para as duas trilhas. `ANTHROPIC_API_KEY` ausente (T48). `EVALUATE_MODEL` e `INTERVIEW_MODEL` sem default. Divergência do 413 segue com o Caio
 - **Uncommitted files**: a marcação da T8 no `tasks.md`, que é do Matheus, guardada em `git stash` ("T8 marcada pelo Matheus")
-- **Branch**: docs/banco-de-questoes-privado
+- **Branch**: feat/template-data-engineer
