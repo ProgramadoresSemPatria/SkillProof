@@ -420,7 +420,28 @@
       "resume": "Resume attempt",
       "resetCooldown": "Reset cooldown",
       "revoke": "Revoke certificate",
-      "error": "Could not complete the action. Check the current state and try again."
+      "resumed": "Attempt resumed.",
+      "cooldownReset": "Cooldown reset."
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "resume": {
+        "title": "Resume this attempt?",
+        "body": "It goes back to the stage where it was paused, with the time that was left, and open technical alerts are resolved.",
+        "confirm": "Resume attempt"
+      },
+      "resetCooldown": {
+        "title": "Reset the cooldown?",
+        "body": "The candidate will be able to start a new attempt right now, without waiting for the cooldown to end.",
+        "confirm": "Reset cooldown"
+      }
+    },
+    "errors": {
+      "INVALID_TRANSITION": "The attempt is no longer paused. Check the current state.",
+      "NOT_FOUND": "Attempt or user not found. Reload the page.",
+      "FORBIDDEN": "You do not have permission for this action.",
+      "UNAUTHENTICATED": "Your session expired. Sign in again.",
+      "UNKNOWN": "Could not complete the action. Check the current state and try again."
     },
     "scores": {
       "title": "Scores",

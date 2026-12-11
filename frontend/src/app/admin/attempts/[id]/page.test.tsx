@@ -88,6 +88,7 @@ describe('detalhe da tentativa no admin', () => {
   afterEach(() => {
     fetchMock.mockReset();
     vi.mocked(toast.error).mockClear();
+    vi.mocked(toast.success).mockClear();
     vi.unstubAllGlobals();
   });
 
@@ -116,7 +117,7 @@ describe('detalhe da tentativa no admin', () => {
     expect(screen.queryByRole('button', { name: 'Zerar carência' })).not.toBeInTheDocument();
   });
 
-  it('ADM-04 zerar a carência chama a API e recarrega', async () => {
+  it('ADM-04 zerar a carência pede confirmação, chama a API, avisa e recarrega', async () => {
     const comCarencia = { ...DETALHE, user: { ...DETALHE.user, cooldownUntil: FUTURO } };
     fetchMock
       .mockResolvedValueOnce(Response.json(comCarencia))
@@ -125,13 +126,33 @@ describe('detalhe da tentativa no admin', () => {
     await renderDetail();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Zerar carência' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Zerar a carência?' }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(dialog.getByRole('button', { name: 'Zerar carência' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     expect(request(1).method).toBe('POST');
     expect(request(1).url).toContain(`/api/v1/admin/users/${USER_ID}/reset-cooldown`);
+    expect(toast.success).toHaveBeenCalledWith('Carência zerada.', expect.anything());
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Zerar carência' })).not.toBeInTheDocument(),
     );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('cancelar a confirmação não chama a API e devolve o foco ao botão', async () => {
+    const comCarencia = { ...DETALHE, user: { ...DETALHE.user, cooldownUntil: FUTURO } };
+    fetchMock.mockResolvedValue(Response.json(comCarencia));
+    await renderDetail();
+
+    const opener = await screen.findByRole('button', { name: 'Zerar carência' });
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('ADM-03 revogar exige motivo: vazio não chama a API', async () => {
@@ -271,7 +292,7 @@ describe('detalhe da tentativa no admin', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('ATT-10 tentativa pausada mostra "Retomar" e atualiza com a resposta', async () => {
+  it('ATT-10 tentativa pausada: retomar pede confirmação, avisa e atualiza', async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json(PAUSADA))
       .mockResolvedValueOnce(Response.json({ ...PAUSADA, status: 'DEFENSE', pausedFrom: null }))
@@ -280,25 +301,36 @@ describe('detalhe da tentativa no admin', () => {
 
     expect(screen.queryByRole('button', { name: 'Revogar certificado' })).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Retomar tentativa' }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Retomar esta tentativa?' })).getByRole('button', { name: 'Retomar tentativa' }));
 
     await waitFor(() => expect(request(1).url).toContain(`/api/v1/admin/attempts/${ID}/resume`));
     expect(request(1).method).toBe('POST');
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Retomar tentativa' })).not.toBeInTheDocument(),
     );
+    expect(toast.success).toHaveBeenCalledWith('Tentativa retomada.', expect.anything());
   });
 
-  it('retomar recusado com 409 avisa e relê o estado', async () => {
+  it.each([
+    [409, 'INVALID_TRANSITION', 'A tentativa não está mais pausada.'],
+    [404, 'NOT_FOUND', 'Tentativa ou usuário não encontrado.'],
+    [403, 'FORBIDDEN', 'Você não tem permissão para esta ação.'],
+    [500, 'SERVICE_UNAVAILABLE', 'Não foi possível concluir a ação.'],
+  ])('retomar recusado com %i %s mostra a mensagem do código e relê o estado', async (status, code, message) => {
     fetchMock
       .mockResolvedValueOnce(Response.json(PAUSADA))
-      .mockResolvedValueOnce(problem(409, 'INVALID_TRANSITION'))
+      .mockResolvedValueOnce(problem(status, code))
       .mockResolvedValueOnce(Response.json(PAUSADA));
     await renderDetail();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Retomar tentativa' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retomar tentativa' }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Não foi possível concluir a ação'), expect.anything()));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message, expect.anything()));
+    expect(toast.success).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('ADM-05 403 e 404 têm mensagem própria', async () => {

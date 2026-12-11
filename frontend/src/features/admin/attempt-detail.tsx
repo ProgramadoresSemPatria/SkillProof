@@ -5,7 +5,8 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
-import { notifyError } from '@/lib/notify';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import { ConfirmDialog, type ConfirmAction } from './confirm-dialog';
 import { RevokeDialog } from './revoke-dialog';
 import { StatusBadge } from './status-badge';
 
@@ -22,6 +23,9 @@ type SignalSummary = Detail['signals']['summary'][number];
 
 const ADMIN_HREF = '/admin';
 
+/** Códigos de erro das ações do admin que têm texto próprio em `Admin.errors`. */
+const ACTION_ERROR_CODES = ['INVALID_TRANSITION', 'NOT_FOUND', 'FORBIDDEN', 'UNAUTHENTICATED'];
+
 const SCORES = ['theory', 'challenge', 'defense', 'final'] as const;
 
 const actionClass =
@@ -35,6 +39,7 @@ export function AttemptDetail({ id }: { id: string }) {
   const [state, setState] = useState<LoadState>('loading');
   const [pending, setPending] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  const [confirming, setConfirming] = useState<ConfirmAction | null>(null);
   const [revokeError, setRevokeError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -60,23 +65,36 @@ export function AttemptDetail({ id }: { id: string }) {
     void load();
   }, [load]);
 
-  /** Roda uma ação do admin; em caso de sucesso recarrega, porque o estado mudou no servidor. */
-  async function run(action: () => Promise<{ response: Response }>) {
-    if (pending) {
+  /** Código do `application/problem+json` da API; só os que têm mensagem própria, o resto vira `UNKNOWN`. */
+  function errorMessage(error: unknown) {
+    const code = (error as { code?: string } | undefined)?.code;
+    return t(`errors.${code && ACTION_ERROR_CODES.includes(code) ? code : 'UNKNOWN'}`);
+  }
+
+  /** Roda a ação confirmada; sempre relê o detalhe, porque o estado real pode ser outro mesmo numa recusa (409). */
+  async function run(action: ConfirmAction) {
+    if (pending || !data) {
       return;
     }
     setPending(true);
     try {
-      const { response } = await action();
-      if (!response.ok) {
-        notifyError(t('actions.error'));
+      const { response, error } =
+        action === 'resume'
+          ? await browserApi().POST('/v1/admin/attempts/{id}/resume', { params: { path: { id } } })
+          : await browserApi().POST('/v1/admin/users/{id}/reset-cooldown', {
+              params: { path: { id: data.user.id } },
+            });
+      if (response.ok) {
+        notifySuccess(t(action === 'resume' ? 'actions.resumed' : 'actions.cooldownReset'));
+      } else {
+        notifyError(errorMessage(error));
       }
-      // Mesmo numa recusa (ex.: 409) o estado real pode ser outro; vale reler.
       await load();
     } catch {
-      notifyError(t('actions.error'));
+      notifyError(t('errors.UNKNOWN'));
     } finally {
       setPending(false);
+      setConfirming(null);
     }
   }
 
@@ -181,17 +199,7 @@ export function AttemptDetail({ id }: { id: string }) {
             <button
               type="button"
               disabled={pending}
-              onClick={() =>
-                void run(async () => {
-                  const result = await browserApi().POST('/v1/admin/attempts/{id}/resume', {
-                    params: { path: { id } },
-                  });
-                  if (result.data) {
-                    setData(result.data);
-                  }
-                  return result;
-                })
-              }
+              onClick={() => setConfirming('resume')}
               className={actionClass}
             >
               {t('actions.resume')}
@@ -201,13 +209,7 @@ export function AttemptDetail({ id }: { id: string }) {
             <button
               type="button"
               disabled={pending}
-              onClick={() =>
-                void run(() =>
-                  browserApi().POST('/v1/admin/users/{id}/reset-cooldown', {
-                    params: { path: { id: data.user.id } },
-                  }),
-                )
-              }
+              onClick={() => setConfirming('resetCooldown')}
               className={actionClass}
             >
               {t('actions.resetCooldown')}
@@ -305,6 +307,16 @@ export function AttemptDetail({ id }: { id: string }) {
           </dl>
         </section>
       </div>
+
+      {confirming ? (
+        <ConfirmDialog
+          action={confirming}
+          candidate={data.user.name}
+          pending={pending}
+          onConfirm={() => void run(confirming)}
+          onCancel={() => setConfirming(null)}
+        />
+      ) : null}
 
       {revoking && data.certificate ? (
         <RevokeDialog
