@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Req, StreamableFile, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, Inject, Param, Req, StreamableFile, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards';
 import { DomainError } from '../common/domain-error';
@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { Locale } from '../review/domain/review';
 import { readPayload, verifyUrl } from './domain/payload';
 import { CODE_PATTERN } from './domain/signing';
+import { MyCertificateService } from './my-certificate.service';
 import { PdfService } from './pdf.service';
 
 const locale = (req: Request): Locale => (req.headers['accept-language']?.toLowerCase().startsWith('pt') ? 'pt' : 'en');
@@ -19,8 +20,17 @@ export class CertificatesController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly pdf: PdfService,
+    private readonly mine: MyCertificateService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
+
+  /** CERT-01/CERT-04: o certificado do usuário logado; sem certificado, 404 `CERTIFICATE_NOT_FOUND`. */
+  @Get('mine')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiContract('/v1/certificates/mine', 'get')
+  myCertificate(@Req() req: Request) {
+    return this.mine.mine(req.user!.sub);
+  }
 
   /** CERT-04: só o dono do certificado ou um admin baixa o PDF. */
   @Get(':code/pdf')
