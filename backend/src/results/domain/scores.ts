@@ -3,6 +3,7 @@ export const APPROVAL_MARK = 70;
 export const POINTS_PER_STEP = 20;
 export const MAX_STEPS = 3;
 export const MAX_REVIEW_SCORE = 40;
+export const STAGE_WEIGHTS = { theory: 0.2, challenge: 0.4, defense: 0.4 } as const;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 

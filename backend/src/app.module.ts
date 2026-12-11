@@ -15,9 +15,10 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ResultsModule } from './results/results.module';
 import { ReviewModule } from './review/review.module';
 import { TheoryModule } from './theory/theory.module';
+import { VerificationModule } from './verification/verification.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, HealthModule, AuthModule, GithubModule, JobsModule, AttemptsModule, IntegrityModule, TheoryModule, ReviewModule, DefenseModule, ResultsModule, CertificatesModule, AdminModule, ScheduleModule.forRoot()],
+  imports: [ConfigModule, PrismaModule, HealthModule, AuthModule, GithubModule, JobsModule, AttemptsModule, IntegrityModule, TheoryModule, ReviewModule, DefenseModule, ResultsModule, CertificatesModule, VerificationModule, AdminModule, ScheduleModule.forRoot()],
   // Fora do ConfigModule: o controller injeta APP_CONFIG, que vem de config.module (evita import circular).
   controllers: [ConfigController],
 })
