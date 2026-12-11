@@ -1662,7 +1662,9 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `pnpm content:sync` aceita o conteúdo
+- [x] `pnpm content:sync` aceita o conteúdo
+
+**Status (2026-12-11)**: `content/full-stack/challenge.yaml` com 6 variantes de `schedule` (slot, duração máxima, horário de funcionamento e intervalo) e as 3 etapas com instruções pt/en; `content/full-stack/rubric.yaml` com o critério da trilha, "Contrato da API e validação de entrada" (REV-07). As 46 questões pt/en ficam no repositório privado (`full-stack/questions.yaml`, commit `25c1e91`), no formato do sync (`answer`, `text: {pt, en}`). Validação: cada variante válida contra o `skillproof.config.schema.json` e a solução de referência passando 18/18 em todas; testes e `allowedFiles` de cada etapa iguais aos do grader e do `skillproof.config.json`; os cinco marcadores presentes no `STEPS.md` e nas instruções. No Postgres de e2e, com o banco copiado para `content/full-stack/`: `FULL_STACK: 46 questões, 46 versões novas` e, rodado de novo, `0 versões novas`.
 
 **Tests**: none
 **Gate**: build

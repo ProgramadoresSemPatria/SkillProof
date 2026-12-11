@@ -1,0 +1,159 @@
+# Code challenge da trilha Full Stack (CHAL-07).
+# O repositório nasce de templates/full-stack. A seed da tentativa escolhe uma
+# variante; a API grava os valores dela em skillproof.config.json e troca os
+# marcadores {{...}} do STEPS.md e das instruções abaixo (CHAL-03).
+# Limites das variantes: templates/full-stack/skillproof.config.schema.json
+# (slotMinutes 15 ou 30, maxDurationMinutes 120, 180 ou 240, openHour 6 a 10,
+# closeHour 17 a 22, bufferMinutes 0, 15, 30 ou 60).
+track: FULL_STACK
+template: templates/full-stack
+
+statement:
+  pt: |
+    Construa a API de reservas de salas, em 3 etapas:
+    1. Criar e listar com validação: aceitar só reservas válidas, no slot, na duração máxima e
+       no horário de funcionamento, e responder o campo com problema.
+    2. Conflito de horário: recusar a reserva que encosta em outra da mesma sala, respeitando o
+       intervalo entre reservas, sem gravar nada.
+    3. Cancelamento e idempotência: cancelar liberando o horário e repetir um pedido com a mesma
+       Idempotency-Key sem criar outra reserva.
+    Os valores da variante (slot, duração máxima, horário de funcionamento e intervalo) estão em
+    skillproof.config.json.
+  en: |
+    Build the room reservation API, in 3 steps:
+    1. Create and list with validation: accept only valid reservations, on the slot grid, within
+       the maximum duration and the opening hours, and report the offending field.
+    2. Time conflict: reject a reservation that runs into another one in the same room,
+       honoring the gap between reservations, without storing anything.
+    3. Cancellation and idempotency: cancel and free the slot, and replay a request with the same
+       Idempotency-Key without creating another reservation.
+    The variant values (slot, maximum duration, opening hours and gap) are in
+    skillproof.config.json.
+
+variants:
+  - id: a
+    schedule: { slotMinutes: 30, maxDurationMinutes: 120, openHour: 8, closeHour: 18, bufferMinutes: 15 }
+  - id: b
+    schedule: { slotMinutes: 15, maxDurationMinutes: 180, openHour: 7, closeHour: 19, bufferMinutes: 0 }
+  - id: c
+    schedule: { slotMinutes: 30, maxDurationMinutes: 240, openHour: 9, closeHour: 21, bufferMinutes: 30 }
+  - id: d
+    schedule: { slotMinutes: 15, maxDurationMinutes: 120, openHour: 10, closeHour: 17, bufferMinutes: 60 }
+  - id: e
+    schedule: { slotMinutes: 30, maxDurationMinutes: 180, openHour: 6, closeHour: 22, bufferMinutes: 15 }
+  - id: f
+    schedule: { slotMinutes: 15, maxDurationMinutes: 240, openHour: 8, closeHour: 20, bufferMinutes: 30 }
+
+steps:
+  - number: 1
+    title:
+      pt: Criar e listar com validação
+      en: Create and list with validation
+    instructions:
+      pt: |
+        `POST /reservations` com `{"roomId", "guest", "start", "end"}` cria a reserva e responde
+        `201` com `{"id", "roomId", "guest", "start", "end"}`. `GET /reservations` lista todas, e
+        `GET /reservations?roomId=...` só as da sala, em `{"reservations": [...]}` ordenadas por
+        `start`.
+
+        Valide em `src/validation.ts` e implemente as operações em `src/reservations.ts`. Um pedido
+        inválido responde `400` com `{"error": "VALIDATION_ERROR", "field"}`:
+
+        - `roomId` e `guest` são textos não vazios; `start` e `end`, datas válidas, com `end`
+          depois de `start` (senão, `field` = `end`).
+        - Início e fim caem em múltiplos de **{{slotMinutes}}** minutos.
+        - A duração é de no máximo **{{maxDurationMinutes}}** minutos (`field` = `end`).
+        - A reserva fica entre **{{openHour}}h** e **{{closeHour}}h** UTC: início antes da abertura
+          tem `field` = `start`; fim depois do fechamento, `field` = `end`.
+        - Uma sala que não existe responde `404` com `{"error": "ROOM_NOT_FOUND"}`.
+        - Leia esses valores de `skillproof.config.json` (`loadConfig()` em `src/config.ts`): os
+          testes geram salas, pessoas e datas novas a cada execução.
+      en: |
+        `POST /reservations` with `{"roomId", "guest", "start", "end"}` creates the reservation and
+        responds `201` with `{"id", "roomId", "guest", "start", "end"}`. `GET /reservations` lists
+        all of them, and `GET /reservations?roomId=...` only the room's, in
+        `{"reservations": [...]}` sorted by `start`.
+
+        Validate in `src/validation.ts` and implement the operations in `src/reservations.ts`. An
+        invalid request responds `400` with `{"error": "VALIDATION_ERROR", "field"}`:
+
+        - `roomId` and `guest` are non-empty strings; `start` and `end`, valid dates, with `end`
+          after `start` (otherwise, `field` = `end`).
+        - Start and end fall on multiples of **{{slotMinutes}}** minutes.
+        - The duration is at most **{{maxDurationMinutes}}** minutes (`field` = `end`).
+        - The reservation stays between **{{openHour}}h** and **{{closeHour}}h** UTC: a start
+          before opening has `field` = `start`; an end after closing, `field` = `end`.
+        - A room that does not exist responds `404` with `{"error": "ROOM_NOT_FOUND"}`.
+        - Read these values from `skillproof.config.json` (`loadConfig()` in `src/config.ts`): the
+          tests generate new rooms, guests and dates on every run.
+    allowedFiles: [src/validation.ts, src/reservations.ts, tests/mine.*.test.ts]
+    tests:
+      - test_creates_reservation
+      - test_lists_sorted_by_start
+      - test_rejects_missing_fields
+      - test_rejects_invalid_dates
+      - test_enforces_slot
+      - test_enforces_max_duration
+      - test_enforces_opening_hours
+      - test_unknown_room
+
+  - number: 2
+    title:
+      pt: Conflito de horário
+      en: Time conflict
+    instructions:
+      pt: |
+        Em `src/conflicts.ts`, encontre a reserva da mesma sala que conflita com a nova, e use em
+        `src/reservations.ts`.
+
+        - Duas reservas da mesma sala precisam de **{{bufferMinutes}}** minutos livres entre o fim
+          de uma e o início da outra.
+        - Um conflito responde `409` com `{"error": "RESERVATION_CONFLICT", "conflictId"}`, o id
+          da reserva existente, e não grava nada.
+        - Salas diferentes nunca conflitam.
+      en: |
+        In `src/conflicts.ts`, find the reservation in the same room that conflicts with the new
+        one, and use it in `src/reservations.ts`.
+
+        - Two reservations in the same room need **{{bufferMinutes}}** free minutes between the end
+          of one and the start of the other.
+        - A conflict responds `409` with `{"error": "RESERVATION_CONFLICT", "conflictId"}`, the id
+          of the existing reservation, and stores nothing.
+        - Different rooms never conflict.
+    allowedFiles: [src/conflicts.ts, src/reservations.ts, tests/mine.*.test.ts]
+    tests:
+      - test_rejects_overlap
+      - test_all_overlap_shapes
+      - test_conflict_not_stored
+      - test_buffer_between_reservations
+      - test_other_room_free
+
+  - number: 3
+    title:
+      pt: Cancelamento e idempotência
+      en: Cancellation and idempotency
+    instructions:
+      pt: |
+        - `DELETE /reservations/:id` responde `204` e libera o horário. Um id que não existe (ou já
+          cancelado) responde `404` com `{"error": "NOT_FOUND"}`.
+        - Com o header `Idempotency-Key`, repetir o mesmo pedido devolve `201` com a mesma reserva,
+          sem criar outra. A mesma chave com outro corpo responde `422` com
+          `{"error": "IDEMPOTENCY_KEY_REUSED"}`. Implemente a comparação em `src/idempotency.ts`.
+        - Ordem das checagens: validação, sala, idempotência e só então conflito, para que a
+          repetição de um pedido não conflite consigo mesma.
+      en: |
+        - `DELETE /reservations/:id` responds `204` and frees the slot. An id that does not exist
+          (or was already cancelled) responds `404` with `{"error": "NOT_FOUND"}`.
+        - With the `Idempotency-Key` header, replaying the same request returns `201` with the same
+          reservation, without creating another one. The same key with a different body responds
+          `422` with `{"error": "IDEMPOTENCY_KEY_REUSED"}`. Implement the comparison in
+          `src/idempotency.ts`.
+        - Order of the checks: validation, room, idempotency and only then conflict, so that a
+          replayed request does not conflict with itself.
+    allowedFiles: [src/idempotency.ts, src/reservations.ts, tests/mine.*.test.ts]
+    tests:
+      - test_cancel_frees_slot
+      - test_cancel_unknown
+      - test_idempotent_replay
+      - test_idempotency_key_reused
+      - test_independent_keys
