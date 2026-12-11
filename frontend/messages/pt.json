@@ -676,6 +676,7 @@
     "loadError": "Não foi possível carregar a defesa.",
     "retry": "Tentar de novo",
     "actionError": "Não foi possível concluir. Tente de novo.",
+    "answerGone": "Esta pergunta não está mais disponível. A resposta não foi registrada. Confira a pergunta atual.",
     "eyebrow": "Etapa 3 de 4",
     "pageTitle": "Defesa técnica",
     "start": {

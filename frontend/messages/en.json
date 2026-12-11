@@ -676,6 +676,7 @@
     "loadError": "Could not load the defense.",
     "retry": "Try again",
     "actionError": "Could not complete that. Try again.",
+    "answerGone": "This question is no longer available. Your answer was not recorded. Check the current question.",
     "eyebrow": "Stage 3 of 4",
     "pageTitle": "Technical defense",
     "start": {

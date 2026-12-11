@@ -319,6 +319,19 @@ describe('tela da defesa', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/result'));
   });
 
+  it('com a tentativa pausada (job parado), sai da espera e vai para o painel (ATT-09)', async () => {
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      return request.url.endsWith('/v1/me')
+        ? Response.json({ activeAttempt: { status: 'PAUSED' } })
+        : Response.json(GERANDO);
+    });
+    await renderDefense();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+    expect(screen.queryByText(/preparando a próxima pergunta/i)).not.toBeInTheDocument();
+  });
+
   it.each(['PASSED', 'FAILED'] as const)('segue para o resultado com a defesa em %s', async (status) => {
     fetchMock.mockImplementation(async () => Response.json({ ...AVALIANDO, status }));
     await renderDefense();
