@@ -17,7 +17,7 @@ import { MAX_STEPS } from '../results/domain/scores';
 
 export const MIN_QUESTIONS = 40;
 
-const TRACK_DIRS: Record<string, Track> = {
+export const TRACK_DIRS: Record<string, Track> = {
   'ai-engineer': 'AI_ENGINEER',
   'full-stack': 'FULL_STACK',
   'data-engineer': 'DATA_ENGINEER',

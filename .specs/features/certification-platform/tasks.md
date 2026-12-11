@@ -1277,8 +1277,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e com o `ai` simulado: um teste por requisito; teto de custo atingido pausa
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e com o `ai` simulado: um teste por requisito; teto de custo atingido pausa
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1510,7 +1510,7 @@ T88 → T89
 
 **Done when**:
 
-- [x] e2e: usuário sem carência inicia tentativa; retomada restaura os prazos (a retomada em `ANALYZING` e `EVALUATING` ainda não reenfileira o job que falhou: `analysis.run` e a avaliação da defesa são as T49 e T52, e os jobs de prazo da defesa são a T51)
+- [x] e2e: usuário sem carência inicia tentativa; retomada restaura os prazos (a retomada em `ANALYZING` reenfileira `analysis.run` desde a T49; a de `EVALUATING` ainda não reenfileira a avaliação da defesa, que é a T52, e os jobs de prazo da defesa são a T51)
 - [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
@@ -2537,4 +2537,6 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Settled mid-build:** 2026-12-10: T26-T60 do backend (sem T48) por sub-agentes, um lote por fase, uma branch por fase encadeada, commit local por task com tasks.md/spec.md marcados. - user: "scope=tudo, mode=subagents, commits=true, branches=por-fase"
 **Settled mid-build:** 2026-12-10: falha externa = 1 execução + 3 retries com backoff 2 s/8 s/32 s; pausa após a 4ª falha (design e spec linha 43), corrigir a T27. - user: "design"
 **Dispatched:** 2026-12-10 lote F4 (T26-T31) em feat/api-base-tentativa-t26-t31 a partir de 75bf29f - returned (24e06da..fea3e6a); lote F5 (T32-T35) a partir de fea3e6a - interrompido, parcial (T32-T33 em 0de8b9c; T34 revertida, T35 não iniciada). Pilha de PRs #116-#119 (stack #120); pendências na issue #121 e subissues #122-#127.
+**Settled mid-build:** 2026-12-11: Vandilson assume T49-T56 (#126); T36-T43 ficam com o Caio; a T49 lê o código por uma porta `ChallengeCodeSource` simulada nos testes, que a T36 implementa sobre o Octokit; dois PRs (T49-T53 e T21+T54-T56). Precedência do status do certificado (T21): INVALID_SIGNATURE > REVOKED > EXPIRED > VALID. - user: "sim, pode seguir assim, precedência aprovada"
+**Dispatched:** 2026-12-11 lote F8 (T49-T56 + T21) em feat/api-analise-defesa-certificado-126 a partir de aa080ca - em andamento.
 **Walked:** none

@@ -36,3 +36,8 @@ process.env.GITHUB_CLIENT_ID = 'test-client-id';
 process.env.GITHUB_CLIENT_SECRET = 'test-client-secret';
 process.env.GITHUB_CALLBACK_URL = 'http://localhost:3000/api/v1/github/callback';
 process.env.GITHUB_TOKEN_KEY = Buffer.alloc(32, 7).toString('base64');
+
+// O serviço de IA é sempre simulado (nock): nenhuma chamada real nem chave de API.
+process.env.AI_SERVICE_URL = 'http://ai.test';
+// Sem espera entre retries (REV-06 usa 2 s, 8 s e 32 s de verdade em produção).
+process.env.JOBS_RETRY_DELAYS_SECONDS = '0,0,0';
