@@ -678,8 +678,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Válido, Revogado, Expirado e Assinatura inválida, com a precedência definida
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Válido, Revogado, Expirado e Assinatura inválida, com a precedência definida
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
