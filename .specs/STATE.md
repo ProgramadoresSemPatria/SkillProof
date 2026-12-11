@@ -66,6 +66,14 @@
 - **Date**: 2026-12-09
 - **Status**: active
 
+### AD-009
+- **Decision**: Os repositórios-template das trilhas (AD-002) são publicados pelo `templates/publish.sh` na conta pessoal `matheuscostabeber`, como `skillproof-template-<trilha>`, públicos. As soluções de referência e os `test_blackbox.py` do grader ficam no repositório privado `ProgramadoresSemPatria/repo-privado-matheus`, junto dos bancos de questões, e saem do monorepo público.
+- **Reason**: Ninguém do time pode criar repositório na organização. O template precisa ser público, porque o repositório do candidato é criado com o token dele, que não lê repositório privado da organização. As soluções no monorepo público entregavam a resposta do code challenge.
+- **Trade-off**: Os templates dependem de uma conta pessoal até um admin transferi-los para a organização; o GitHub redireciona o endereço antigo. Conferir o grader exige copiar as soluções do repositório privado. As soluções continuam no histórico do git do monorepo, anterior a esta decisão.
+- **Scope**: `templates/`, a configuração do backend que aponta para o template de cada trilha (`challenge.provision`) e o repositório privado.
+- **Date**: 2026-12-11
+- **Status**: active
+
 ## Handoff
 
 ### Vandilson
