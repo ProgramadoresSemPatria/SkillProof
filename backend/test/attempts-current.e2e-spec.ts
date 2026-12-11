@@ -15,6 +15,7 @@ describe('T29 leitura da tentativa pausada', () => {
     await prisma.adminAlert.deleteMany();
     await prisma.defenseSession.deleteMany();
     await prisma.refreshToken.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
   }

@@ -28,6 +28,7 @@ describe('T26 conectar GitHub (OAuth)', () => {
   beforeEach(async () => {
     await prisma.githubAccount.deleteMany();
     await prisma.refreshToken.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
     const res = await request(app.getHttpServer())

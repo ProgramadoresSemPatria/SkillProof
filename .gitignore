@@ -14,3 +14,8 @@ __pycache__/
 # Banco de questões com gabarito: fica fora do repositório público (context.md, "Conteúdo AI Engineer, T65")
 content/*/questions.yaml
 !content/_example/questions.yaml
+
+# Soluções de referência e testes do grader contra elas: ficam no repositório privado
+# (templates/README.md, "Soluções de referência")
+templates/_solutions/
+templates/*/grader/unit/test_blackbox.py

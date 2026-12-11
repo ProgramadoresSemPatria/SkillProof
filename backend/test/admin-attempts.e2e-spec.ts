@@ -13,6 +13,7 @@ describe('T57 lista de tentativas do admin', () => {
     await prisma.integritySignal.deleteMany();
     await prisma.adminAlert.deleteMany();
     await prisma.refreshToken.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
   }

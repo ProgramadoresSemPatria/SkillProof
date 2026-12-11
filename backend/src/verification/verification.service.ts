@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { type Json, canonicalize, CODE_PATTERN, hashPayload, verifyPayload } from '../certificates/domain/signing';
-import { type CertificatePayload, readPayload } from '../certificates/domain/payload';
+import type { CertificatePayload } from '../certificates/domain/payload';
+import { CODE_PATTERN } from '../certificates/domain/signing';
+import { signedPayloadOf } from '../certificates/domain/signed-payload';
 import { certificateStatus } from '../certificates/domain/status';
 import { SigningKeyService } from '../certificates/signing-key.service';
 import { DomainError } from '../common/domain-error';
@@ -22,21 +23,8 @@ export class VerificationService {
     private readonly keys: SigningKeyService,
   ) {}
 
-  /**
-   * Confere de novo, a cada acesso, o hash e a assinatura do payload guardado (VER-02) e devolve o payload
-   * assinado, ou null se algo não bate. O payload precisa ser do próprio certificado (mesmo código): copiar
-   * payload, hash e assinatura de outro certificado não vale.
-   */
-  private signedPayload(cert: { code: string; payload: Prisma.JsonValue; payloadHash: string; signature: string; keyId: string }): CertificatePayload | null {
-    if (cert.keyId !== this.keys.keyId) return null;
-    try {
-      const canonical = canonicalize(cert.payload as Json);
-      if (hashPayload(canonical) !== cert.payloadHash || !verifyPayload(canonical, cert.signature, this.keys.publicKey)) return null;
-      const payload = readPayload(cert.payload);
-      return payload.code === cert.code ? payload : null;
-    } catch {
-      return null;
-    }
+  private signedPayload(cert: Parameters<typeof signedPayloadOf>[0]): CertificatePayload | null {
+    return signedPayloadOf(cert, this.keys);
   }
 
   private content(track: Parameters<typeof loadChallengeContent>[0]): ChallengeContent | null {
@@ -88,7 +76,18 @@ export class VerificationService {
       this.prisma.timelineEvent.findMany({ where: { attemptId }, select: { kind: true, at: true, data: true } }),
     ]);
     if (attempt.theoryScore === null || attempt.challengeScore === null || attempt.defenseScore === null || !theory || !run?.review || !run.repoUrl || !run.finalSha || !defense) {
-      throw new Error(`Certificado da tentativa ${attemptId} sem as evidências registradas`);
+      // Dado incompleto não derruba a página pública: o status segue a assinatura e as evidências saem null. O admin vê o log.
+      const missing = [
+        attempt.theoryScore === null && 'theoryScore',
+        attempt.challengeScore === null && 'challengeScore',
+        attempt.defenseScore === null && 'defenseScore',
+        !theory && 'theorySession',
+        !run?.review && 'codeReview',
+        run?.review && (!run.repoUrl || !run.finalSha) && 'repo',
+        !defense && 'defenseSession',
+      ].filter(Boolean);
+      this.logger.error({ event: 'verification_evidence_incomplete', attemptId, missing });
+      return null;
     }
     const content = this.content(track);
     return buildEvidence(

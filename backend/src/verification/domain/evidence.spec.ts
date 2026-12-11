@@ -40,6 +40,17 @@ const source: EvidenceSource = {
 };
 
 describe('evidências da verificação', () => {
+  it('VER-11 a linha do tempo repassa só os campos permitidos de cada tipo de evento', () => {
+    const at = new Date('2026-12-12T15:40:00Z');
+    const { timeline } = buildEvidence({ ...source, timeline: [
+      { kind: 'STEP_ACCEPTED', at, data: { step: 1, sha: 'abc', tabSwitches: 3 } },
+      { kind: 'REPO_CREATED', at, data: { integrity: 'x' } },
+      { kind: 'DEFENSE_DONE', at, data: { signals: [1] } },
+    ] }, 'pt');
+
+    expect(timeline.map((e) => e.data)).toEqual([{ step: 1, sha: 'abc' }, null, null]);
+  });
+
   it('VER-10 da teoria só saem a nota, o peso e a contagem de acertos', () => {
     expect(buildEvidence(source, 'pt').theory).toEqual({ score: 87, weight: 0.2, correctCount: 2, total: 3 });
   });

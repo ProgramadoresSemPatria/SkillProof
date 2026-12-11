@@ -15,6 +15,7 @@ describe('T60 zerar a carência de um usuário', () => {
     await prisma.certificate.deleteMany();
     await prisma.adminAlert.deleteMany();
     await prisma.refreshToken.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
   }
@@ -36,6 +37,7 @@ describe('T60 zerar a carência de um usuário', () => {
 
   beforeEach(async () => {
     const others = { user: { email: { not: 'admin@example.com' } } };
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.refreshToken.deleteMany({ where: others });
     await prisma.user.deleteMany({ where: others.user });
