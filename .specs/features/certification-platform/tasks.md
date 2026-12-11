@@ -1488,8 +1488,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: revogado aparece na verificação; sem motivo → 400
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [ ] e2e: revogado aparece na verificação; sem motivo → 400 (parcial: o 400, o 404, o 409 e a gravação de `revokedAt` e do motivo estão provados, e o detalhe do admin mostra REVOKED; "aparece na verificação" fica para a T56, que ainda não existe)
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
