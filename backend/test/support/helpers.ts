@@ -30,6 +30,7 @@ export async function resetDb(prisma: PrismaClient) {
   await prisma.theorySession.deleteMany();
   await prisma.refreshToken.deleteMany();
   await prisma.attempt.deleteMany();
+  await prisma.githubAccount.deleteMany();
   await prisma.user.deleteMany();
 }
 

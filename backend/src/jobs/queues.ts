@@ -6,3 +6,4 @@ export const DEADLINE_DEFENSE_ANSWER_QUEUE = 'deadline.defense-answer';
 export const DEFENSE_EVALUATE_QUEUE = 'defense.evaluate';
 export const RESULTS_FINALIZE_QUEUE = 'results.finalize';
 export const CERTIFICATES_ISSUE_QUEUE = 'certificates.issue';
+export const CHALLENGE_PROVISION_QUEUE = 'challenge.provision';
