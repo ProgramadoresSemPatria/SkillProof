@@ -230,6 +230,7 @@ describe('detalhe da tentativa no admin', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Zerar carência' })).not.toBeInTheDocument(),
     );
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -403,6 +404,8 @@ describe('detalhe da tentativa no admin', () => {
       expect(screen.queryByRole('button', { name: 'Retomar tentativa' })).not.toBeInTheDocument(),
     );
     expect(toast.success).toHaveBeenCalledWith('Tentativa retomada.', expect.anything());
+    // O botão que abriu o modal sumiu: o foco vai ao título, não cai no body.
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
   });
 
   it.each([

@@ -705,6 +705,7 @@
     "interview": {
       "title": "Pergunta {index} de {total}",
       "interviewer": "Entrevistador IA",
+      "aiAvatar": "IA",
       "you": "Você",
       "questionTag": "Pergunta {index}",
       "basedOnCode": "Baseada no seu código",
