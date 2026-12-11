@@ -8,3 +8,4 @@ export const RESULTS_FINALIZE_QUEUE = 'results.finalize';
 export const CERTIFICATES_ISSUE_QUEUE = 'certificates.issue';
 export const CHALLENGE_PROVISION_QUEUE = 'challenge.provision';
 export const CHALLENGE_EVALUATE_STEP_QUEUE = 'challenge.evaluate-step';
+export const CHALLENGE_PIPELINE_TIMEOUT_QUEUE = 'challenge.pipeline-timeout';

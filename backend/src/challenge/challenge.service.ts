@@ -7,7 +7,7 @@ import { DomainError } from '../common/domain-error';
 import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { JobsService } from '../jobs/jobs.service';
-import { CHALLENGE_EVALUATE_STEP_QUEUE, CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
+import { CHALLENGE_EVALUATE_STEP_QUEUE, CHALLENGE_PIPELINE_TIMEOUT_QUEUE, CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadChallengeContent } from '../review/challenge-content';
 import { decodeProvisionError, pickVariant, seedFrom } from './domain/provision';
@@ -113,7 +113,11 @@ export class ChallengeService {
     if (pending) return submissionView(pending, run.baseSha);
 
     const submission = await this.prisma.stepSubmission.create({ data: { challengeRunId: run.id, step, sha, status: 'PENDING_PIPELINE', createdAt: now } });
-    await this.jobs.send<EvaluateStepJobData>(CHALLENGE_EVALUATE_STEP_QUEUE, { attemptId: attempt.id, submissionId: submission.id });
+    const job = { attemptId: attempt.id, submissionId: submission.id };
+    await this.jobs.send<EvaluateStepJobData>(CHALLENGE_EVALUATE_STEP_QUEUE, job);
+    // CHAL-24: sem run 10 min depois do push (ou do envio, se não há push), o envio vira "Pipeline não encontrado".
+    const waitsUntil = (lastPush?.receivedAt ?? now).getTime() + timing(this.config.demoMode).pipelineTimeoutMs;
+    await this.jobs.send<EvaluateStepJobData>(CHALLENGE_PIPELINE_TIMEOUT_QUEUE, job, { startAfter: new Date(Math.max(waitsUntil, now.getTime())) });
     return submissionView(submission, run.baseSha);
   }
 
