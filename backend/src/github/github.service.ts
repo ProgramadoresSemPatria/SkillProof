@@ -91,7 +91,7 @@ export class GithubService {
 
   /**
    * INT-02: linhas alteradas (adições + remoções) em cada commit entre os dois SHAs.
-   * shortcut: lê só os primeiros 100 commits do compare; um desafio de 1 h não chega perto, e acima disso não há sinal.
+   * shortcut: lê só os 100 primeiros commits do compare; acima disso o sinal é calculado só sobre eles (não recusa nem some), subir paginando se um desafio passar de 100 commits.
    */
   commitLineCounts(token: string, owner: string, repo: string, base: string, head: string) {
     return this.call(async (api) => {

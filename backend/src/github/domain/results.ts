@@ -7,7 +7,7 @@ export const RESULTS_FILE = 'skillproof-results.json';
 export const MAX_RESULTS_BYTES = 1024 * 1024;
 
 /** Lê uma entrada do zip pelo diretório central (o `upload-artifact` usa data descriptor, então o cabeçalho local não traz os tamanhos). */
-// shortcut: sem zip64 nem criptografia; o artefato tem no máximo 1 MiB, e o que não for lido vira "sem resultado".
+// shortcut: sem zip64 nem criptografia (o que não for lido vira "sem resultado"), subir se o `upload-artifact` passar a gerar zip64 ou o artefato ultrapassar 4 GiB.
 export function readZipEntry(zip: Buffer, name: string): Buffer | null {
   const eocd = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (eocd < 0 || zip.length < eocd + 22 || zip.readUInt32LE(eocd) !== EOCD_SIGNATURE) return null;
