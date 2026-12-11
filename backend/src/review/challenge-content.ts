@@ -13,7 +13,7 @@ export interface ChallengeContent {
   /** Valores sorteados pela seed (CHAL-03): `id` mais os campos que o template lê do `skillproof.config.json`. */
   variants: Array<{ id: string } & Record<string, unknown>>;
   statement: Text;
-  steps: Array<{ number: number; title: Text; allowedFiles: string[] }>;
+  steps: Array<{ number: number; title: Text; allowedFiles: string[]; tests: string[] }>;
   trackCriterion: { label: Text; description: Text; levels: Array<{ minScore: number; description: Text }> };
 }
 

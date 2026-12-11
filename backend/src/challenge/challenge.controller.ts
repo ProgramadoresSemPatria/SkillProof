@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards';
 import { ApiContract } from '../common/openapi-contract';
@@ -21,5 +21,12 @@ export class ChallengeController {
   @ApiContract('/v1/attempts/current/challenge/retry-provision', 'post')
   retryProvision(@Req() req: Request) {
     return this.challenge.retryProvision(req.user!.sub);
+  }
+
+  @Post('steps/:n/submit')
+  @HttpCode(202)
+  @ApiContract('/v1/attempts/current/challenge/steps/{n}/submit', 'post')
+  submit(@Req() req: Request, @Param('n') n: string) {
+    return this.challenge.submit(req.user!.sub, Number(n));
   }
 }

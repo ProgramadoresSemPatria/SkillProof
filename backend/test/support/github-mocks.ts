@@ -1,3 +1,4 @@
+import { crc32 as zlibCrc32 } from 'node:zlib';
 import nock from 'nock';
 import { encryptToken } from '../../src/github/token-crypto';
 
@@ -74,4 +75,71 @@ export function mockProvision({ webhook = 'ok' as 'ok' | 'invalid', repo = true 
     hook.reply(422, { message: 'Validation Failed: url is not reachable' });
   }
   return seen;
+}
+
+/** Zip de um arquivo só, sem compressão: o formato do artefato que o GitHub devolve. */
+export function zipOf(name: string, content: string): Buffer {
+  const data = Buffer.from(content);
+  const nameBytes = Buffer.from(name);
+  const crc = zlibCrc32(data);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(nameBytes.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(nameBytes.length, 28);
+  const centralOffset = local.length + nameBytes.length + data.length;
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length + nameBytes.length, 12);
+  end.writeUInt32LE(centralOffset, 16);
+  return Buffer.concat([local, nameBytes, data, central, nameBytes, end]);
+}
+
+
+export interface EvalMock {
+  files?: string[];
+  /** Run de grade.yml do SHA; `null` = o GitHub não tem run. */
+  run?: { id?: number; status: string; conclusion: string | null; createdAt: string; path?: string; event?: string } | null;
+  runnerGroup?: string;
+  /** Conteúdo do skillproof-results.json; omitido = run sem artefato. */
+  results?: { sha: string; steps: { step: number; tests: { name: string; passed: boolean }[] }[] };
+}
+
+/** O GitHub que a avaliação de uma etapa enxerga (só leituras): compare, run, jobs, artefato e zip. */
+export function mockEvaluation(base: string, sha: string, mock: EvalMock = {}) {
+  const { files = ['src/retriever.py'], run = null, runnerGroup = 'GitHub Actions', results } = mock;
+  const root = '/repos/ana/skillproof-ai-engineer-7f3a';
+  api().get(`${root}/compare/${base}...${sha}`).query(true).reply(200, { files: files.map((filename) => ({ filename })) });
+  api()
+    .get(`${root}/actions/workflows/grade.yml/runs`)
+    .query(true)
+    .reply(200, {
+      total_count: run ? 1 : 0,
+      workflow_runs: run ? [{ id: run.id ?? 900, path: run.path ?? '.github/workflows/grade.yml', event: run.event ?? 'push', head_sha: sha, status: run.status, conclusion: run.conclusion, created_at: run.createdAt }] : [],
+    });
+  if (run?.status === 'completed') {
+    api().get(`${root}/actions/runs/${run.id ?? 900}/jobs`).query(true).reply(200, { total_count: 1, jobs: [{ runner_group_name: runnerGroup }] });
+    if (run.conclusion === 'success' || run.conclusion === 'failure') {
+      api()
+        .get(`${root}/actions/runs/${run.id ?? 900}/artifacts`)
+        .query(true)
+        .reply(200, { total_count: results ? 1 : 0, artifacts: results ? [{ id: 55, name: 'skillproof-results', expired: false, size_in_bytes: 500 }] : [] });
+      if (results) {
+        api().get(`${root}/actions/artifacts/55/zip`).reply(302, undefined, { location: 'https://pipelines.test/zip/55' });
+        nock('https://pipelines.test').get('/zip/55').reply(200, zipOf('skillproof-results.json', JSON.stringify(results)), { 'content-type': 'application/zip' });
+      }
+    }
+  }
 }
