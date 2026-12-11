@@ -1,0 +1,181 @@
+# Code challenge da trilha Data Engineer (CHAL-07).
+# O repositório nasce de templates/data-engineer. A seed da tentativa escolhe uma
+# variante; a API grava os valores dela em skillproof.config.json e troca os
+# marcadores {{...}} do STEPS.md e das instruções abaixo (CHAL-03).
+# Limites das variantes: templates/data-engineer/skillproof.config.schema.json
+# (delimiter , ; ou |; decimalSeparator . ou , e só . quando o delimiter é ,;
+# dateFormat YYYY-MM-DD, DD/MM/YYYY, MM/DD/YYYY ou DD.MM.YYYY; de 3 a 6 statuses
+# de 3 a 12 letras minúsculas, sem acento). Os status válidos não têm marcador:
+# o candidato os lê só do skillproof.config.json.
+track: DATA_ENGINEER
+template: templates/data-engineer
+
+statement:
+  pt: |
+    Construa um ETL de arquivos CSV de pedidos para DuckDB, rodado como linha de comando, em 3
+    etapas:
+    1. Carga tipada: ler os CSVs da variante e gravar cada pedido com datas, valores e textos
+       normalizados.
+    2. Qualidade dos dados: desviar as linhas inválidas para uma tabela de recusas, com o motivo,
+       e gravar um relatório de qualidade por arquivo.
+    3. Reprocessamento sem duplicar: rodar o mesmo lote de novo sem mudar nada e manter, para cada
+       pedido, a versão mais recente.
+    Os valores da variante (separador de campos, separador decimal, formato de data e status
+    válidos) estão em skillproof.config.json.
+  en: |
+    Build an ETL from order CSV files into DuckDB, run as a command line, in 3 steps:
+    1. Typed load: read the variant's CSVs and store each order with normalized dates, amounts and
+       text.
+    2. Data quality: route invalid rows to a rejections table, with the reason, and store a quality
+       report per file.
+    3. Reprocessing without duplicates: run the same batch again without changing anything and
+       keep, for each order, the most recent version.
+    The variant values (field delimiter, decimal separator, date format and valid statuses) are in
+    skillproof.config.json.
+
+variants:
+  - id: a
+    csv: { delimiter: ";", decimalSeparator: ",", dateFormat: DD/MM/YYYY }
+    statuses: [pending, paid, shipped, cancelled]
+  - id: b
+    csv: { delimiter: ",", decimalSeparator: ".", dateFormat: YYYY-MM-DD }
+    statuses: [created, invoiced, delivered, returned]
+  - id: c
+    csv: { delimiter: "|", decimalSeparator: ",", dateFormat: DD.MM.YYYY }
+    statuses: [aberto, faturado, enviado, cancelado, devolvido]
+  - id: d
+    csv: { delimiter: ";", decimalSeparator: ".", dateFormat: MM/DD/YYYY }
+    statuses: [open, approved, packed, shipped, refunded]
+  - id: e
+    csv: { delimiter: "|", decimalSeparator: ".", dateFormat: YYYY-MM-DD }
+    statuses: [novo, pago, entregue]
+  - id: f
+    csv: { delimiter: ",", decimalSeparator: ".", dateFormat: DD/MM/YYYY }
+    statuses: [placed, paid, picked, shipped, delivered, voided]
+
+steps:
+  - number: 1
+    title:
+      pt: Carga tipada
+      en: Typed load
+    instructions:
+      pt: |
+        Implemente a leitura em `src/parse.py` e a carga em `src/pipeline.py`. A plataforma roda
+        `python -m src.cli --input <pasta> --db <arquivo .duckdb>`; cada linha dos CSVs da pasta,
+        lidos em ordem de nome, vira um registro em `orders`.
+
+        - Separador de campos `{{delimiter}}`, sem aspas; `order_date` no formato
+          **{{dateFormat}}**; `amount` com **`{{decimalSeparator}}`** como separador decimal, sem
+          separador de milhar; `updated_at` em ISO 8601 UTC.
+        - Tire os espaços das pontas de todos os campos e grave `status` em minúsculas.
+        - `order_date` como `DATE`, `amount` como `DECIMAL(12,2)` e `updated_at` como `TIMESTAMP`
+          em UTC.
+        - O fim de linha pode ser `\n` ou `\r\n`. Um arquivo só com o cabeçalho não carrega nada e
+          não é erro.
+        - Leia esses valores de `skillproof.config.json` (`load_config()` em `src/config.py`): os
+          testes geram arquivos, pedidos e valores novos a cada execução.
+      en: |
+        Implement the reading in `src/parse.py` and the load in `src/pipeline.py`. The platform
+        runs `python -m src.cli --input <folder> --db <.duckdb file>`; every row of the folder's
+        CSVs, read in name order, becomes a record in `orders`.
+
+        - Field delimiter `{{delimiter}}`, no quotes; `order_date` in the **{{dateFormat}}**
+          format; `amount` with **`{{decimalSeparator}}`** as the decimal separator, no thousands
+          separator; `updated_at` in ISO 8601 UTC.
+        - Strip the whitespace around every field and store `status` in lowercase.
+        - `order_date` as `DATE`, `amount` as `DECIMAL(12,2)` and `updated_at` as a `TIMESTAMP` in
+          UTC.
+        - Line endings may be `\n` or `\r\n`. A file with only the header loads nothing and is not
+          an error.
+        - Read these values from `skillproof.config.json` (`load_config()` in `src/config.py`): the
+          tests generate new files, orders and values on every run.
+    allowedFiles: [src/parse.py, src/pipeline.py, tests/test_mine_*.py]
+    tests:
+      - test_loads_every_row
+      - test_reads_crlf_file
+      - test_parses_dates
+      - test_parses_amounts
+      - test_normalizes_text
+      - test_parses_updated_at
+
+  - number: 2
+    title:
+      pt: Qualidade dos dados
+      en: Data quality
+    instructions:
+      pt: |
+        Implemente a validação em `src/quality.py` e use em `src/pipeline.py`. Uma linha inválida
+        não entra em `orders`: vai para `rejected_rows` com o nome do arquivo (sem a pasta), o
+        número da linha (o cabeçalho é a linha 1), o texto original (sem o fim de linha) e o
+        primeiro motivo, nesta ordem:
+
+        1. `MISSING_FIELD`: a linha não tem os 6 campos, ou um deles está vazio ou só com espaços.
+        2. `INVALID_DATE`: `order_date` não é uma data válida no formato **{{dateFormat}}**, ou
+           `updated_at` não é ISO 8601.
+        3. `INVALID_AMOUNT`: `amount` não é um número maior que zero.
+        4. `UNKNOWN_STATUS`: o status, em minúsculas, não está em `statuses` do
+           `skillproof.config.json`.
+
+        Grave também uma linha por arquivo lido em `load_report`: `rows_read`, `rows_loaded` e
+        `rows_rejected`. Um arquivo só com linhas inválidas não é erro.
+      en: |
+        Implement the validation in `src/quality.py` and use it in `src/pipeline.py`. An invalid
+        row does not go into `orders`: it goes to `rejected_rows` with the file name (without the
+        folder), the line number (the header is line 1), the original text (without the line
+        ending) and the first reason, in this order:
+
+        1. `MISSING_FIELD`: the row does not have the 6 fields, or one of them is empty or only
+           whitespace.
+        2. `INVALID_DATE`: `order_date` is not a valid date in the **{{dateFormat}}** format, or
+           `updated_at` is not ISO 8601.
+        3. `INVALID_AMOUNT`: `amount` is not a number greater than zero.
+        4. `UNKNOWN_STATUS`: the status, in lowercase, is not in `statuses` in
+           `skillproof.config.json`.
+
+        Also store one row per file read in `load_report`: `rows_read`, `rows_loaded` and
+        `rows_rejected`. A file with only invalid rows is not an error.
+    allowedFiles: [src/quality.py, src/pipeline.py, tests/test_mine_*.py]
+    tests:
+      - test_loads_only_valid_rows
+      - test_rejects_missing_fields
+      - test_rejects_invalid_dates
+      - test_rejects_invalid_amounts
+      - test_rejects_unknown_status
+      - test_first_failing_rule_wins
+      - test_keeps_file_line_and_raw_text
+      - test_quality_report_per_file
+
+  - number: 3
+    title:
+      pt: Reprocessamento sem duplicar
+      en: Reprocessing without duplicates
+    instructions:
+      pt: |
+        Implemente a gravação em `src/merge.py` e use em `src/pipeline.py`. A plataforma roda o
+        mesmo lote mais de uma vez e lotes novos no mesmo banco:
+
+        - Rodar de novo um lote já carregado não muda nada: nem pedidos, nem recusas, nem o
+          relatório, que continua com uma linha por arquivo.
+        - Para o mesmo `order_id`, fica a versão de `updated_at` mais recente, venha ela de um lote
+          anterior, de outro arquivo do lote ou de outra linha do mesmo arquivo. Uma versão mais
+          velha nunca substitui uma mais nova.
+        - Reprocessar um lote antigo depois de um mais novo não desfaz o mais novo.
+      en: |
+        Implement the write in `src/merge.py` and use it in `src/pipeline.py`. The platform runs the
+        same batch more than once, and new batches against the same database:
+
+        - Running an already loaded batch again changes nothing: not the orders, not the
+          rejections, not the report, which keeps one row per file.
+        - For the same `order_id`, the version with the most recent `updated_at` stays, whether it
+          comes from an earlier batch, another file in the batch or another row in the same file.
+          An older version never replaces a newer one.
+        - Reprocessing an old batch after a newer one does not undo the newer one.
+    allowedFiles: [src/merge.py, src/pipeline.py, tests/test_mine_*.py]
+    tests:
+      - test_rerun_keeps_orders
+      - test_rerun_keeps_rejected_rows
+      - test_rerun_keeps_one_report_row_per_file
+      - test_newer_update_wins
+      - test_older_update_ignored
+      - test_latest_duplicate_in_batch_wins
+      - test_replaying_an_old_batch_keeps_newer_data

@@ -1705,7 +1705,9 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `pnpm content:sync` aceita o conteúdo
+- [x] `pnpm content:sync` aceita o conteúdo
+
+**Status (2026-12-11)**: `content/data-engineer/challenge.yaml` com 6 variantes (`csv`: separador de campos, separador decimal e formato de data; `statuses`, de 3 a 6) e as 3 etapas com instruções pt/en; os status válidos não têm marcador e ficam só no `skillproof.config.json`. `content/data-engineer/rubric.yaml` com o critério da trilha, "Qualidade dos dados e reprocessamento sem duplicar" (REV-07). As 46 questões pt/en ficam no repositório privado (`data-engineer/questions.yaml`, commit `3e7643d`), no formato do sync (`answer`, `text: {pt, en}`). Validação: cada variante válida contra o `skillproof.config.schema.json` (inclusive a regra de `,` só com decimal `.`) e a solução de referência passando 21/21 em todas; testes e `allowedFiles` de cada etapa iguais aos do grader e do `skillproof.config.json`; os três marcadores presentes no `STEPS.md` e nas instruções. No Postgres de e2e, com o banco copiado para `content/data-engineer/`: `DATA_ENGINEER: 46 questões, 46 versões novas` e, rodado de novo, `0 versões novas`.
 
 **Tests**: none
 **Gate**: build
