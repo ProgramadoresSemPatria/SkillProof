@@ -51,7 +51,6 @@ export function useMe(): UseMeResult {
       return;
     }
     loadedOnMount.current = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial dos dados da tela
     void reload();
   }, [reload]);
 
