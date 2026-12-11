@@ -1,3 +1,5 @@
+import type { KeyObject } from 'node:crypto';
+import { parsePrivateKey } from '../certificates/domain/signing-key';
 import { assertProductionSafe } from './domain/production-safety';
 import { parseOrigin } from './domain/origin';
 
@@ -17,6 +19,8 @@ export interface AppConfig {
   aiServiceUrl: string;
   /** Teto de custo de IA por tentativa, em milionésimos de dólar (`LLM_COST_CEILING_USD`, padrão 0,15). */
   llmCostCeilingMicros: number;
+  /** Chave Ed25519 que assina os certificados (CERT-02) e o id que a identifica no JWK público (CERT-03). */
+  certSigning: { privateKey: KeyObject; keyId: string };
   /** Espera antes de cada retry dos jobs. Só os e2e mudam o padrão (`JOBS_RETRY_DELAYS_SECONDS`), para não esperar 42 s. */
   jobsRetryDelaysSeconds: number[];
 }
@@ -72,6 +76,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error(`LLM_COST_CEILING_USD deve ser um número positivo: ${env.LLM_COST_CEILING_USD}`);
   }
 
+  const certSigning = { privateKey: parsePrivateKey(required(env, 'CERT_SIGNING_KEY')), keyId: required(env, 'CERT_SIGNING_KEY_ID') };
+
   const retryDelays = env.JOBS_RETRY_DELAYS_SECONDS?.split(',').map(Number) ?? DEFAULT_RETRY_DELAYS_SECONDS;
   if (!retryDelays.length || retryDelays.some((d) => !Number.isFinite(d) || d < 0)) {
     throw new Error(`JOBS_RETRY_DELAYS_SECONDS deve ser uma lista de segundos separada por vírgula: ${env.JOBS_RETRY_DELAYS_SECONDS}`);
@@ -92,6 +98,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     jobsDatabaseUrl: required(env, 'DATABASE_URL_UNPOOLED'),
     aiServiceUrl: env.AI_SERVICE_URL ?? 'http://localhost:8000',
     llmCostCeilingMicros: Math.round(ceilingUsd * 1_000_000),
+    certSigning,
     jobsRetryDelaysSeconds: retryDelays,
   };
 }
