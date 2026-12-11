@@ -120,16 +120,17 @@ export function Analysis() {
     void load();
   }, [load]);
 
-  const running = state?.status === 'RUNNING';
+  // Também consulta com a análise pausada: o admin retoma a tentativa e a tela precisa seguir sozinha.
+  const polling = state !== null && state.status !== 'DONE';
   useEffect(() => {
-    if (!running) {
+    if (!polling) {
       return;
     }
     const timer = setTimeout(() => {
       void load(true).finally(() => setPolls((count) => count + 1));
     }, ANALYSIS_POLL_MS);
     return () => clearTimeout(timer);
-  }, [running, state, polls, load]);
+  }, [polling, state, polls, load]);
 
   // Com a análise pronta, o `outcome` decide entre defesa, refazer o desafio ou resultado.
   const target = state ? doneTarget(state) : null;

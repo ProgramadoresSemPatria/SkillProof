@@ -97,17 +97,24 @@ describe('tela da análise', () => {
     expect(await screen.findByRole('heading', { name: 'Sua avaliação está pausada' })).toBeInTheDocument();
   });
 
-  it('não consulta em segundo plano com a análise pausada', async () => {
+  it('segue consultando com a análise pausada e sai da pausa quando o admin retoma', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    fetchMock.mockImplementation(async () => Response.json(PAUSADA));
+    let current: AnalysisState = PAUSADA;
+    fetchMock.mockImplementation(async () => Response.json(current));
     await renderAnalysis();
     await screen.findByRole('heading', { name: 'Sua avaliação está pausada' });
 
-    const before = fetchMock.mock.calls.length;
+    current = ANALISANDO;
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(ANALYSIS_POLL_MS * 3);
+      await vi.advanceTimersByTimeAsync(ANALYSIS_POLL_MS + 50);
     });
-    expect(fetchMock.mock.calls.length).toBe(before);
+    expect(await screen.findByRole('heading', { name: 'Analisando seu código' })).toBeInTheDocument();
+
+    current = CONCLUIDA;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ANALYSIS_POLL_MS + 50);
+    });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/defense'));
   });
 
   it('segue para a defesa quando a análise termina', async () => {
