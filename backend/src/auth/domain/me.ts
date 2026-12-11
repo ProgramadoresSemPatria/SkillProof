@@ -1,7 +1,5 @@
-// Monta a resposta `Me` do contrato (signup/login). github, activeAttempt e
-// certificate são sempre `null` porque, nesta fase, nada no sistema ainda
-// cria GithubAccount/Attempt/Certificate (T26+); revisar junto de GET /v1/me
-// (T28), quando essas tabelas passarem a ser escritas.
+// Monta a resposta `Me` do contrato (signup/login/me). activeAttempt e
+// certificate ainda são `null`: GET /v1/me passa a preenchê-los em T28.
 export interface MeUser {
   id: string;
   name: string;
@@ -19,10 +17,10 @@ export interface Me {
   serverTime: string;
 }
 
-export function buildMe(user: MeUser, now: Date): Me {
+export function buildMe(user: MeUser, now: Date, github: { login: string } | null = null): Me {
   return {
     user,
-    github: null,
+    github,
     activeAttempt: null,
     cooldownUntil: null,
     certificate: null,

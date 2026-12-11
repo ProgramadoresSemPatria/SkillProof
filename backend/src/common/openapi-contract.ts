@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { applyDecorators } from '@nestjs/common';
+import { ApiBody, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { parse } from 'yaml';
 
 // Único lugar que lê contracts/api.openapi.yaml em runtime: os exemplos dos
@@ -35,4 +37,42 @@ export function responseExample(path: string, method: 'get' | 'post', status: st
   const content = resolveResponse(path, method, status).content;
   const media = content['application/json'] ?? content['application/problem+json'];
   return derefExample(media.examples[key]);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function withExamples(content: Record<string, any> | undefined) {
+  if (!content) return undefined;
+  return Object.fromEntries(
+    Object.entries(content).map(([media, { schema, examples }]) => [
+      media,
+      {
+        schema,
+        examples:
+          examples &&
+          Object.fromEntries(
+            Object.entries(examples).map(([key, example]) => [key, { summary: key, value: derefExample(example as { value?: unknown; $ref?: string }) }]),
+          ),
+      },
+    ]),
+  );
+}
+
+/**
+ * Decorators Swagger de uma operação copiados do contrato oficial (respostas, headers,
+ * corpo e query), para o documento gerado nunca divergir do YAML (T11).
+ */
+export function ApiContract(path: string, method: 'get' | 'post') {
+  const operation = officialContract.paths[path][method];
+  const responses = Object.keys(operation.responses).map((status) => {
+    const response = resolveResponse(path, method, status);
+    return ApiResponse({ status: Number(status), description: response.description, headers: response.headers, content: withExamples(response.content) });
+  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const queries = (operation.parameters ?? []).map((param: any) =>
+    ApiQuery({ name: param.name, required: param.required ?? false, description: param.description, schema: param.schema }),
+  );
+  const body = operation.requestBody;
+  const json = withExamples(body?.content)?.['application/json'];
+  const bodies = json ? [ApiBody({ required: body.required ?? false, schema: json.schema, examples: json.examples })] : [];
+  return applyDecorators(...responses, ...queries, ...bodies);
 }
