@@ -189,18 +189,13 @@ async def generate_question(
 
 router = APIRouter()
 
-# O contrato das operações da defesa só lista o 413 em `/v1/review`: declarar só o que ele lista.
-DEFENSE_ERROR_RESPONSES = {
-    status: response for status, response in ERROR_RESPONSES.items() if status != 413
-}
-
 
 @router.post(
     "/v1/defense/question",
     tags=["defense"],
     operation_id="generateDefenseQuestion",
     response_model=DefenseQuestionResponse,
-    responses=DEFENSE_ERROR_RESPONSES,
+    responses=ERROR_RESPONSES,
 )
 async def post_defense_question(
     body: DefenseQuestionRequest,

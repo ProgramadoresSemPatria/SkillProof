@@ -330,3 +330,21 @@ def test_def_09_saida_invalida_do_modelo_vira_502_com_codigo(client: TestClient)
 
     assert response.status_code == 502
     assert response.json()["code"] == "LLM_INVALID_OUTPUT"
+
+
+def test_def_09_413_para_corpo_acima_de_2_mb_no_formato_do_contrato(client: TestClient) -> None:
+    llm = FakeLLM([])
+    use_llm(llm)
+    big = {"path": "src/big.txt", "content": "x" * (2 * 1024 * 1024 + 1)}
+    body = {**REQUEST_EXAMPLE, "files": [*REQUEST_EXAMPLE["files"], big]}
+
+    response = client.post("/v1/defense/evaluate", json=body)
+
+    expected = load_contract()["components"]["responses"]["PayloadTooLarge"]
+    assert response.status_code == 413
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert (
+        response.json()
+        == expected["content"]["application/problem+json"]["examples"]["corpo-grande"]["value"]
+    )
+    assert llm.calls == []
