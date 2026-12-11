@@ -208,7 +208,7 @@ function StatusCard({ verification }: { verification: Verification }) {
             {t('expired.lead', { date: format.dateTime(new Date(verification.expiresAt), DATE) })}
           </p>
           <Facts verification={verification} />
-          <Note title={t('expired.note')} />
+          {verification.evidence && <Note title={t('expired.note')} />}
           <Hash label={t('signature.hash')} hash={signature.payloadHash} />
         </>
       )}
@@ -429,9 +429,14 @@ function Timeline({ timeline, track }: { timeline: Evidence['timeline']; track: 
 }
 
 function EvidenceSections({ verification }: { verification: Verification }) {
+  const t = useTranslations('Verify');
   const { evidence } = verification;
-  if (!evidence || !SHOWS_EVIDENCE[verification.status]) {
+  if (!SHOWS_EVIDENCE[verification.status]) {
     return null;
+  }
+  // A API manda `evidence: null` também com Válido e Expirado quando a tentativa aprovada tem dados incompletos.
+  if (!evidence) {
+    return <Note title={t('evidenceUnavailable')} />;
   }
   return (
     <>
@@ -445,7 +450,7 @@ function EvidenceSections({ verification }: { verification: Verification }) {
 
 /** Verificação pública: Válido (tela 10), Revogado (21), Expirado (22) e Assinatura inválida (23). */
 export function VerificationView({ verification }: { verification: Verification }) {
-  const wide = SHOWS_EVIDENCE[verification.status];
+  const wide = SHOWS_EVIDENCE[verification.status] && verification.evidence !== null;
 
   return (
     <main className={`mx-auto flex max-w-full flex-col gap-10 px-6 pt-8 pb-16 ${wide ? 'w-[75rem]' : 'w-[55rem] pt-14'}`}>
