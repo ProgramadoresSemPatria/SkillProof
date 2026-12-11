@@ -34,6 +34,7 @@ export class CertificatesController {
 
   /** CERT-04: só o dono do certificado ou um admin baixa o PDF. */
   @Get(':code/pdf')
+  @Header('Cache-Control', 'private, no-store')
   @ApiContract('/v1/certificates/{code}/pdf', 'get')
   async download(@Param('code') code: string, @Req() req: Request) {
     const certificate = CODE_PATTERN.test(code)
