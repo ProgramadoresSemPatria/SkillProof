@@ -30,7 +30,8 @@ fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-git -C "$raiz" archive HEAD "templates/$trilha" | tar -x -C "$tmp" --strip-components=2
+# autocrlf desligado: no Windows, o archive converteria os arquivos para CRLF.
+git -C "$raiz" -c core.autocrlf=false -c core.eol=lf archive HEAD "templates/$trilha" | tar -x -C "$tmp" --strip-components=2
 
 if ! gh repo view "$repo" >/dev/null 2>&1; then
   gh repo create "$repo" --public \
