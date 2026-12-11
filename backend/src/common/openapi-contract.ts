@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyDecorators } from '@nestjs/common';
-import { ApiBody, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { ApiBody, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { parse } from 'yaml';
 
 // Único lugar que lê contracts/api.openapi.yaml em runtime: os exemplos dos
@@ -67,12 +67,22 @@ export function ApiContract(path: string, method: 'get' | 'post') {
     const response = resolveResponse(path, method, status);
     return ApiResponse({ status: Number(status), description: response.description, headers: response.headers, content: withExamples(response.content) });
   });
+  // Parâmetros por `$ref` (ex.: `Page`, `AttemptId`) vêm de `components.parameters`. Os de path também
+  // são declarados aqui: sem isso o Nest documenta só `type: string` a partir do `@Param`, sem o formato do contrato.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const queries = (operation.parameters ?? []).map((param: any) =>
+  const params = (operation.parameters ?? []).map((param: any) =>
+    param.$ref ? officialContract.components.parameters[(param.$ref as string).replace('#/components/parameters/', '')] : param,
+  );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const queries = params.filter((param: any) => param.in === 'query').map((param: any) =>
     ApiQuery({ name: param.name, required: param.required ?? false, description: param.description, schema: param.schema }),
+  );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const paths = params.filter((param: any) => param.in === 'path').map((param: any) =>
+    ApiParam({ name: param.name, required: true, description: param.description, schema: param.schema }),
   );
   const body = operation.requestBody;
   const json = withExamples(body?.content)?.['application/json'];
   const bodies = json ? [ApiBody({ required: body.required ?? false, schema: json.schema, examples: json.examples })] : [];
-  return applyDecorators(...responses, ...queries, ...bodies);
+  return applyDecorators(...responses, ...queries, ...paths, ...bodies);
 }

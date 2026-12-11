@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AdminModule } from './admin/admin.module';
 import { AttemptsModule } from './attempts/attempts.module';
 import { AuthModule } from './auth/auth.module';
 import { ConfigController } from './config/config.controller';
@@ -11,7 +12,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { TheoryModule } from './theory/theory.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, HealthModule, AuthModule, GithubModule, JobsModule, AttemptsModule, TheoryModule, ScheduleModule.forRoot()],
+  imports: [ConfigModule, PrismaModule, HealthModule, AuthModule, GithubModule, JobsModule, AttemptsModule, TheoryModule, AdminModule, ScheduleModule.forRoot()],
   // Fora do ConfigModule: o controller injeta APP_CONFIG, que vem de config.module (evita import circular).
   controllers: [ConfigController],
 })

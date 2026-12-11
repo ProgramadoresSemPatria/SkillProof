@@ -43,6 +43,11 @@ const IMPLEMENTED_OPERATIONS: Array<{ method: 'get' | 'post'; path: string; stat
   { method: 'post', path: '/v1/attempts/current/theory/start', status: '200' },
   { method: 'get', path: '/v1/attempts/current/theory', status: '200' },
   { method: 'post', path: '/v1/attempts/current/theory/answer', status: '200' },
+  { method: 'get', path: '/v1/admin/attempts', status: '200' },
+  { method: 'get', path: '/v1/admin/attempts/{id}', status: '200' },
+  { method: 'post', path: '/v1/admin/certificates/{code}/revoke', status: '200' },
+  { method: 'post', path: '/v1/admin/users/{id}/reset-cooldown', status: '204' },
+  { method: 'post', path: '/v1/admin/attempts/{id}/resume', status: '200' },
 ];
 
 // As três que devolvem o shape `Me` no corpo (signup, login, /me); refresh e
@@ -104,6 +109,23 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/attempts/current/theory/answer', status: '401' },
   { method: 'post', path: '/v1/attempts/current/theory/answer', status: '404' },
   { method: 'post', path: '/v1/attempts/current/theory/answer', status: '409' },
+  { method: 'get', path: '/v1/admin/attempts', status: '400' },
+  { method: 'get', path: '/v1/admin/attempts', status: '401' },
+  { method: 'get', path: '/v1/admin/attempts', status: '403' },
+  { method: 'get', path: '/v1/admin/attempts/{id}', status: '401' },
+  { method: 'get', path: '/v1/admin/attempts/{id}', status: '403' },
+  { method: 'get', path: '/v1/admin/attempts/{id}', status: '404' },
+  { method: 'post', path: '/v1/admin/certificates/{code}/revoke', status: '400' },
+  { method: 'post', path: '/v1/admin/certificates/{code}/revoke', status: '401' },
+  { method: 'post', path: '/v1/admin/certificates/{code}/revoke', status: '403' },
+  { method: 'post', path: '/v1/admin/certificates/{code}/revoke', status: '404' },
+  { method: 'post', path: '/v1/admin/users/{id}/reset-cooldown', status: '401' },
+  { method: 'post', path: '/v1/admin/users/{id}/reset-cooldown', status: '403' },
+  { method: 'post', path: '/v1/admin/users/{id}/reset-cooldown', status: '404' },
+  { method: 'post', path: '/v1/admin/attempts/{id}/resume', status: '401' },
+  { method: 'post', path: '/v1/admin/attempts/{id}/resume', status: '403' },
+  { method: 'post', path: '/v1/admin/attempts/{id}/resume', status: '404' },
+  { method: 'post', path: '/v1/admin/attempts/{id}/resume', status: '409' },
 ];
 
 interface RouteLayer {

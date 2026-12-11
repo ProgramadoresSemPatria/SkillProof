@@ -1447,8 +1447,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: cada filtro e a combinação deles
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: cada filtro e a combinação deles
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1468,8 +1468,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: detalhe completo para admin, 403 para usuário comum
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: detalhe completo para admin, 403 para usuário comum
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1489,8 +1489,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: revogado aparece na verificação; sem motivo → 400
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [ ] e2e: revogado aparece na verificação; sem motivo → 400 (parcial: o 400, o 404, o 409 e a gravação de `revokedAt` e do motivo estão provados, e o detalhe do admin mostra REVOKED; "aparece na verificação" fica para a T56, que ainda não existe)
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1510,8 +1510,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: usuário sem carência inicia tentativa; retomada restaura os prazos
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: usuário sem carência inicia tentativa; retomada restaura os prazos (a retomada em `ANALYZING` e `EVALUATING` ainda não reenfileira o job que falhou: `analysis.run` e a avaliação da defesa são as T49 e T52, e os jobs de prazo da defesa são a T51)
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
