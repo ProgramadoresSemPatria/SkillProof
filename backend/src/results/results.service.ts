@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { verifyUrl } from '../certificates/domain/payload';
+import { certificateStatus } from '../certificates/domain/status';
 import { transition } from '../attempts/domain/attempt-state';
 import { currentAttempt } from '../attempts/user-state';
 import { DomainError } from '../common/domain-error';
@@ -7,7 +9,8 @@ import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { timing } from '../config/domain/timing';
 import { type StoredEvaluation, evaluationView } from '../defense/domain/defense';
-import type { AttemptJob } from '../jobs/jobs.service';
+import { type AttemptJob, JobsService } from '../jobs/jobs.service';
+import { CERTIFICATES_ISSUE_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
 import { type Locale, type StoredReviewCriteria, reviewSummary } from '../review/domain/review';
 import { APPROVAL_MARK, PASS_MARK, finalScore } from './domain/scores';
@@ -24,6 +27,7 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
 export class ResultsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly jobs: JobsService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -33,6 +37,8 @@ export class ResultsService {
    */
   async finalize({ attemptId }: FinalizeJobData): Promise<void> {
     const attempt = await this.prisma.attempt.findUnique({ where: { id: attemptId } });
+    // Aprovada que ainda não enfileirou a emissão (falha entre o commit e o envio): o reenvio do job conserta.
+    if (attempt?.status === 'APPROVED') return void (await this.jobs.send(CERTIFICATES_ISSUE_QUEUE, { attemptId }));
     if (attempt?.status !== 'EVALUATING') return;
     const { theoryScore, challengeScore, defenseScore } = attempt;
     if (theoryScore === null || challengeScore === null || defenseScore === null) throw new Error(`Tentativa ${attemptId} sem as 3 notas de etapa`);
@@ -47,17 +53,21 @@ export class ResultsService {
       // RES-03: a carência (3 dias; zero no modo demo) começa quando a tentativa reprova.
       await tx.user.update({ where: { id: attempt.userId }, data: { cooldownUntil: new Date(now.getTime() + timing(this.config.demoMode).graceMs) } });
     });
+    // CERT-01: a aprovação enfileira a emissão do certificado (idempotente por tentativa).
+    if (approved) await this.jobs.send(CERTIFICATES_ISSUE_QUEUE, { attemptId });
   }
 
   async result(userId: string, locale: Locale) {
     const attempt = await currentAttempt(this.prisma, userId);
     if (!attempt) throw new DomainError(404, 'NO_ACTIVE_ATTEMPT', 'Nenhuma tentativa');
 
-    const [user, run, session] = await Promise.all([
+    const [user, run, session, certificate] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: userId } }),
       this.prisma.challengeRun.findFirst({ where: { attemptId: attempt.id, review: { isNot: null } }, orderBy: { tryNumber: 'desc' }, include: { review: true } }),
       this.prisma.defenseSession.findFirst({ where: { attemptId: attempt.id, evaluation: { not: Prisma.DbNull } }, orderBy: { tryNumber: 'desc' } }),
+      this.prisma.certificate.findUnique({ where: { attemptId: attempt.id } }),
     ]);
+    const now = new Date();
     const done = attempt.status === 'APPROVED' || attempt.status === 'FAILED';
     const scores: Record<StageName, number | null> = { THEORY: attempt.theoryScore, CHALLENGE: attempt.challengeScore, DEFENSE: attempt.defenseScore };
     const failedByFinal = attempt.status === 'FAILED' && attempt.finalScore !== null;
@@ -79,8 +89,15 @@ export class ResultsService {
       review: run?.review ? reviewSummary(run.review.score, run.review.criteria as unknown as StoredReviewCriteria, locale) : null,
       defense: session?.evaluation ? evaluationView(session.evaluation as unknown as StoredEvaluation, locale) : null,
       cooldownUntil: attempt.status === 'FAILED' ? (user.cooldownUntil?.toISOString() ?? null) : null,
-      // O resumo do certificado entra com a emissão (T54).
-      certificate: null,
+      certificate: certificate && {
+        code: certificate.code,
+        track: attempt.track,
+        status: certificateStatus(certificate, true, now),
+        issuedAt: certificate.issuedAt.toISOString(),
+        expiresAt: certificate.expiresAt.toISOString(),
+        finalScore: attempt.finalScore,
+        verifyUrl: verifyUrl(this.config.frontendOrigin, certificate.code),
+      },
     };
   }
 }

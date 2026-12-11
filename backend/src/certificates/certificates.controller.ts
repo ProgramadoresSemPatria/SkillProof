@@ -1,0 +1,38 @@
+import { Controller, Get, Inject, Param, Req, StreamableFile, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { JwtAuthGuard } from '../auth/guards';
+import { DomainError } from '../common/domain-error';
+import { ApiContract } from '../common/openapi-contract';
+import type { AppConfig } from '../config/config';
+import { APP_CONFIG } from '../config/config.module';
+import { PrismaService } from '../prisma/prisma.service';
+import type { Locale } from '../review/domain/review';
+import { readPayload, verifyUrl } from './domain/payload';
+import { CODE_PATTERN } from './domain/signing';
+import { PdfService } from './pdf.service';
+
+const locale = (req: Request): Locale => (req.headers['accept-language']?.toLowerCase().startsWith('pt') ? 'pt' : 'en');
+
+@Controller('certificates')
+@UseGuards(JwtAuthGuard)
+export class CertificatesController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly pdf: PdfService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  /** CERT-04: só o dono do certificado ou um admin baixa o PDF. */
+  @Get(':code/pdf')
+  @ApiContract('/v1/certificates/{code}/pdf', 'get')
+  async download(@Param('code') code: string, @Req() req: Request) {
+    const certificate = CODE_PATTERN.test(code)
+      ? await this.prisma.certificate.findUnique({ where: { code }, include: { attempt: { select: { userId: true } } } })
+      : null;
+    if (!certificate) throw new DomainError(404, 'CERTIFICATE_NOT_FOUND', 'Certificado não encontrado');
+    if (certificate.attempt.userId !== req.user!.sub && req.user!.role !== 'ADMIN') throw new DomainError(403, 'FORBIDDEN', 'Acesso restrito ao dono do certificado');
+
+    const pdf = await this.pdf.render(readPayload(certificate.payload), locale(req), verifyUrl(this.config.frontendOrigin, code));
+    return new StreamableFile(pdf, { type: 'application/pdf', disposition: `attachment; filename="skillproof-${code}.pdf"` });
+  }
+}

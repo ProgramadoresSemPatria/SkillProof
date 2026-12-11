@@ -49,6 +49,9 @@ const IMPLEMENTED_OPERATIONS: Array<{ method: 'get' | 'post'; path: string; stat
   { method: 'post', path: '/v1/attempts/current/defense/start', status: '202' },
   { method: 'post', path: '/v1/attempts/current/defense/answer', status: '202' },
   { method: 'get', path: '/v1/attempts/current/result', status: '200' },
+  { method: 'get', path: '/.well-known/skillproof-signing-key', status: '200' },
+  { method: 'get', path: '/v1/certificates/{code}/pdf', status: '200' },
+  { method: 'get', path: '/v1/verify/{code}', status: '200' },
   { method: 'get', path: '/v1/admin/attempts', status: '200' },
   { method: 'get', path: '/v1/admin/attempts/{id}', status: '200' },
   { method: 'post', path: '/v1/admin/certificates/{code}/revoke', status: '200' },
@@ -133,6 +136,10 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/attempts/current/defense/answer', status: '409' },
   { method: 'get', path: '/v1/attempts/current/result', status: '401' },
   { method: 'get', path: '/v1/attempts/current/result', status: '404' },
+  { method: 'get', path: '/v1/certificates/{code}/pdf', status: '401' },
+  { method: 'get', path: '/v1/certificates/{code}/pdf', status: '403' },
+  { method: 'get', path: '/v1/certificates/{code}/pdf', status: '404' },
+  { method: 'get', path: '/v1/verify/{code}', status: '404' },
   { method: 'get', path: '/v1/admin/attempts', status: '400' },
   { method: 'get', path: '/v1/admin/attempts', status: '401' },
   { method: 'get', path: '/v1/admin/attempts', status: '403' },
@@ -151,6 +158,9 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/admin/attempts/{id}/resume', status: '404' },
   { method: 'post', path: '/v1/admin/attempts/{id}/resume', status: '409' },
 ];
+
+// Rotas na raiz, fora do /v1 (CERT-03).
+const ROOT_ROUTES = ['/.well-known/skillproof-signing-key'];
 
 interface RouteLayer {
   rawPath?: string | string[];
@@ -271,6 +281,9 @@ function registeredOperations(app: INestApplication): string[] {
     for (const layer of layers) {
       if (layer.route) {
         for (const routePath of paths(layer.route.path)) {
+          // Rota excluída do prefixo (`setGlobalPrefix(..., { exclude })`): o Nest monta nela o handler de 404 para os
+          // outros métodos. É o fallback interno, como o `*path` do /v1; a rota real (GET) continua sendo coletada.
+          if (!prefix && ROOT_ROUTES.includes(routePath) && layer.route.methods.post) continue;
           for (const [method, enabled] of Object.entries(layer.route.methods)) {
             if (!enabled) continue;
             // O Nest registra esse wildcard interno para responder 404.

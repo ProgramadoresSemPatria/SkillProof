@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyDecorators } from '@nestjs/common';
-import { ApiBody, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { ApiBody, ApiHeader, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { parse } from 'yaml';
 
 // Único lugar que lê contracts/api.openapi.yaml em runtime: os exemplos dos
@@ -81,8 +81,12 @@ export function ApiContract(path: string, method: 'get' | 'post') {
   const paths = params.filter((param: any) => param.in === 'path').map((param: any) =>
     ApiParam({ name: param.name, required: true, description: param.description, schema: param.schema }),
   );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const headers = params.filter((param: any) => param.in === 'header').map((param: any) =>
+    ApiHeader({ name: param.name, required: param.required ?? false, description: param.description, schema: param.schema }),
+  );
   const body = operation.requestBody;
   const json = withExamples(body?.content)?.['application/json'];
   const bodies = json ? [ApiBody({ required: body.required ?? false, schema: json.schema, examples: json.examples })] : [];
-  return applyDecorators(...responses, ...queries, ...paths, ...bodies);
+  return applyDecorators(...responses, ...queries, ...paths, ...headers, ...bodies);
 }

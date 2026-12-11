@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import cookieParser from 'cookie-parser';
+import { RequestMethod } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
@@ -11,7 +12,8 @@ import { swaggerSubmitMethods } from './config/domain/swagger-read-only';
 
 export async function createApp() {
   const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix('v1');
+  // A chave pública fica numa URL fixa, fora do /v1 (CERT-03).
+  app.setGlobalPrefix('v1', { exclude: [{ path: '.well-known/skillproof-signing-key', method: RequestMethod.GET }] });
   app.use(cookieParser());
   app.useGlobalFilters(new ProblemDetailsFilter());
 

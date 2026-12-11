@@ -41,3 +41,7 @@ process.env.GITHUB_TOKEN_KEY = Buffer.alloc(32, 7).toString('base64');
 process.env.AI_SERVICE_URL = 'http://ai.test';
 // Sem espera entre retries (REV-06 usa 2 s, 8 s e 32 s de verdade em produção).
 process.env.JOBS_RETRY_DELAYS_SECONDS = '0,0,0';
+
+// Chave de assinatura só dos testes (Ed25519, PKCS#8 em base64).
+process.env.CERT_SIGNING_KEY = 'MC4CAQAwBQYDK2VwBCIEIO9eaGTEv0IJRWBZeco1E6xWFneqQI6nGV3pa8vyCWtI';
+process.env.CERT_SIGNING_KEY_ID = 'skp-test';
