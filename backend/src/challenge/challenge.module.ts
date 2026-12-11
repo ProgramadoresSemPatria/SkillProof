@@ -4,12 +4,13 @@ import { GithubModule } from '../github/github.module';
 import { JobsModule } from '../jobs/jobs.module';
 import { ChallengeController } from './challenge.controller';
 import { ChallengeService } from './challenge.service';
+import { EvaluateStepJob } from './evaluate-step.job';
 import { ProvisionJob } from './provision.job';
 
 @Module({
   imports: [AuthModule, JobsModule, GithubModule],
   controllers: [ChallengeController],
-  providers: [ChallengeService, ProvisionJob],
+  providers: [ChallengeService, ProvisionJob, EvaluateStepJob],
   exports: [ChallengeService],
 })
 export class ChallengeModule {}

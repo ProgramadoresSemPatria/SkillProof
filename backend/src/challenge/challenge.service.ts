@@ -7,10 +7,15 @@ import { DomainError } from '../common/domain-error';
 import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { JobsService } from '../jobs/jobs.service';
-import { CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
+import { CHALLENGE_EVALUATE_STEP_QUEUE, CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadChallengeContent } from '../review/challenge-content';
 import { decodeProvisionError, pickVariant, seedFrom } from './domain/provision';
+import { submissionView } from './domain/step-submission';
+import { timing } from '../config/domain/timing';
+import { GithubService } from '../github/github.service';
+import { decryptToken } from '../github/token-crypto';
+import type { EvaluateStepJobData } from './evaluate-step.job';
 
 export interface ProvisionJobData {
   attemptId: string;
@@ -29,6 +34,7 @@ export class ChallengeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jobs: JobsService,
+    private readonly github: GithubService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -84,6 +90,43 @@ export class ChallengeService {
     const reset = await this.prisma.challengeRun.updateMany({ where: { id: run.id, provisionStatus: 'FAILED' }, data: { provisionStatus: 'PENDING', provisionError: null } });
     if (reset.count === 1) await this.enqueueProvision(run);
     return this.state(userId);
+  }
+
+  /** CHAL-09: enfileira a avaliação do último push da tentativa. O corpo não leva nota nem resultado (CHAL-12). */
+  async submit(userId: string, step: number) {
+    const attempt = await this.attemptOf(userId);
+    if (attempt.status !== 'CHALLENGE') throw unavailable(attempt);
+    const run = await this.lastRun(attempt.id);
+    const now = new Date();
+    // Fechado, ainda sem repositório ou com o prazo vencido: não há etapa a enviar (a T41 aplica o fechamento).
+    if (!run || run.closedAt || run.provisionStatus !== 'READY' || !run.deadlineAt || now > run.deadlineAt) throw unavailable(attempt);
+    if (step !== run.currentStep || run.stepsDone >= step) {
+      throw new DomainError(409, 'STEP_NOT_CURRENT', 'Esta etapa não está em andamento', { currentStep: run.currentStep });
+    }
+
+    const lastPush = await this.prisma.push.findFirst({ where: { challengeRunId: run.id, afterDeadline: false }, orderBy: { receivedAt: 'desc' } });
+    const sha = lastPush?.sha ?? (await this.defaultBranchSha(userId, run));
+
+    // Reenvio do mesmo SHA enquanto o pipeline ainda é esperado devolve o envio em curso: uma avaliação por envio gasta menos cota do GitHub.
+    const pendingSince = new Date(now.getTime() - timing(this.config.demoMode).pipelineTimeoutMs);
+    const pending = await this.prisma.stepSubmission.findFirst({ where: { challengeRunId: run.id, step, sha, status: 'PENDING_PIPELINE', createdAt: { gt: pendingSince } } });
+    if (pending) return submissionView(pending, run.baseSha);
+
+    const submission = await this.prisma.stepSubmission.create({ data: { challengeRunId: run.id, step, sha, status: 'PENDING_PIPELINE', createdAt: now } });
+    await this.jobs.send<EvaluateStepJobData>(CHALLENGE_EVALUATE_STEP_QUEUE, { attemptId: attempt.id, submissionId: submission.id });
+    return submissionView(submission, run.baseSha);
+  }
+
+  /** CHAL-21: sem nenhum push registrado (webhook apagado), o SHA vem da branch padrão do repositório. */
+  private async defaultBranchSha(userId: string, run: ChallengeRun): Promise<string> {
+    const account = await this.prisma.githubAccount.findUniqueOrThrow({ where: { userId } });
+    const token = decryptToken(account.tokenEncrypted, this.config.github.tokenKey);
+    try {
+      return (await this.github.getDefaultBranchHead(token, run.repoOwner!, run.repoName!)).sha;
+    } catch {
+      // Sem o SHA não há o que avaliar; o candidato tenta de novo, e nada foi gasto.
+      throw new DomainError(503, 'SERVICE_UNAVAILABLE', 'GitHub indisponível');
+    }
   }
 
   private enqueueProvision(run: ChallengeRun) {

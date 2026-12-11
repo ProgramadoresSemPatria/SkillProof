@@ -1403,6 +1403,19 @@ paths:
                     status: 409
                     code: STEP_NOT_CURRENT
                     details: { currentStep: 2 }
+        '503':
+          description: Sem push registrado e o GitHub não respondeu ao buscar o SHA da branch padrão (CHAL-21); nada foi gasto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                github-indisponivel:
+                  value:
+                    type: about:blank
+                    title: GitHub indisponível
+                    status: 503
+                    code: SERVICE_UNAVAILABLE
 
   /v1/attempts/current/challenge/finish:
     post:

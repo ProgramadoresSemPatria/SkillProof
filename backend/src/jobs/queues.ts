@@ -7,3 +7,4 @@ export const DEFENSE_EVALUATE_QUEUE = 'defense.evaluate';
 export const RESULTS_FINALIZE_QUEUE = 'results.finalize';
 export const CERTIFICATES_ISSUE_QUEUE = 'certificates.issue';
 export const CHALLENGE_PROVISION_QUEUE = 'challenge.provision';
+export const CHALLENGE_EVALUATE_STEP_QUEUE = 'challenge.evaluate-step';
