@@ -70,3 +70,30 @@ export function submissionView(row: SubmissionRow, baseSha: string | null) {
     totalCount: tests.length ? tests.length : null,
   };
 }
+
+export type ChallengeStatus = 'PROVISIONING' | 'PROVISION_FAILED' | 'IN_PROGRESS' | 'CLOSED' | 'PASSED' | 'RETRY_AVAILABLE' | 'FAILED';
+
+interface StatusInput {
+  provisionStatus: string;
+  closedAt: Date | null;
+  attemptStatus: string;
+  challengeScore: number | null;
+}
+
+/**
+ * Status do desafio no contrato. Fechado, fica `CLOSED` até a análise decidir (a nota só existe depois dela);
+ * depois: nota >= 60 passa, a 2ª reprovação encerra a tentativa e a 1ª libera a refação (ATT-06, ATT-07).
+ */
+export function challengeStatus({ provisionStatus, closedAt, attemptStatus, challengeScore }: StatusInput, passMark: number): ChallengeStatus {
+  if (closedAt) {
+    if (['ANALYZING', 'PAUSED'].includes(attemptStatus) || challengeScore === null) return 'CLOSED';
+    if (challengeScore >= passMark) return 'PASSED';
+    return attemptStatus === 'FAILED' ? 'FAILED' : 'RETRY_AVAILABLE';
+  }
+  return provisionStatus === 'FAILED' ? 'PROVISION_FAILED' : provisionStatus === 'PENDING' ? 'PROVISIONING' : 'IN_PROGRESS';
+}
+
+/** `LOCKED` até a etapa anterior concluir; a etapa seguinte à última concluída fica em andamento (mesmo com o desafio fechado). */
+export function stepState(step: number, stepsDone: number): 'DONE' | 'IN_PROGRESS' | 'LOCKED' {
+  return step <= stepsDone ? 'DONE' : step === stepsDone + 1 ? 'IN_PROGRESS' : 'LOCKED';
+}

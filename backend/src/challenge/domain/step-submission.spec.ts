@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { outcomeOf, revertCommand, submissionView } from './step-submission';
+import { challengeStatus, outcomeOf, stepState, revertCommand, submissionView } from './step-submission';
 
 const expected = ['t1', 't2'];
 const results = [{ name: 't1', passed: true }, { name: 't2', passed: false }];
@@ -47,5 +47,28 @@ describe('T39 resultado do envio de etapa (CHAL-10, CHAL-13, CHAL-15)', () => {
     );
 
     expect(view).toMatchObject({ status: 'REJECTED_TESTS', tests: results, passedCount: 1, totalCount: 2, forbiddenFiles: [], revertCommand: null, decidedAt: '2026-12-12T14:43:00.000Z' });
+  });
+});
+
+describe('T42 estado do desafio (CHAL-05)', () => {
+  const closed = new Date();
+  const base = { provisionStatus: 'READY', closedAt: null, attemptStatus: 'CHALLENGE', challengeScore: null };
+
+  it('CHAL-05 repositório em criação, com falha ou pronto', () => {
+    expect(challengeStatus({ ...base, provisionStatus: 'PENDING' }, 60)).toBe('PROVISIONING');
+    expect(challengeStatus({ ...base, provisionStatus: 'FAILED' }, 60)).toBe('PROVISION_FAILED');
+    expect(challengeStatus(base, 60)).toBe('IN_PROGRESS');
+  });
+
+  it('CHAL-05 fechado, fica CLOSED até a análise dar a nota; depois PASSED, RETRY_AVAILABLE ou FAILED', () => {
+    expect(challengeStatus({ ...base, closedAt: closed, attemptStatus: 'ANALYZING' }, 60)).toBe('CLOSED');
+    expect(challengeStatus({ ...base, closedAt: closed, attemptStatus: 'DEFENSE', challengeScore: 60 }, 60)).toBe('PASSED');
+    expect(challengeStatus({ ...base, closedAt: closed, attemptStatus: 'CHALLENGE', challengeScore: 59 }, 60)).toBe('RETRY_AVAILABLE');
+    expect(challengeStatus({ ...base, closedAt: closed, attemptStatus: 'FAILED', challengeScore: 59 }, 60)).toBe('FAILED');
+  });
+
+  it('CHAL-05 as etapas concluídas ficam DONE, a seguinte em andamento e as outras travadas', () => {
+    expect([1, 2, 3].map((n) => stepState(n, 1))).toEqual(['DONE', 'IN_PROGRESS', 'LOCKED']);
+    expect([1, 2, 3].map((n) => stepState(n, 0))).toEqual(['IN_PROGRESS', 'LOCKED', 'LOCKED']);
   });
 });

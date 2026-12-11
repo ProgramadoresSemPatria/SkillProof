@@ -1127,7 +1127,7 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: cada status de etapa aparece com os dados do contrato
+- [x] e2e: cada status de etapa aparece com os dados do contrato
 - [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
