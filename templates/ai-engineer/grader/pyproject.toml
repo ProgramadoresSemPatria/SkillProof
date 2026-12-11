@@ -1,0 +1,29 @@
+[project]
+name = "skillproof-grader-ai-engineer"
+version = "0.1.0"
+description = "Grader da trilha AI Engineer: dados gerados por execução e testes caixa-preta"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest>=9.2.0",
+]
+
+[dependency-groups]
+# fastapi, uvicorn e pydantic: os testes em unit/ sobem o app do template (mesmas versões dele).
+dev = [
+    "fastapi==0.166.0",
+    "uvicorn==0.56.0",
+    "pydantic==2.14.4",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["unit"]
+# ".." deixa os testes do gerador conferirem os dados contra o embedding do template.
+pythonpath = [".", ".."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

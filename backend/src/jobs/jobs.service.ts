@@ -4,22 +4,17 @@ import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/config';
 import { PauseAttemptService } from './pause-attempt.service';
 
-export interface RetryPolicy {
-  retryLimit: number;
-  retryDelay: number;
-  retryBackoff: boolean;
-}
-
-// REV-06: "falha 3 vezes seguidas" = 1 execução + 2 retries, com backoff exponencial a partir de 2 s.
-export const DEFAULT_RETRY_POLICY: RetryPolicy = { retryLimit: 2, retryDelay: 2, retryBackoff: true };
+// REV-06: 1 execução + 3 retries com backoff 2 s/8 s/32 s. O backoff do pg-boss é base 2 com jitter, por isso o reenvio é manual.
+export const RETRY_DELAYS_SECONDS = [2, 8, 32];
 
 /** Job de uma tentativa: falhas externas esgotadas pausam a tentativa em vez de reprová-la. */
 export interface AttemptJob {
   attemptId: string;
+  retry?: number;
 }
 
 export interface WorkOptions {
-  retry?: RetryPolicy;
+  retryDelaysSeconds?: number[];
   pollingIntervalSeconds?: number;
 }
 
@@ -50,8 +45,10 @@ export class JobsService implements OnModuleInit, OnApplicationShutdown {
    * do tipo `alertKind` (ex.: AI_UNAVAILABLE) e deixa o job como falho.
    */
   async work<T extends AttemptJob>(queue: string, alertKind: string, handler: (data: T) => Promise<void>, options: WorkOptions = {}) {
-    const retry = options.retry ?? DEFAULT_RETRY_POLICY;
-    await this.boss.createQueue(queue, retry);
+    const delays = options.retryDelaysSeconds ?? RETRY_DELAYS_SECONDS;
+    await this.boss.createQueue(queue, { retryLimit: 0 });
+    // createQueue não altera fila existente; zera o retry nativo de filas criadas antes do reenvio manual.
+    await this.boss.updateQueue(queue, { retryLimit: 0 });
     const polling = options.pollingIntervalSeconds ? { pollingIntervalSeconds: options.pollingIntervalSeconds } : {};
     await this.boss.work<T>(queue, polling, async ([job]) => {
       if (!job) {
@@ -60,7 +57,10 @@ export class JobsService implements OnModuleInit, OnApplicationShutdown {
       try {
         await handler(job.data);
       } catch (error) {
-        if (job.retryCount >= retry.retryLimit) {
+        const retry = job.data.retry ?? 0;
+        if (retry < delays.length) {
+          await this.boss.send(queue, { ...job.data, retry: retry + 1 }, { startAfter: delays[retry]! });
+        } else {
           await this.pauser.pause(job.data.attemptId, alertKind, `${queue}: ${error instanceof Error ? error.message : String(error)}`);
         }
         throw error;
@@ -70,5 +70,9 @@ export class JobsService implements OnModuleInit, OnApplicationShutdown {
 
   send<T extends AttemptJob>(queue: string, data: T, options: SendOptions = {}) {
     return this.boss.send(queue, data, options);
+  }
+
+  cancel(queue: string, id: string) {
+    return this.boss.cancel(queue, id);
   }
 }

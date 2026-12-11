@@ -10,3 +10,7 @@ coverage/
 .DS_Store
 __pycache__/
 *.pyc
+
+# Banco de questões com gabarito: fica fora do repositório público (context.md, "Conteúdo AI Engineer, T65")
+content/*/questions.yaml
+!content/_example/questions.yaml

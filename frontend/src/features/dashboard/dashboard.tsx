@@ -1,38 +1,30 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
-import { browserApi } from '@/lib/api/browser';
-import type { Schemas } from '@/lib/api/client';
+import { useEffect } from 'react';
+import { useMe } from '@/hooks/use-me';
+import { notifyError, notifySuccess } from '@/lib/notify';
 import { DashboardView } from './dashboard-view';
 
-type Me = Schemas['Me'];
+/** Resultado do retorno do OAuth do GitHub (`?github=`); o fluxo completo é da T75. */
 type GithubResult = { status: 'connected' | 'error'; code?: string };
 
-/** Busca `/v1/me` e mostra o estado do candidato; o 401 já é tratado pelo cliente da sessão (AUTH-07). */
+/** Mostra o estado do candidato a partir do `/v1/me` (`useMe`). */
 export function Dashboard({ github }: { github?: GithubResult }) {
   const t = useTranslations('Dashboard');
-  const [me, setMe] = useState<Me | null>(null);
-  const [failed, setFailed] = useState(false);
+  const tGithub = useTranslations('Dashboard.github');
+  const { me, failed, reload } = useMe();
+  const githubStatus = github?.status;
+  const githubCode = github?.code;
 
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const { data } = await browserApi().GET('/v1/me');
-      if (data) {
-        setMe(data);
-      } else {
-        setFailed(true);
-      }
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-
+  // O retorno do OAuth chega pela URL (`?github=`); o resultado sai como toast, não dentro da tela.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial dos dados da tela
-    void load();
-  }, [load]);
+    if (githubStatus === 'connected') {
+      notifySuccess(tGithub('connected'));
+    } else if (githubStatus === 'error') {
+      notifyError(githubCode === 'GITHUB_IN_USE' ? tGithub('errorInUse') : tGithub('error'));
+    }
+  }, [githubStatus, githubCode, tGithub]);
 
   function renderContent() {
     if (me) {
@@ -44,7 +36,7 @@ export function Dashboard({ github }: { github?: GithubResult }) {
           {t('loadError')}
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => void reload()}
             className="rounded-control border border-card-border px-4 py-2 font-semibold text-fg hover:bg-option"
           >
             {t('retry')}
@@ -61,28 +53,7 @@ export function Dashboard({ github }: { github?: GithubResult }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {github ? <GithubNotice result={github} /> : null}
       {renderContent()}
     </div>
-  );
-}
-
-/** Resultado do retorno do OAuth do GitHub (`?github=`); o fluxo completo é da T75. */
-function GithubNotice({ result }: { result: GithubResult }) {
-  const t = useTranslations('Dashboard.github');
-  const ok = result.status === 'connected';
-  let message = t('connected');
-  if (!ok) {
-    message = result.code === 'GITHUB_IN_USE' ? t('errorInUse') : t('error');
-  }
-  return (
-    <p
-      role={ok ? 'status' : 'alert'}
-      className={`rounded-control border px-4 py-3 text-small ${
-        ok ? 'border-pass-border bg-pass-bg text-pass' : 'border-fail-border bg-fail-bg text-fail'
-      }`}
-    >
-      {message}
-    </p>
   );
 }

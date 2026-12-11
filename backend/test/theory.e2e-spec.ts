@@ -225,6 +225,21 @@ describe('T32 T33 fluxo e vencimento da teoria', () => {
     expect(late.body).toMatchObject({ code: 'QUESTION_INDEX_MISMATCH', details: { currentIndex: 2 } });
   });
 
+  it('THEO-05 responder cancela o job de prazo da questão anterior e agenda o da próxima', async () => {
+    await start();
+    const { index, optionId } = await option(true);
+    expect((await answer(index, optionId)).status).toBe(200);
+
+    const s = await currentSession();
+    const jobs = await prisma.$queryRaw<Array<{ state: string; version: number }>>`
+      SELECT state::text AS state, (data->>'version')::int AS version FROM pgboss.job
+      WHERE name = ${THEORY_DEADLINE_QUEUE} AND data->>'sessionId' = ${s.id} ORDER BY version`;
+    expect(jobs).toEqual([
+      { state: 'cancelled', version: s.deadlineVersion - 1 },
+      { state: 'created', version: s.deadlineVersion },
+    ]);
+  });
+
   it('THEO-05 o job de prazo vence a questão sem nenhuma leitura do candidato', async () => {
     await start();
     const s = await expireCurrent();
@@ -239,7 +254,7 @@ describe('T32 T33 fluxo e vencimento da teoria', () => {
     }
     expect(current.currentIndex).toBe(1);
     expect(current.answers).toEqual([expect.objectContaining({ index: 1, optionId: null, correct: false, expired: true })]);
-  });
+  }, 25_000);
 
   it('THEO-08 ATT-06 ATT-07 teoria inteira vencida reprova; na 2ª vez a tentativa falha com carência', async () => {
     await start();

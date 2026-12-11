@@ -15,12 +15,11 @@ const RULES = ['deadline', 'repo', 'steps', 'files', 'ai'] as const;
 interface TermsViewProps {
   state: ChallengeState;
   pending: boolean;
-  error: boolean;
   onStart: () => void;
 }
 
 /** Termo de publicidade e início do desafio; sem GitHub conectado o início fica bloqueado (CHAL-01, CHAL-02). */
-export function TermsView({ state, pending, error, onStart }: TermsViewProps) {
+export function TermsView({ state, pending, onStart }: TermsViewProps) {
   const t = useTranslations('Challenge.terms');
   const [accepted, setAccepted] = useState(false);
 
@@ -88,11 +87,6 @@ export function TermsView({ state, pending, error, onStart }: TermsViewProps) {
             <p className="mt-3">{t('scopesLabel')}</p>
             <code className="font-mono text-fg">public_repo, admin:repo_hook</code>
           </div>
-          {error ? (
-            <p role="alert" className="text-small text-fail">
-              {t('actionError')}
-            </p>
-          ) : null}
         </aside>
       </div>
     </div>

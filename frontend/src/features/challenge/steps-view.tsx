@@ -24,7 +24,6 @@ const STEP_TONE = {
 interface StepsViewProps {
   state: ChallengeState;
   pending: boolean;
-  error: boolean;
   onSubmit: (step: number) => void;
   onFinish: () => void;
   onExpire: () => void;
@@ -106,13 +105,13 @@ function TestList({ tests }: { tests: readonly TestResult[] }) {
       {tests.map((test) => (
         <li
           key={test.name}
-          className="flex items-center justify-between rounded-control bg-option px-4 py-3 font-mono text-small"
+          className="flex items-center justify-between gap-3 rounded-control bg-option px-4 py-3 font-mono text-small"
         >
-          <span className={test.passed ? '' : 'text-fail'}>
+          <span className={`min-w-0 break-all ${test.passed ? '' : 'text-fail'}`}>
             <span aria-hidden="true">{test.passed ? '✓' : '✕'} </span>
             {test.name}
           </span>
-          <span className={test.passed ? 'text-pass' : 'text-fail'}>{test.passed ? t('passed') : t('failed')}</span>
+          <span className={`shrink-0 ${test.passed ? 'text-pass' : 'text-fail'}`}>{test.passed ? t('passed') : t('failed')}</span>
         </li>
       ))}
     </ul>
@@ -132,7 +131,7 @@ function Decision({ submission }: { submission: StepSubmission }) {
         <p className="mt-1 text-small text-fg-muted">{t('filesBody')}</p>
         <ul className="mt-4 flex flex-col gap-2">
           {submission.forbiddenFiles.map((file) => (
-            <li key={file} className="rounded-control bg-canvas px-4 py-2 font-mono text-small text-fail">
+            <li key={file} className="rounded-control bg-canvas px-4 py-2 font-mono text-small break-all text-fail">
               {file}
             </li>
           ))}
@@ -140,7 +139,7 @@ function Decision({ submission }: { submission: StepSubmission }) {
         {submission.revertCommand ? (
           <>
             <p className="mt-4 text-small font-bold">{t('revert')}</p>
-            <code className="mt-2 block rounded-control bg-canvas px-4 py-3 font-mono text-small">
+            <code className="mt-2 block rounded-control bg-canvas px-4 py-3 font-mono text-small break-all">
               {submission.revertCommand}
             </code>
           </>
@@ -157,7 +156,7 @@ function Decision({ submission }: { submission: StepSubmission }) {
         <p className="mt-1 text-small text-fg-muted">{t('testsBody')}</p>
         <ul className="mt-4 flex flex-col gap-2">
           {failed.map((test) => (
-            <li key={test.name} className="rounded-control bg-canvas px-4 py-2 font-mono text-small text-fail">
+            <li key={test.name} className="rounded-control bg-canvas px-4 py-2 font-mono text-small break-all text-fail">
               {test.name}
             </li>
           ))}
@@ -179,7 +178,7 @@ function Decision({ submission }: { submission: StepSubmission }) {
 }
 
 /** As três etapas, o painel da atual com os testes do último push e as ações de enviar e finalizar (CHAL-05..13, CHAL-17, CHAL-24). */
-export function StepsView({ state, pending, error, onSubmit, onFinish, onExpire }: StepsViewProps) {
+export function StepsView({ state, pending, onSubmit, onFinish, onExpire }: StepsViewProps) {
   const t = useTranslations('Challenge.steps');
   const locale = useLocale();
   const [confirming, setConfirming] = useState(false);
@@ -235,7 +234,7 @@ export function StepsView({ state, pending, error, onSubmit, onFinish, onExpire 
             href={state.repo.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-control border border-card-border px-4 py-2 text-small font-bold hover:bg-option"
+            className="rounded-control border border-card-border px-4 py-2.5 text-small font-bold whitespace-nowrap hover:bg-option"
           >
             {t('openRepo')}
           </a>
@@ -249,7 +248,7 @@ export function StepsView({ state, pending, error, onSubmit, onFinish, onExpire 
       </ol>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <section className={`${CARD} flex flex-col gap-5`}>
+        <section className={`${CARD} flex min-w-0 flex-col gap-5`}>
           <h2 className="font-title text-title-3 font-bold">{current.title}</h2>
           <p className="text-small leading-relaxed text-fg-muted">{current.instructions}</p>
 
@@ -314,43 +313,40 @@ export function StepsView({ state, pending, error, onSubmit, onFinish, onExpire 
             </section>
           ) : null}
 
-          <button
-            type="button"
-            onClick={() => onSubmit(current.number)}
-            disabled={pending || waitingPipeline || confirming}
-            className={PRIMARY_BUTTON}
-          >
-            {t('submit', { step: current.number })}
-          </button>
-
-          {confirming ? (
-            <div className="rounded-card border border-warn-border bg-warn-bg p-5">
-              <p className="text-small">{t('finish.confirm', { done: doneCount, total: TOTAL_STEPS })}</p>
-              <div className="mt-4 flex gap-3">
-                <button
-                  type="button"
-                  onClick={onFinish}
-                  disabled={pending}
-                  className="inline-flex h-10 items-center rounded-control bg-fail px-4 text-small font-bold text-white disabled:opacity-50"
-                >
-                  {t('finish.confirmButton')}
-                </button>
-                <button type="button" onClick={() => setConfirming(false)} className={SECONDARY_BUTTON}>
-                  {t('finish.back')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirming(true)} disabled={pending} className={SECONDARY_BUTTON}>
-              {t('finish.button')}
+          {/* Em computador as ações ficam coladas no fim da janela, para o botão de enviar não sair da tela. */}
+          <div className="flex flex-col gap-4 lg:sticky lg:bottom-0 lg:z-10 lg:-mb-8 lg:bg-canvas lg:pt-2 lg:pb-8">
+            <button
+              type="button"
+              onClick={() => onSubmit(current.number)}
+              disabled={pending || waitingPipeline || confirming}
+              className={PRIMARY_BUTTON}
+            >
+              {t('submit', { step: current.number })}
             </button>
-          )}
 
-          {error ? (
-            <p role="alert" className="text-small text-fail">
-              {t('actionError')}
-            </p>
-          ) : null}
+            {confirming ? (
+              <div className="rounded-card border border-warn-border bg-warn-bg p-5">
+                <p className="text-small">{t('finish.confirm', { done: doneCount, total: TOTAL_STEPS })}</p>
+                <div className="mt-4 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={onFinish}
+                    disabled={pending}
+                    className="inline-flex h-10 items-center rounded-control bg-fail px-4 text-small font-bold text-white disabled:opacity-50"
+                  >
+                    {t('finish.confirmButton')}
+                  </button>
+                  <button type="button" onClick={() => setConfirming(false)} className={SECONDARY_BUTTON}>
+                    {t('finish.back')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirming(true)} disabled={pending} className={SECONDARY_BUTTON}>
+                {t('finish.button')}
+              </button>
+            )}
+          </div>
         </aside>
       </div>
     </div>

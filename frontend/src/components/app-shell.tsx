@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
+import { ShellFrame } from './shell-frame';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'home', icon: HomeIcon },
@@ -12,17 +13,19 @@ const NAV_ITEMS = [
   { href: '/certificate', label: 'certificates', icon: AwardIcon },
 ] as const;
 
-/** Moldura das telas logadas: menu lateral e barra do topo do redesenho (design/exports/). */
+/** Moldura das telas logadas: menu lateral e barra do topo do redesenho (design/exports/), em `ShellFrame`. */
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useTranslations('Shell');
   const pathname = usePathname();
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-62 shrink-0 flex-col gap-8 border-r border-line bg-sidebar px-4 py-5">
+    <ShellFrame
+      brand={
         <Link href="/dashboard" className="px-2">
           <Logo className="text-title-3" />
         </Link>
+      }
+      nav={
         <nav aria-label={t('navLabel')}>
           <ul className="flex flex-col gap-1">
             {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
@@ -46,12 +49,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </ul>
         </nav>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="h-17 shrink-0 border-b border-line" />
-        <main className="flex-1 px-8 py-8">{children}</main>
-      </div>
-    </div>
+      }
+    >
+      {children}
+    </ShellFrame>
   );
 }
 

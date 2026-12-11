@@ -217,6 +217,7 @@ T80 → T81
 T81 → T82
 T82 → T83
 T83 → T84
+T84 → T90
 ```
 
 ### Phase 14: Infra e entrega
@@ -456,7 +457,7 @@ T88 → T89
 #### T11: Teste de contrato do backend
 
 **What**: Teste que compara o OpenAPI gerado pelo Nest com `api.openapi.yaml`: toda operação implementada existe no YAML com os mesmos schemas.
-**Where**: `backend/test/contract.e2e-spec.ts`
+**Where**: `backend/test/contract.e2e-spec.ts`, `backend/test/contract-schemas.e2e-spec.ts`
 **Depends on**: T10
 **Reuses**: `@nestjs/swagger`
 **Requirement**: AD-006
@@ -464,9 +465,9 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Falha quando um endpoint implementado diverge do YAML
-- [ ] Passa com o `GET /v1/health`
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] Falha quando um endpoint implementado diverge do YAML
+- [x] Passa com o `GET /v1/health`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1031,7 +1032,7 @@ T88 → T89
 
 #### T38: Webhook de push
 
-**What**: `POST /v1/webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
+**What**: `POST /webhooks/github` com HMAC por repositório; grava `Push` com horário do servidor e marca os de fora do prazo.
 **Where**: `backend/src/webhooks/github-webhook.controller.ts`
 **Depends on**: T37
 **Reuses**: `@octokit/webhooks`
@@ -1532,7 +1533,7 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `docker build -f Dockerfile.app` sobe o serviço com os stubs
+- [x] `docker build -f Dockerfile.app` sobe o serviço com os stubs
 
 **Tests**: none
 **Gate**: build
@@ -1552,8 +1553,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Mesma seed e run id → mesmos dados; run id diferente → dados diferentes
-- [ ] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
+- [x] Mesma seed e run id → mesmos dados; run id diferente → dados diferentes
+- [x] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
 
 **Tests**: unit
 **Gate**: quick-grader
@@ -1573,8 +1574,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Contra a solução de referência todos passam; contra os stubs todos falham; contra uma solução com resposta fixa falham
-- [ ] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
+- [x] Contra a solução de referência todos passam; contra os stubs todos falham; contra uma solução com resposta fixa falham
+- [x] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
 
 **Tests**: integration
 **Gate**: quick-grader
@@ -1594,7 +1595,7 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Num repositório de teste criado do template, um push gera o run e o artefato; o container do app não monta a pasta do resultado
+- [x] Num repositório de teste criado do template, um push gera o run e o artefato; o container do app não monta a pasta do resultado
 
 **Tests**: none
 **Gate**: build
@@ -1616,6 +1617,8 @@ T88 → T89
 
 - [ ] `pnpm content:sync` aceita o conteúdo
 
+**Status (2026-12-11)**: conteúdo entregue em `content/ai-engineer/`: 6 variantes do desafio e a rubrica. As 46 questões pt/en ficam fora do repositório público por causa do gabarito, no repositório privado `ProgramadoresSemPatria/repo-privado-matheus` (`ai-engineer/questions.yaml`; `context.md`, "Conteúdo AI Engineer, T65"). O `pnpm content:sync` ainda não existe (T31), então o critério fica aberto até a T31. Validação provisória, com um script fora do repositório: 40+ questões com ids únicos e `correct` entre as alternativas; 3 etapas com testes iguais aos do grader e `allowedFiles` iguais aos do `skillproof.config.json`; cada variante válida contra o `skillproof.config.schema.json`, e a solução de referência passando 18/18 em todas; níveis da rubrica de 0 a 10. O gate `build` passou.
+
 **Tests**: none
 **Gate**: build
 
@@ -1636,8 +1639,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Grader passa na solução de referência e falha nos stubs
-- [ ] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
+- [x] Grader passa na solução de referência e falha nos stubs
+- [x] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
 
 **Tests**: integration
 **Gate**: quick-grader
@@ -1677,8 +1680,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Grader passa na solução de referência e falha nos stubs
-- [ ] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
+- [x] Grader passa na solução de referência e falha nos stubs
+- [x] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
 
 **Tests**: integration
 **Gate**: quick-grader
@@ -1974,8 +1977,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: os dois estados com a decomposição das notas
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: os dois estados com a decomposição das notas
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (187 de 187; build, typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web
@@ -1995,8 +1998,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: link de verificação e download do PDF
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: link de verificação e download do PDF
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (197 de 197; build, typecheck e lint do frontend verdes)
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2016,13 +2019,34 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Teste: cada status; código inexistente devolve 404; idioma pelo navegador
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: cada status; código inexistente devolve 404; idioma pelo navegador
+- [x] Gate passa: `pnpm --dir frontend exec vitest run`
 
 **Tests**: unit
 **Gate**: quick-web
 
 **Commit**: `feat(web): pagina de verificacao`
+
+---
+
+#### T90: Botões da página inicial
+
+**What**: Na página inicial, os botões Criar conta (`/signup`), Entrar (`/login`) e Verificar um certificado, que abre o campo do código e leva a `/verify/<código>`. A landing completa da captura 01 (como funciona, trilhas, exemplo de certificado) e o atalho para o dashboard do usuário logado ficam para uma tarefa futura.
+**Where**: `frontend/src/app/page.tsx`
+**Depends on**: T84
+**Reuses**: `CodeForm` de `frontend/src/features/verify/`, `PRIMARY_BUTTON` e `SECONDARY_BUTTON`, captura 01-landing
+**Requirement**: Screens: Landing (estado visitante)
+**Owner**: Vandilson (Next.js)
+
+**Done when**:
+
+- [x] Teste: visitante vê Criar conta, Entrar e Verificar um certificado com os destinos certos
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (241 de 241; typecheck e lint do frontend verdes)
+
+**Tests**: unit
+**Gate**: quick-web
+
+**Commit**: `feat(web): botoes de entrar, criar conta e verificar na pagina inicial`
 
 ---
 
@@ -2509,7 +2533,7 @@ Proof: run api-e2e | ✓ CHAL-25
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** 2026-12-09: as tarefas do `ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"
+**Settled mid-build:** 2026-12-09: as tarefas do `ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"; 2026-12-10: publicar o Swagger em OpenAPI 3.1 para comparar os schemas completos da T11. - user: "3.1"
 **Settled mid-build:** 2026-12-10: T26-T60 do backend (sem T48) por sub-agentes, um lote por fase, uma branch por fase encadeada, commit local por task com tasks.md/spec.md marcados. - user: "scope=tudo, mode=subagents, commits=true, branches=por-fase"
 **Settled mid-build:** 2026-12-10: falha externa = 1 execução + 3 retries com backoff 2 s/8 s/32 s; pausa após a 4ª falha (design e spec linha 43), corrigir a T27. - user: "design"
 **Dispatched:** 2026-12-10 lote F4 (T26-T31) em feat/api-base-tentativa-t26-t31 a partir de 75bf29f - returned (24e06da..fea3e6a); lote F5 (T32-T35) a partir de fea3e6a - interrompido, parcial (T32-T33 em 0de8b9c; T34 revertida, T35 não iniciada). Pilha de PRs #116-#119 (stack #120); pendências na issue #121 e subissues #122-#127.

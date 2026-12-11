@@ -1,14 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
 import type { Schemas } from '@/lib/api/client';
 import DashboardPage from './page';
+import { toast } from 'sonner';
 
 // As datas saem no fuso do navegador; o teste fixa o fuso.
 process.env.TZ = 'UTC';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard' }));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard', useRouter: () => ({ push: vi.fn() }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -106,6 +108,8 @@ describe('dashboard', () => {
   });
 
   afterEach(() => {
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(toast.success).mockClear();
     fetchMock.mockReset();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -149,6 +153,42 @@ describe('dashboard', () => {
       'https://github.com/anaribeiro/skillproof-ai-engineer-7f3k',
     );
   });
+
+  it('no caso normal o CTA continua a etapa e não mostra o aviso de refazer', async () => {
+    fetchMock.mockResolvedValue(Response.json(EM_ANDAMENTO));
+    await renderDashboard();
+
+    expect(await screen.findByRole('link', { name: 'Continuar code challenge' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Refazer/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/não atingiu o mínimo/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['THEORY', 'THEORY', 'theory', 'Refazer avaliação teórica', '/attempt/theory'],
+    ['CHALLENGE', 'CHALLENGE', 'challenge', 'Refazer code challenge', '/attempt/challenge'],
+    ['ANALYZING', 'CHALLENGE', 'challenge', 'Refazer code challenge', '/attempt/analysis'],
+    ['DEFENSE', 'DEFENSE', 'defense', 'Refazer defesa técnica', '/attempt/defense'],
+    ['EVALUATING', 'DEFENSE', 'defense', 'Refazer defesa técnica', '/attempt/defense'],
+  ] as const)(
+    'ATT-06 com a etapa de %s em RETRY_AVAILABLE o CTA vira "Refazer" e leva à rota da etapa',
+    async (status, currentStage, key, cta, href) => {
+      const attempt: NonNullable<Me['activeAttempt']> = {
+        ...ATTEMPT,
+        status,
+        currentStage,
+        stages: {
+          ...ATTEMPT.stages,
+          [key]: { state: 'RETRY_AVAILABLE', tryNumber: 1, maxTries: 2, score: 48, progress: null },
+        },
+      };
+      fetchMock.mockResolvedValue(Response.json({ ...EM_ANDAMENTO, activeAttempt: attempt }));
+      await renderDashboard();
+
+      expect(await screen.findByRole('link', { name: cta })).toHaveAttribute('href', href);
+      expect(screen.queryByRole('link', { name: /^Continuar/ })).not.toBeInTheDocument();
+      expect(screen.getByText(/Sua 1ª tentativa nesta etapa não atingiu o mínimo/)).toBeInTheDocument();
+    },
+  );
 
   it('em andamento a contagem regressiva anda de segundo em segundo e para em zero', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -213,7 +253,7 @@ describe('dashboard', () => {
     fetchMock.mockResolvedValue(Response.json(NONE));
     await renderDashboard({ github: 'connected' });
 
-    expect(screen.getByText('GitHub conectado.')).toBeInTheDocument();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('GitHub conectado.', expect.anything()));
     await screen.findByText('Escolher trilha');
   });
 
@@ -221,7 +261,9 @@ describe('dashboard', () => {
     fetchMock.mockResolvedValue(Response.json(NONE));
     await renderDashboard({ github: 'error', code: 'GITHUB_OAUTH_FAILED' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível conectar ao GitHub');
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Não foi possível conectar ao GitHub'), expect.anything()),
+    );
     await screen.findByText('Escolher trilha');
   });
 
@@ -229,7 +271,9 @@ describe('dashboard', () => {
     fetchMock.mockResolvedValue(Response.json(NONE));
     await renderDashboard({ github: 'error', code: 'GITHUB_IN_USE' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Esta conta do GitHub já está em uso.');
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Esta conta do GitHub já está em uso.', expect.anything()),
+    );
     await screen.findByText('Escolher trilha');
   });
 });

@@ -13,9 +13,9 @@ type Stage = Schemas['Stage'];
 
 const CARD = 'rounded-card border border-card-border bg-card';
 const PRIMARY_BUTTON =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-purple px-6 text-small font-bold text-white transition-opacity hover:opacity-90';
+  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-purple px-6 text-small font-bold whitespace-nowrap text-white transition-opacity hover:opacity-90';
 const SECONDARY_BUTTON =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-control border border-card-border px-5 text-small font-bold transition-colors hover:bg-option';
+  'inline-flex h-12 items-center justify-center gap-2 rounded-control border border-card-border px-5 text-small font-bold whitespace-nowrap transition-colors hover:bg-option';
 
 /** Rota de cada etapa da tentativa (design.md, rotas do web). */
 const ATTEMPT_ROUTES: Record<Schemas['AttemptStatus'], string> = {
@@ -30,6 +30,15 @@ const ATTEMPT_ROUTES: Record<Schemas['AttemptStatus'], string> = {
 };
 
 const STAGE_KEY = { THEORY: 'theory', CHALLENGE: 'challenge', DEFENSE: 'defense' } as const;
+
+/** Etapa que a rota de `ATTEMPT_ROUTES` abre, pelo status da tentativa. */
+const STATUS_STAGE_KEY: Partial<Record<Schemas['AttemptStatus'], keyof Attempt['stages']>> = {
+  THEORY: 'theory',
+  CHALLENGE: 'challenge',
+  ANALYZING: 'challenge',
+  DEFENSE: 'defense',
+  EVALUATING: 'defense',
+};
 
 function useDateFormat() {
   const locale = useLocale();
@@ -80,7 +89,7 @@ function Badge({ tone, children }: { tone: 'purple' | 'warn' | 'pass'; children:
   }[tone];
   return (
     <span
-      className={`inline-flex h-7 items-center rounded-full px-3 text-caption font-bold ${toneClass}`}
+      className={`inline-flex h-7 shrink-0 items-center rounded-full px-3 text-caption font-bold whitespace-nowrap ${toneClass}`}
     >
       {children}
     </span>
@@ -90,7 +99,7 @@ function Badge({ tone, children }: { tone: 'purple' | 'warn' | 'pass'; children:
 function NoAttemptCard({ name }: { name: string }) {
   const t = useTranslations('Dashboard');
   return (
-    <section className={`${CARD} flex flex-col items-start gap-4 p-7`}>
+    <section className={`${CARD} flex flex-col items-start gap-4 p-5 sm:p-7`}>
       <Badge tone="purple">{t('none.badge')}</Badge>
       <h2 className="font-title text-title-2 leading-tight font-bold">
         {t('none.title', { name: firstName(name) })}
@@ -119,10 +128,13 @@ function ActiveCard({ me, attempt }: { me: Me; attempt: Attempt }) {
       : t('active.title', values);
   const theoryScore = attempt.stages.theory.score;
   const repo = attempt.challenge?.repoFullName;
+  // A 1ª reprovação da etapa libera refazer (ATT-06): o CTA leva à mesma rota, que oferece refazer.
+  const routeStage = STATUS_STAGE_KEY[attempt.status];
+  const retry = routeStage !== undefined && attempt.stages[routeStage].state === 'RETRY_AVAILABLE';
 
   return (
     <div className="flex flex-col gap-5">
-      <section className={`${CARD} p-7`}>
+      <section className={`${CARD} p-5 sm:p-7`}>
         <div className="flex items-center justify-between gap-4">
           <Badge tone="purple">{t('active.badge')}</Badge>
           <span className="text-caption text-fg-subtle">
@@ -131,8 +143,11 @@ function ActiveCard({ me, attempt }: { me: Me; attempt: Attempt }) {
         </div>
         <h2 className="mt-5 mb-6 font-title text-title-2 leading-tight font-bold">{title}</h2>
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-option border border-card-border bg-option p-4">
-          <p className="min-w-0 text-small font-bold">{stageLabel}</p>
-          <div className="flex items-center gap-4">
+          <div className="min-w-0">
+            <p className="text-small font-bold">{stageLabel}</p>
+            {retry ? <p className="mt-1 text-caption text-warn">{t('active.retryNotice')}</p> : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
             {remaining !== null ? (
               <div className="flex items-center gap-3 text-small text-fg-muted">
                 {t('active.timeLeft')}
@@ -145,7 +160,7 @@ function ActiveCard({ me, attempt }: { me: Me; attempt: Attempt }) {
               </div>
             ) : null}
             <Link href={ATTEMPT_ROUTES[attempt.status]} className={PRIMARY_BUTTON}>
-              {t('active.cta', { stage: stageLabel })}
+              {t(retry ? 'active.ctaRetry' : 'active.cta', { stage: stageLabel })}
             </Link>
           </div>
         </div>
@@ -200,7 +215,7 @@ function CooldownCard({ until }: { until: string }) {
   const t = useTranslations('Dashboard');
   const { dateTime } = useDateFormat();
   return (
-    <section className={`${CARD} flex flex-col items-start gap-4 p-7`}>
+    <section className={`${CARD} flex flex-col items-start gap-4 p-5 sm:p-7`}>
       <Badge tone="warn">{t('cooldown.badge')}</Badge>
       <h2 className="font-title text-title-2 leading-tight font-bold">
         {t('cooldown.title', { date: dateTime(until) })}
@@ -232,8 +247,8 @@ function CertifiedCard({ certificate }: { certificate: Certificate }) {
   }
 
   return (
-    <section className={`${CARD} flex flex-wrap items-center justify-between gap-8 p-7`}>
-      <div className="min-w-0 flex-1">
+    <section className={`${CARD} flex flex-wrap items-center justify-between gap-8 p-5 sm:p-7`}>
+      <div className="min-w-0 flex-1 basis-60">
         <Badge tone="pass">{t('certified.badge')}</Badge>
         <h2 className="mt-5 font-title text-title-2 leading-tight font-bold">
           {t('certified.title', { track: t(`tracks.${certificate.track}`) })}
@@ -302,7 +317,7 @@ function ScoreRing({ score, label }: { score: number; label: string }) {
 function PausedCard({ attempt }: { attempt: Attempt }) {
   const t = useTranslations('Dashboard');
   return (
-    <section className={`${CARD} flex flex-col items-start gap-4 p-7`}>
+    <section className={`${CARD} flex flex-col items-start gap-4 p-5 sm:p-7`}>
       <Badge tone="warn">{t('paused.badge')}</Badge>
       <h2 className="font-title text-title-2 leading-tight font-bold">{t('paused.title')}</h2>
       <p className="max-w-2xl text-body text-fg-muted">{t('paused.body')}</p>

@@ -1,20 +1,10 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiResponse } from '@nestjs/swagger';
 import type { Prisma } from '@prisma/client';
 import { AdminGuard, JwtAuthGuard } from '../auth/guards';
 import { DomainError } from '../common/domain-error';
-import { problemResponse, responseExample } from '../common/openapi-contract';
+import { ApiContract } from '../common/openapi-contract';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseAttemptsFilter } from './domain/attempts-filter';
-
-// Shape de topo do `AdminAttemptPage` (o teste de contrato confere só o nível raiz).
-export const adminAttemptPageSchema = {
-  type: 'object',
-  required: ['items', 'page', 'pageSize', 'total'],
-  properties: Object.fromEntries(['items', 'page', 'pageSize', 'total'].map((k) => [k, {}])),
-};
-
-const PATH = '/v1/admin/attempts';
 
 @Controller('admin/attempts')
 @UseGuards(JwtAuthGuard, AdminGuard)
@@ -22,19 +12,7 @@ export class AttemptsListController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  @ApiResponse({
-    status: 200,
-    description: 'Página de tentativas, mais recentes primeiro (ADM-01)',
-    content: {
-      'application/json': {
-        schema: adminAttemptPageSchema,
-        examples: { 'admin-tentativas': { summary: 'admin-tentativas', value: responseExample(PATH, 'get', '200', 'admin-tentativas') } },
-      },
-    },
-  })
-  @ApiResponse(problemResponse(PATH, 'get', 400, 'Filtro ou paginação inválidos', ['erro-validacao']))
-  @ApiResponse(problemResponse(PATH, 'get', 401, 'JWT ausente ou expirado (AUTH-07)', ['nao-autenticado']))
-  @ApiResponse(problemResponse(PATH, 'get', 403, 'Usuário sem role ADMIN (ADM-05)', ['sem-permissao']))
+  @ApiContract('/v1/admin/attempts', 'get')
   async list(@Query() query: Record<string, unknown>) {
     const parsed = parseAttemptsFilter(query);
     if (!parsed.ok) throw new DomainError(400, 'VALIDATION_FAILED', 'Dados inválidos', { fields: parsed.fields });

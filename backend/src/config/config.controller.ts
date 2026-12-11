@@ -1,6 +1,5 @@
 import { Controller, Get, Inject } from '@nestjs/common';
-import { ApiResponse } from '@nestjs/swagger';
-import { responseExample } from '../common/openapi-contract';
+import { ApiContract } from '../common/openapi-contract';
 import { APPROVAL_MARK, MAX_STEPS, PASS_MARK } from '../results/domain/scores';
 import { THEORY_QUESTION_COUNT } from '../theory/domain/theory';
 import type { AppConfig } from './config';
@@ -38,18 +37,7 @@ export class ConfigController {
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
   @Get()
-  @ApiResponse({
-    status: 200,
-    description: 'Modo demo, tempos e limites de nota (DEMO-01, DEMO-02)',
-    content: {
-      'application/json': {
-        schema: { type: 'object', required: ['demoMode', 'timing', 'scoring'], properties: { demoMode: { type: 'boolean' }, timing: {}, scoring: {} } },
-        examples: Object.fromEntries(
-          ['modo-demo', 'normal'].map((key) => [key, { summary: key, value: responseExample('/v1/config', 'get', '200', key) }]),
-        ),
-      },
-    },
-  })
+  @ApiContract('/v1/config', 'get')
   get() {
     return publicConfig(this.config.demoMode);
   }

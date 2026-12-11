@@ -1,10 +1,9 @@
 import { Body, Controller, HttpCode, Inject, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiResponse } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards';
 import { DomainError } from '../common/domain-error';
-import { problemResponse, responseExample } from '../common/openapi-contract';
+import { ApiContract } from '../common/openapi-contract';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/config';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,15 +12,6 @@ import { canStartAttempt, type Track } from './domain/eligibility';
 import { loadUserState } from './user-state';
 
 const TRACKS: Track[] = ['AI_ENGINEER', 'FULL_STACK', 'DATA_ENGINEER'];
-
-// Shape de topo do `AttemptSummary` (o teste de contrato confere só o nível raiz).
-export const attemptSummarySchema = {
-  type: 'object',
-  required: ['id', 'track', 'status', 'pausedFrom', 'paused', 'startedAt', 'currentStage', 'nextDeadlineAt', 'stages', 'challenge'],
-  properties: Object.fromEntries(
-    ['id', 'track', 'status', 'pausedFrom', 'paused', 'startedAt', 'currentStage', 'nextDeadlineAt', 'stages', 'challenge'].map((k) => [k, {}]),
-  ),
-};
 
 function isActiveAttemptConflict(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
@@ -37,25 +27,7 @@ export class AttemptsController {
 
   @Post()
   @HttpCode(201)
-  @ApiResponse({
-    status: 201,
-    description: 'Tentativa criada em THEORY (ATT-01)',
-    content: {
-      'application/json': {
-        schema: attemptSummarySchema,
-        examples: { 'tentativa-criada': { summary: 'tentativa-criada', value: responseExample('/v1/attempts', 'post', '201', 'tentativa-criada') } },
-      },
-    },
-  })
-  @ApiResponse(problemResponse('/v1/attempts', 'post', 400, 'Role inválida', ['erro-validacao']))
-  @ApiResponse(problemResponse('/v1/attempts', 'post', 401, 'JWT ausente ou expirado (AUTH-07)', ['nao-autenticado']))
-  @ApiResponse(
-    problemResponse('/v1/attempts', 'post', 409, 'Tentativa ativa, carência ou certificado válido (ATT-02, ATT-03, ATT-05)', [
-      'em-carencia',
-      'tentativa-ativa',
-      'ja-certificado',
-    ]),
-  )
+  @ApiContract('/v1/attempts', 'post')
   async create(@Req() req: Request, @Body() body: unknown) {
     const track = (body as { track?: unknown } | undefined)?.track;
     if (!TRACKS.includes(track as Track)) {

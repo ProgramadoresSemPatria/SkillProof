@@ -330,6 +330,20 @@ Referências: `04-teoria` e `13-estados-05` a `07` em `frontend/design/exports/`
 - **O tempo restante usa `useCountdown` (T74)**, contado pelo `serverTime` da API. Ao zerar, a tela espera 1 s e pede o estado de novo; `QUESTION_INDEX_MISMATCH` também recarrega o estado, e `ATTEMPT_PAUSED` leva ao dashboard.
 - **Os testes precisam de um `useRouter` estável** no mock: `load` depende do `router`, e um objeto novo por render reinicia a carga em loop (o do Next é estável).
 
+### Conteúdo AI Engineer, T65 (2026-12-11)
+
+- **O banco de questões fica fora do repositório público.** O `ProgramadoresSemPatria/SkillProof` é público, e o `questions.yaml` entregaria perguntas e gabarito antes da prova (THEO-11). O `content/*/questions.yaml` está no `.gitignore`; o formato está em `content/_example/questions.yaml`, com questões falsas. O destino é um repositório privado da organização, que o Matheus vai pedir a um admin (membros não podem criar repositórios privados). Criptografar o arquivo no repositório foi feito e desfeito: também dependia de um segredo no deploy. - user: "Vou pedir ao administrador para tentar criar um repositório privado para mim."
+- **O banco fica no repositório privado `ProgramadoresSemPatria/repo-privado-matheus`** (2026-12-12), criado por um admin: `ai-engineer/questions.yaml`, e depois `full-stack/` e `data-engineer/` (T67, T69). O README de lá explica como copiar o arquivo para `content/<trilha>/questions.yaml` antes do `content:sync`. - user: "O Admin criou o meu repositório privado. Pode fazer aquela situação que a gente tinha conversado"
+- **Pendente**: a T31 e o `deploy.yml` (T87) lerem o banco do repositório privado, com uma credencial só de leitura (Caio).
+- **`challenge.yaml` e `rubric.yaml` ficam no repositório público**: trazem instruções e critério de avaliação, que o candidato vê de qualquer forma.
+- **Textos em `{pt, en}`**, a API escolhe a variante pela seed e troca os marcadores (`{{maxOutputTokens}}` inclusive, que o `STEPS.md` não usa). A `refusalMessage` é uma string só, como no schema do template.
+
+### Template Full Stack, T66 (2026-12-11)
+
+- **API de reservas de salas, sem tela.** A T66 pede só a API, e o grader testa só por HTTP; a "tela" do R2-Q6 fica de fora. Node 24 com TypeScript por remoção de tipos (sem build nem framework), grader em Python, como na trilha AI Engineer, e o mesmo `grade.yml`. - user: "Aprovar a proposta (Recomendado)"
+- **Três etapas:** 1. criar e listar com validação de entrada (`400 VALIDATION_ERROR` com `field`; slot, duração máxima e horário de funcionamento da variante; `404 ROOM_NOT_FOUND`); 2. conflito de horário (`409 RESERVATION_CONFLICT` com `conflictId`, respeitando o intervalo entre reservas da variante; outra sala não conflita); 3. cancelamento (`DELETE` → `204`, `404 NOT_FOUND`) e idempotência (`Idempotency-Key`: mesmo corpo devolve a mesma reserva; corpo diferente → `422 IDEMPOTENCY_KEY_REUSED`). - user: "Aprovar a proposta (Recomendado)"
+- **Variantes por seed:** `slotMinutes`, `maxDurationMinutes`, `openHour`, `closeHour` e `bufferMinutes`. - user: "Aprovar a proposta (Recomendado)"
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.

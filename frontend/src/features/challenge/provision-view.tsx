@@ -9,12 +9,11 @@ type ChallengeState = Schemas['ChallengeState'];
 interface ProvisionViewProps {
   state: ChallengeState;
   pending: boolean;
-  error: boolean;
   onRetry: () => void;
 }
 
 /** Repositório em criação, ou o erro do GitHub com a opção de tentar de novo; o prazo só nasce depois (CHAL-05, CHAL-06). */
-export function ProvisionView({ state, pending, error, onRetry }: ProvisionViewProps) {
+export function ProvisionView({ state, pending, onRetry }: ProvisionViewProps) {
   const t = useTranslations('Challenge.provision');
   const failure = state.status === 'PROVISION_FAILED' ? state.provisionError : null;
 
@@ -39,11 +38,6 @@ export function ProvisionView({ state, pending, error, onRetry }: ProvisionViewP
                 {t('retry')}
               </button>
             </div>
-            {error ? (
-              <p role="alert" className="text-small text-fail">
-                {t('actionError')}
-              </p>
-            ) : null}
           </div>
         ) : (
           <div role="status" className="flex flex-col gap-2">

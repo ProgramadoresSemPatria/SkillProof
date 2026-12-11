@@ -81,18 +81,21 @@
 
 ### Caio
 
-- **Na `develop`**: schema e migration (#41), banco e CI (#43), cadastro e sessão inicial na mesma transação (T23, #46).
-- **Branch `feat/api-sessao-guards`**: T24 cobre login, bloqueio, rotação de refresh e logout; T25 adiciona os guards e protege `GET /v1/me`.
-- **Após o merge**: comparar o `backend/` com `feat/auth-conta` antes de remover a referência (#44).
-- **Próximo trabalho**: T11 (teste de contrato do Nest) e T21 (precedência do status do certificado) seguem pendentes. T26–T31 não fazem parte desta entrega; os dados de tentativa, certificado e GitHub em `/me` dependem das próximas etapas.
+- **Feature**: certification-platform (`.specs/features/certification-platform/`).
+- **Branch**: `chore/api-versionamento-72`, com entrega parcial da #72.
+- **Concluído nesta branch**: T11, com comparação dos schemas das operações implementadas, Swagger OpenAPI 3.1 e rejeição de filtros globais desconhecidos; merge local da #78 em `846f1bf`. O caminho do webhook da T38 e os metadados Swagger já haviam sido alinhados.
+- **Pendente**: as exceções das rotas da T38 e T54 dependem de suas implementações; T21 também segue pendente. O PR #85 não contém o commit local `a49f2ef` nem a correção de filtro global feita nesta branch.
+- **Próximo passo**: revisar a coordenação entre os PRs #80 e #85 antes de publicar ou integrar qualquer alteração. Não fazer push, merge remoto nem fechar a #72 sem autorização.
+- **Validação**: 105 testes unitários, 74 e2e em PostgreSQL isolado, lint e typecheck do backend passaram; o gate prévio da spec passou com 17 avisos.
+- **Referência anterior**: T24/T25 foram integradas no PR #49 e a comparação de `feat/auth-conta` foi concluída na #44.
 
 ### Matheus
 
 - **Feature**: certification-platform (`.specs/features/certification-platform/`)
-- **Phase / Task**: CI do `ai/` (a parte da T6 que é de quem toca o `ai/`) na branch `chore/ci-ai`. T10 mergeada pelo PR #35. T48 em stand-by a pedido do Matheus
-- **Completed**: T3, T10, T12, T44, T45, T46 e T47. `.github/workflows/ci-ai.yml`: `uv sync --locked`, ruff (lint e formatação), mypy e pytest, em PR que toque `ai/` e em push na `main`. A T6 segue desmarcada: falta o `ci-api.yml` (Caio)
+- **Phase / Task**: T68 (template Data Engineer) feita, PR para a `develop` aberto. T65 entregue (PR #136), com o critério aberto até a T31. T48 em stand-by a pedido do Matheus (PR #19)
+- **Completed**: T3, T10, T12, T44 a T47, T61 a T64 (trilha AI Engineer, PR #134), T65 (PR #136), T66 (trilha Full Stack, PR #137), T68 (trilha Data Engineer: ETL de CSVs para DuckDB como CLI; o grader lê o `warehouse.duckdb` em outro container; 21 testes caixa-preta, conferido também com Docker) e o CI do `ai/` (PR #36). O banco de questões da T65 (46 questões, com gabarito) está em `ProgramadoresSemPatria/repo-privado-matheus` (`ai-engineer/questions.yaml`, conferido igual ao arquivo local); o clone fica em `C:\Users\mathe\Projects\Skillproof\repo-privado-matheus`
 - **In-progress** (file:line): none
-- **Next step**: T61 (template AI Engineer), que precisa do Docker instalado (não está nesta máquina) e depende formalmente da T6: confirmar se segue sem o `ci-api.yml`. T48, quando sair do stand-by: `cd ai && uv run python -m evals.run_eval --model claude-haiku-5-5 --model claude-sonnet-5-5` (precisa de `ANTHROPIC_API_KEY` e autorização; não gravar a chave no repositório), registrar a decisão no `context.md` e marcar o T48
-- **Blockers**: Docker ausente (T61). `EVALUATE_MODEL` e `INTERVIEW_MODEL` não têm default (as rotas respondem 500 sem elas). Divergência de contrato do 413 (só `/v1/review` o lista) segue com o Caio. Correção do handoff anterior: o gate `pnpm build; pnpm typecheck; pnpm lint` da raiz **não** está quebrado; falhou só porque o `frontend` estava sem `pnpm install` nesta máquina
-- **Uncommitted files**: none
-- **Branch**: chore/ci-ai
+- **Next step**: T67 e T69 (conteúdo Full Stack e Data Engineer). O `challenge.yaml` da Data Engineer usa os marcadores `{{delimiter}}`, `{{decimalSeparator}}` e `{{dateFormat}}`; os status válidos ficam só no `skillproof.config.json`. Nas duas: o `questions.yaml` de cada trilha vai para o repositório privado, em `full-stack/` e `data-engineer/`
+- **Blockers**: O critério da T65 pede `pnpm content:sync` (T31, Caio). Para o Caio: a T31 lê `content/<trilha>/questions.yaml`, que no repositório público fica no `.gitignore`; o `deploy.yml` (T87) precisa clonar `ProgramadoresSemPatria/repo-privado-matheus` com uma credencial só de leitura (deploy key como secret) e copiar os bancos antes do sync; os testes usam `content/_example/questions.yaml`; as instruções da AI Engineer usam `{{maxOutputTokens}}`; no CHAL-10, a união dos `allowedFiles` das etapas 1 a N vale para as duas trilhas. `ANTHROPIC_API_KEY` ausente (T48). `EVALUATE_MODEL` e `INTERVIEW_MODEL` sem default. Divergência do 413 segue com o Caio
+- **Uncommitted files**: a marcação da T8 no `tasks.md`, que é do Matheus, guardada em `git stash` ("T8 marcada pelo Matheus")
+- **Branch**: feat/template-data-engineer

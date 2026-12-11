@@ -5,7 +5,7 @@ import { createApp } from '../src/create-app';
 import { JobsService } from '../src/jobs/jobs.service';
 
 // Sem espera entre retries, para o teste não depender do backoff real.
-const FAST_RETRY = { retryLimit: 2, retryDelay: 0, retryBackoff: false };
+const FAST_RETRY = [0, 0, 0];
 
 async function waitFor<T>(read: () => Promise<T | null>, timeoutMs = 20_000): Promise<T> {
   const deadline = Date.now() + timeoutMs;
@@ -41,7 +41,7 @@ describe('T27 fila pg-boss com pausa por falha externa', () => {
           throw new Error('serviço de IA indisponível');
         }
       },
-      { retry: FAST_RETRY, pollingIntervalSeconds: 0.5 },
+      { retryDelaysSeconds: FAST_RETRY, pollingIntervalSeconds: 0.5 },
     );
   });
 
@@ -80,13 +80,13 @@ describe('T27 fila pg-boss com pausa por falha externa', () => {
     return attempt;
   }
 
-  it('REV-06 ATT-09 ATT-10 job que falha 3 vezes pausa a tentativa, cria o alerta e congela os prazos', async () => {
+  it('REV-06 ATT-09 ATT-10 job que falha 4 vezes (1 + 3 retries) pausa a tentativa, cria o alerta e congela os prazos', async () => {
     const attempt = await attemptInDefense(90_000);
 
     await jobs.send('test.falha-externa', { attemptId: attempt.id });
     const alert = await waitFor(() => prisma.adminAlert.findFirst({ where: { attemptId: attempt.id } }));
 
-    expect(calls.get(attempt.id)).toBe(3);
+    expect(calls.get(attempt.id)).toBe(4);
     expect(alert.kind).toBe('AI_UNAVAILABLE');
     expect(alert.message).toContain('serviço de IA indisponível');
     const paused = await prisma.attempt.findUniqueOrThrow({ where: { id: attempt.id } });
@@ -98,16 +98,16 @@ describe('T27 fila pg-boss com pausa por falha externa', () => {
     expect(frozen[0]!.remainingMs).toBeLessThanOrEqual(90_000);
     const defense = await prisma.defenseSession.findFirstOrThrow({ where: { attemptId: attempt.id } });
     expect(defense.deadlineVersion).toBe(1);
-  });
+  }, 25_000);
 
-  it('REV-06 job que volta a funcionar na 3ª execução não pausa a tentativa', async () => {
+  it('REV-06 job que volta a funcionar no 3º retry não pausa a tentativa', async () => {
     const attempt = await attemptInDefense(90_000);
 
-    await jobs.send('test.falha-externa', { attemptId: attempt.id, succeedOnCall: 3 });
-    await waitFor(async () => ((calls.get(attempt.id) ?? 0) >= 3 ? true : null));
+    await jobs.send('test.falha-externa', { attemptId: attempt.id, succeedOnCall: 4 });
+    await waitFor(async () => ((calls.get(attempt.id) ?? 0) >= 4 ? true : null));
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attempt.id } })).status).toBe('DEFENSE');
     expect(await prisma.adminAlert.count()).toBe(0);
-  });
+  }, 25_000);
 });

@@ -1,0 +1,41 @@
+# Exemplo do formato de questions.yaml, com questões falsas.
+# O banco de verdade de cada trilha tem o gabarito e fica fora deste
+# repositório público. Use este arquivo para testes e para ver o formato; o
+# content:sync exige 40+ questões por trilha, então este exemplo sozinho é
+# recusado de propósito.
+track: AI_ENGINEER
+
+questions:
+  - id: example-001
+    tags: [example]
+    prompt:
+      pt: Pergunta de exemplo número um?
+      en: Example question number one?
+    options:
+      - id: a
+        pt: Alternativa A
+        en: Option A
+      - id: b
+        pt: Alternativa B
+        en: Option B
+      - id: c
+        pt: Alternativa C
+        en: Option C
+      - id: d
+        pt: Alternativa D
+        en: Option D
+    correct: b
+
+  - id: example-002
+    tags: [example]
+    prompt:
+      pt: Pergunta de exemplo número dois?
+      en: Example question number two?
+    options:
+      - id: a
+        pt: Alternativa A
+        en: Option A
+      - id: b
+        pt: Alternativa B
+        en: Option B
+    correct: a

@@ -15,7 +15,7 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'failed';
 const ADMIN_HREF = '/admin';
 
 function chipClass(active: boolean) {
-  return `h-8 rounded-full border px-3 text-caption font-semibold transition-colors ${
+  return `h-10 rounded-full border px-3 sm:h-8 text-caption font-semibold transition-colors ${
     active
       ? 'border-purple bg-purple-soft text-lilac-soft'
       : 'border-card-border text-fg-muted hover:bg-option hover:text-fg'
@@ -158,7 +158,7 @@ export function AttemptsList() {
           aria-busy={state === 'loading'}
           className="rounded-card border border-card-border bg-card p-5"
         >
-          <div className="mb-3 flex items-baseline justify-between">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="font-title text-title-3 font-bold">{t('list.title')}</h2>
             <p className="text-caption text-fg-subtle">
               {t('list.count', { total: data.total, shown: data.items.length })}
@@ -167,55 +167,58 @@ export function AttemptsList() {
           {data.items.length === 0 ? (
             <p className="py-6 text-small text-fg-muted">{t('list.empty')}</p>
           ) : (
-            <table className="w-full text-left text-small">
-              <thead>
-                <tr className="text-caption text-fg-subtle">
-                  <th className="py-2 font-normal">{t('list.candidate')}</th>
-                  <th className="py-2 font-normal">{t('list.track')}</th>
-                  <th className="py-2 font-normal">{t('list.status')}</th>
-                  <th className="py-2 font-normal">{t('list.score')}</th>
-                  <th className="py-2 font-normal">{t('list.signals')}</th>
-                  <th className="py-2 font-normal">{t('list.updated')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((item) => (
-                  <tr key={item.id} className="border-t border-line">
-                    <td className="py-3.5 pr-4">
-                      <Link
-                        href={`${ADMIN_HREF}/attempts/${item.id}`}
-                        className="font-bold hover:text-lilac-soft"
-                      >
-                        {item.user.name}
-                      </Link>
-                    </td>
-                    <td className="py-3.5 pr-4 text-fg-muted">{t(`tracks.${item.track}`)}</td>
-                    <td className="py-3.5 pr-4">
-                      <StatusBadge status={item.status} />
-                    </td>
-                    <td className="py-3.5 pr-4 text-fg-muted">{item.finalScore ?? '–'}</td>
-                    <td
-                      className={`py-3.5 pr-4 ${item.signalCount > 0 ? 'font-semibold text-warn' : 'text-fg-subtle'}`}
-                    >
-                      {item.signalCount > 0
-                        ? t('list.signalCount', { count: item.signalCount })
-                        : t('list.noSignals')}
-                    </td>
-                    <td className="py-3.5 text-fg-muted">
-                      {format.dateTime(new Date(item.updatedAt), {
-                        day: 'numeric',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
+            // No celular a tabela rola na horizontal dentro do card, em vez de estourar a página.
+            <div className="-mx-1 overflow-x-auto px-1">
+              <table className="w-full text-left text-small whitespace-nowrap">
+                <thead>
+                  <tr className="text-caption text-fg-subtle">
+                    <th className="py-2 pr-4 font-normal">{t('list.candidate')}</th>
+                    <th className="py-2 pr-4 font-normal">{t('list.track')}</th>
+                    <th className="py-2 pr-4 font-normal">{t('list.status')}</th>
+                    <th className="py-2 pr-4 font-normal">{t('list.score')}</th>
+                    <th className="py-2 pr-4 font-normal">{t('list.signals')}</th>
+                    <th className="py-2 font-normal">{t('list.updated')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.items.map((item) => (
+                    <tr key={item.id} className="border-t border-line">
+                      <td className="py-3.5 pr-4">
+                        <Link
+                          href={`${ADMIN_HREF}/attempts/${item.id}`}
+                          className="font-bold hover:text-lilac-soft"
+                        >
+                          {item.user.name}
+                        </Link>
+                      </td>
+                      <td className="py-3.5 pr-4 text-fg-muted">{t(`tracks.${item.track}`)}</td>
+                      <td className="py-3.5 pr-4">
+                        <StatusBadge status={item.status} />
+                      </td>
+                      <td className="py-3.5 pr-4 text-fg-muted">{item.finalScore ?? '–'}</td>
+                      <td
+                        className={`py-3.5 pr-4 ${item.signalCount > 0 ? 'font-semibold text-warn' : 'text-fg-subtle'}`}
+                      >
+                        {item.signalCount > 0
+                          ? t('list.signalCount', { count: item.signalCount })
+                          : t('list.noSignals')}
+                      </td>
+                      <td className="py-3.5 text-fg-muted">
+                        {format.dateTime(new Date(item.updatedAt), {
+                          day: 'numeric',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           {totalPages > 1 ? (
-            <nav aria-label={t('pagination.label')} className="mt-4 flex items-center justify-end gap-3">
+            <nav aria-label={t('pagination.label')} className="mt-4 flex items-center justify-end gap-3 md:sticky md:bottom-0 md:border-t md:border-line md:bg-card md:py-3">
               <button
                 type="button"
                 disabled={filters.page <= 1}

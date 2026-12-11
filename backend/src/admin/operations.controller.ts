@@ -1,11 +1,9 @@
 import { Controller, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
-import { ApiResponse } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { AdminGuard, JwtAuthGuard } from '../auth/guards';
 import { DomainError } from '../common/domain-error';
-import { problemResponse } from '../common/openapi-contract';
+import { ApiContract } from '../common/openapi-contract';
 import { PrismaService } from '../prisma/prisma.service';
-import { adminAttemptDetailSchema } from './attempt-detail.controller';
 import { loadAttemptDetail } from './attempt-detail.loader';
 import { planResume } from './domain/resume-attempt';
 
@@ -16,10 +14,7 @@ export class OperationsController {
 
   @Post('users/:id/reset-cooldown')
   @HttpCode(204)
-  @ApiResponse({ status: 204, description: 'Carência zerada (ADM-04)' })
-  @ApiResponse(problemResponse('/v1/admin/users/{id}/reset-cooldown', 'post', 401, 'JWT ausente ou expirado (AUTH-07)', ['nao-autenticado']))
-  @ApiResponse(problemResponse('/v1/admin/users/{id}/reset-cooldown', 'post', 403, 'Usuário sem role ADMIN (ADM-05)', ['sem-permissao']))
-  @ApiResponse(problemResponse('/v1/admin/users/{id}/reset-cooldown', 'post', 404, 'Usuário inexistente', ['nao-encontrado']))
+  @ApiContract('/v1/admin/users/{id}/reset-cooldown', 'post')
   async resetCooldown(@Param('id') id: string): Promise<void> {
     // `updateMany` não falha em linha ausente: o `count` distingue usuário inexistente de carência já vazia.
     const { count } = await this.prisma.user.updateMany({ where: { id }, data: { cooldownUntil: null } });
@@ -28,11 +23,7 @@ export class OperationsController {
 
   @Post('attempts/:id/resume')
   @HttpCode(200)
-  @ApiResponse({ status: 200, description: 'Tentativa retomada: volta ao estado de onde pausou, com os prazos recriados e os alertas abertos resolvidos (ATT-10)', content: { 'application/json': { schema: adminAttemptDetailSchema } } })
-  @ApiResponse(problemResponse('/v1/admin/attempts/{id}/resume', 'post', 401, 'JWT ausente ou expirado (AUTH-07)', ['nao-autenticado']))
-  @ApiResponse(problemResponse('/v1/admin/attempts/{id}/resume', 'post', 403, 'Usuário sem role ADMIN (ADM-05)', ['sem-permissao']))
-  @ApiResponse(problemResponse('/v1/admin/attempts/{id}/resume', 'post', 404, 'Tentativa inexistente', ['nao-encontrado']))
-  @ApiResponse(problemResponse('/v1/admin/attempts/{id}/resume', 'post', 409, 'Tentativa que não está pausada', ['transicao-invalida']))
+  @ApiContract('/v1/admin/attempts/{id}/resume', 'post')
   async resume(@Param('id') id: string) {
     const now = new Date();
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma, type Attempt, type TheorySession } from '@prisma/client';
 import { transition } from '../attempts/domain/attempt-state';
@@ -38,6 +39,12 @@ interface SessionAnswer {
 }
 
 const json = (value: unknown) => value as Prisma.InputJsonValue;
+
+/** Id do job por (sessão, versão), para cancelar o prazo da questão já respondida sem guardar o id. */
+export function deadlineJobId(sessionId: string, version: number): string {
+  const h = createHash('sha256').update(`${sessionId}:${version}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
 
 function invalidTransition(attempt: Attempt): DomainError {
   if (attempt.status === 'PAUSED') return new DomainError(409, 'ATTEMPT_PAUSED', 'Tentativa pausada');
@@ -98,10 +105,23 @@ export class TheoryService {
 
   private async schedule(session: { id: string; attemptId: string }, version: number, deadlineAt: Date) {
     try {
-      await this.jobs.send<TheoryDeadlineJobData>(THEORY_DEADLINE_QUEUE, { attemptId: session.attemptId, sessionId: session.id, version }, { startAfter: deadlineAt });
+      await this.jobs.send<TheoryDeadlineJobData>(
+        THEORY_DEADLINE_QUEUE,
+        { attemptId: session.attemptId, sessionId: session.id, version },
+        { id: deadlineJobId(session.id, version), startAfter: deadlineAt },
+      );
     } catch (error) {
       // Sem o job, a leitura ainda aplica o vencimento (expireDue); não derruba a resposta já gravada.
       this.logger.error(`falha ao agendar ${THEORY_DEADLINE_QUEUE}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  // O job obsoleto seria um no-op, mas ocupa o worker (1 job por polling) e atrasa os prazos reais.
+  private async unschedule(sessionId: string, version: number) {
+    try {
+      await this.jobs.cancel(THEORY_DEADLINE_QUEUE, deadlineJobId(sessionId, version));
+    } catch (error) {
+      this.logger.error(`falha ao cancelar ${THEORY_DEADLINE_QUEUE}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -200,6 +220,7 @@ export class TheoryService {
       if (done) await this.finish(tx, session, score, at);
       return true;
     });
+    if (ok) await this.unschedule(session.id, session.deadlineVersion);
     // Prazos já vencidos não precisam de job: o laço de expireDue segue vencendo.
     if (ok && !done && nextDeadline.getTime() > Date.now()) await this.schedule(session, session.deadlineVersion + 1, nextDeadline);
     return ok;

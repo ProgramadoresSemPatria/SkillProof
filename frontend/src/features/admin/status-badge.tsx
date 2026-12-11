@@ -12,7 +12,7 @@ export function StatusBadge({ status }: { status: Schemas['AttemptStatus'] }) {
   const t = useTranslations('Admin.status');
   return (
     <span
-      className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-caption font-semibold ${TONES[status] ?? DEFAULT_TONE}`}
+      className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-caption font-semibold whitespace-nowrap ${TONES[status] ?? DEFAULT_TONE}`}
     >
       {t(status)}
     </span>

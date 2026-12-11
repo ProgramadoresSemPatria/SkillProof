@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import { notifyError } from '@/lib/notify';
 
 const INPUT_CLASS =
   'h-11 w-full rounded-control border border-card-border bg-canvas px-4 text-small text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-purple disabled:opacity-60';
@@ -37,7 +38,6 @@ export function LoginForm({ next }: { next: string }) {
   const locale = useLocale();
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
   const [lockedUntil, setLockedUntil] = useState<Date | null>(null);
 
   // Reabilita o formulário sozinho na hora da liberação; a API continua decidindo (423 de novo).
@@ -58,7 +58,6 @@ export function LoginForm({ next }: { next: string }) {
     const data = new FormData(event.currentTarget);
 
     setPending(true);
-    setFormError(null);
     try {
       const { response, error } = await browserApi().POST('/v1/auth/login', {
         body: {
@@ -74,10 +73,10 @@ export function LoginForm({ next }: { next: string }) {
       if (until) {
         setLockedUntil(until);
       } else {
-        setFormError(describeError(error, t));
+        notifyError(describeError(error, t));
       }
     } catch {
-      setFormError(t('errors.generic'));
+      notifyError(t('errors.generic'));
     }
     setPending(false);
   }
@@ -88,7 +87,7 @@ export function LoginForm({ next }: { next: string }) {
     : '';
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+    <form method="post" noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       {locked ? (
         <div
           role="alert"
@@ -106,11 +105,6 @@ export function LoginForm({ next }: { next: string }) {
         </div>
       ) : null}
 
-      {!locked && formError ? (
-        <p role="alert" className="text-small text-fail">
-          {formError}
-        </p>
-      ) : null}
 
       {(
         [
@@ -144,7 +138,7 @@ export function LoginForm({ next }: { next: string }) {
 
       <p className="text-center text-small text-fg-muted">
         {t('noAccount')}{' '}
-        <Link href="/signup" className="font-semibold text-lilac">
+        <Link href="/signup" className="inline-block py-2 font-semibold text-lilac">
           {t('signup')}
         </Link>
       </p>

@@ -1,17 +1,125 @@
 {
   "Home": {
     "title": "Um certificado que mostra o trabalho, não só a nota.",
-    "lead": "Teoria, um desafio de código no seu GitHub e uma defesa técnica com IA sobre o que você escreveu. Quem confere o certificado vê o commit, os testes e as respostas."
+    "lead": "Teoria, um desafio de código no seu GitHub e uma defesa técnica com IA sobre o que você escreveu. Quem confere o certificado vê o commit, os testes e as respostas.",
+    "actions": {
+      "signup": "Criar conta",
+      "login": "Entrar",
+      "verify": "Verificar um certificado"
+    }
   },
   "Demo": {
     "badge": "Modo demo",
     "hint": "Prazos encurtados para a demonstração. Não é uma certificação em condições reais."
   },
+  "Verify": {
+    "checkAnother": "Conferir outro código",
+    "footer": "Verificação pública, sem login",
+    "form": {
+      "label": "Código do certificado",
+      "submit": "Conferir"
+    },
+    "status": {
+      "VALID": "Certificado válido",
+      "REVOKED": "Certificado revogado",
+      "EXPIRED": "Certificado expirado",
+      "INVALID_SIGNATURE": "Assinatura inválida"
+    },
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "facts": {
+      "finalScore": "Nota final",
+      "finalScoreValue": "{score} de 100",
+      "issuedAt": "Emitido em",
+      "expiresAt": "Válido até",
+      "code": "Código"
+    },
+    "signature": {
+      "title": "Assinatura conferida",
+      "body": "O conteúdo desta página foi assinado pelo Skillproof com Ed25519 e confere com a chave pública publicada.",
+      "hash": "Hash do conteúdo",
+      "publicKey": "Ver chave pública"
+    },
+    "revoked": {
+      "lead": "Este certificado foi revogado pelo Skillproof em {date} e não vale como prova de competência.",
+      "noteTitle": "A assinatura digital continua conferindo; o que mudou foi o status.",
+      "noteBody": "Em caso de dúvida, fale com quem apresentou o certificado."
+    },
+    "expired": {
+      "lead": "A validade deste certificado terminou em {date}.",
+      "note": "A nota e as evidências da avaliação continuam públicas para consulta."
+    },
+    "invalid": {
+      "lead": "O conteúdo desta página não confere com a assinatura do Skillproof.",
+      "warningTitle": "Não use este certificado como prova.",
+      "warningBody": "Peça à pessoa o link original ou o PDF com o QR code.",
+      "hash": "Hash calculado"
+    },
+    "scores": {
+      "title": "Notas",
+      "weight": "peso {percent}%",
+      "theory": "Teoria",
+      "challenge": "Code challenge",
+      "defense": "Defesa técnica",
+      "correct": "Questões corretas",
+      "outOf": "{score} de {max}",
+      "theoryNote": "As questões da teoria não são publicadas, para não expor o banco de questões.",
+      "tests": "Testes ({passed} de {total} etapas)",
+      "review": "Revisão de código pela IA"
+    },
+    "challenge": {
+      "title": "Code challenge",
+      "repo": "Repositório",
+      "sha": "Commit avaliado",
+      "repoNote": "O repositório pode mudar depois da avaliação. A nota vale para o commit acima.",
+      "step": "Etapa {number} · {title}",
+      "stepTests": "{passed}/{total} testes",
+      "testPassed": "passou",
+      "testFailed": "falhou",
+      "review": "Revisão de código pela IA",
+      "reviewCriteria": "Notas e justificativas por critério"
+    },
+    "defense": {
+      "title": "Defesa técnica",
+      "lead": "Perguntas geradas pela IA a partir do código, as respostas e a justificativa da avaliação.",
+      "question": "Pergunta {index}",
+      "assessment": "Avaliação",
+      "criteria": "Justificativa por critério"
+    },
+    "timeline": {
+      "title": "Linha do tempo",
+      "lead": "Horários registrados pelo servidor do Skillproof (UTC), não pelo commit.",
+      "ATTEMPT_STARTED": "Tentativa iniciada na trilha {track}",
+      "THEORY_DONE": "Teoria concluída com {score}",
+      "REPO_CREATED": "Repositório criado a partir do template",
+      "STEP_ACCEPTED": "Etapa {step} aceita no commit {sha}",
+      "CHALLENGE_CLOSED": "Code challenge encerrado",
+      "DEFENSE_DONE": "Defesa técnica concluída com {score}",
+      "CERT_ISSUED": "Certificado emitido"
+    },
+    "notFound": {
+      "title": "Certificado não encontrado",
+      "body": "Nenhum certificado tem o código <mono>{code}</mono>",
+      "hint": "Confira o código no PDF ou escaneie o QR code de novo. Os códigos seguem o formato SKP-XXXX-XXXX."
+    },
+    "error": {
+      "title": "Não foi possível conferir o certificado agora",
+      "body": "O serviço de verificação não respondeu. Tente de novo em instantes.",
+      "retry": "Tentar de novo"
+    }
+  },
   "Shell": {
     "navLabel": "Navegação principal",
     "home": "Início",
     "tracks": "Certificações",
-    "certificates": "Meus certificados"
+    "certificates": "Meus certificados",
+    "openMenu": "Abrir menu",
+    "closeMenu": "Fechar menu",
+    "logout": "Sair",
+    "logoutError": "Não foi possível sair. Tente novamente."
   },
   "Signup": {
     "title": "Crie sua conta",
@@ -203,6 +311,8 @@
       "titleStep": "Olá, {name}. Sua certificação {track} está na etapa {current} de {total} do {stage}.",
       "timeLeft": "Tempo restante",
       "cta": "Continuar {stage}",
+      "ctaRetry": "Refazer {stage}",
+      "retryNotice": "Sua 1ª tentativa nesta etapa não atingiu o mínimo. Você tem mais uma.",
       "scoreTitle": "Avaliação teórica",
       "scoreEmpty": "Ainda sem nota",
       "triesTitle": "Tentativas nesta etapa",
@@ -426,6 +536,21 @@
       "testsScore": "{score} de {max} pontos nos testes",
       "analyzing": "Analisando o código da sua solução…"
     },
+    "redo": {
+      "eyebrow": "Code challenge",
+      "title": "Resultado do code challenge",
+      "badge": "Abaixo do mínimo",
+      "headline": "Seu code challenge ficou abaixo do mínimo de {min}.",
+      "body": "Você tem mais uma tentativa nesta etapa. Ela cria um repositório novo na sua conta do GitHub, com uma nova variação do desafio e um prazo novo. Se a nota ficar abaixo de {min} de novo, a tentativa termina e começa uma espera antes de uma nova tentativa.",
+      "redo": "Refazer o desafio",
+      "toDashboard": "Voltar ao painel",
+      "stats": {
+        "tries": "Tentativas nesta etapa",
+        "stepsDone": "Etapas concluídas",
+        "testsScore": "Pontos nos testes",
+        "value": "{value} de {max}"
+      }
+    },
     "steps": {
       "eyebrow": "Code challenge",
       "title": "Etapa {current} de {total}",
@@ -521,8 +646,10 @@
         "timeGeneric": "Cada resposta tem tempo limitado, contado no servidor; ele não pausa se você sair da página",
         "paste": "Colar está desativado no campo de resposta",
         "content": "Conta o conteúdo técnico. Tamanho, fluência e erros de digitação não",
-        "retry": "Abaixo de 60, você tem mais uma tentativa com perguntas novas"
+        "retry": "Abaixo de 60, você tem mais uma tentativa com perguntas novas",
+        "lastTry": "Abaixo de 60 de novo, a tentativa termina e começa uma espera antes de uma nova tentativa"
       },
+      "secondTry": "Esta é a sua 2ª tentativa na defesa, com perguntas novas sobre o mesmo código entregue.",
       "begin": "Começar a defesa",
       "deadline": {
         "label": "Prazo para começar",
@@ -556,6 +683,117 @@
       "criteria": "Avaliação por critério",
       "inProgress": "em andamento",
       "final": "Nota final e emissão do certificado"
+    },
+    "redo": {
+      "title": "Resultado da defesa",
+      "badge": "Abaixo do mínimo",
+      "scoreOf": "de 100",
+      "headline": "Você fez {score} na defesa. O mínimo é {min}.",
+      "headlineNoScore": "Sua 1ª tentativa da defesa não atingiu o mínimo de {min}.",
+      "body": "Você tem mais uma tentativa nesta etapa, com perguntas novas sobre o mesmo código entregue. Se a nota ficar abaixo de {min} de novo, a tentativa termina e começa uma espera antes de uma nova tentativa.",
+      "deadline": "Você tem até {deadline} para começar a nova tentativa.",
+      "begin": "Refazer a defesa",
+      "toDashboard": "Voltar ao painel",
+      "stats": {
+        "tries": "Tentativas nesta etapa",
+        "triesValue": "{tryNumber} de {maxTries}",
+        "minimum": "Nota mínima"
+      }
+    }
+  },
+  "Certificate": {
+    "loading": "Carregando o certificado…",
+    "loadError": "Não foi possível carregar o certificado.",
+    "retry": "Tentar de novo",
+    "title": "Seu <accent>certificado</accent>",
+    "subtitle": "Compartilhe o link de verificação. Qualquer empresa confere a autenticidade sem precisar de conta.",
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "empty": {
+      "title": "Você ainda não tem certificado.",
+      "body": "O certificado é emitido quando você conclui uma certificação com aprovação.",
+      "backToPanel": "Voltar ao painel"
+    },
+    "card": {
+      "kind": "Certificado de competência técnica",
+      "certify": "Certificamos que",
+      "body": "concluiu com aprovação a avaliação teórica, o code challenge em repositório público e a defesa técnica conduzida por IA, e recebeu a certificação",
+      "issued": "Emissão",
+      "expires": "Validade",
+      "score": "Nota",
+      "scoreValue": "{score} / 100",
+      "code": "ID"
+    },
+    "actions": {
+      "title": "Ações",
+      "downloadPdf": "Baixar PDF",
+      "downloading": "Baixando o PDF…",
+      "downloadError": "Não foi possível baixar o PDF.",
+      "copyLink": "Copiar link de verificação",
+      "copied": "Link copiado",
+      "copyError": "Não foi possível copiar o link.",
+      "openPublic": "Abrir página pública",
+      "linkedin": "LinkedIn · em breve",
+      "status": "Status"
+    },
+    "status": {
+      "VALID": "Válido",
+      "REVOKED": "Revogado",
+      "EXPIRED": "Expirado"
+    }
+  },
+  "Result": {
+    "loading": "Carregando o resultado…",
+    "pending": "Calculando o resultado…",
+    "loadError": "Não foi possível carregar o resultado.",
+    "retry": "Tentar de novo",
+    "outOf": "de 100",
+    "weight": "Peso {percent}%",
+    "tracks": {
+      "AI_ENGINEER": "AI Engineer",
+      "FULL_STACK": "Full Stack Engineer",
+      "DATA_ENGINEER": "Data Engineer"
+    },
+    "stages": {
+      "THEORY": "Avaliação teórica",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Defesa técnica"
+    },
+    "approved": {
+      "badge": "Aprovada",
+      "title": "Certificação {track} emitida pelo Skillproof.",
+      "body": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado foi emitido e vale até {expires}.",
+      "bodyIssuing": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado está sendo emitido.",
+      "viewCertificate": "Ver certificado",
+      "copyLink": "Copiar link de verificação",
+      "copied": "Link copiado",
+      "copyError": "Não foi possível copiar o link."
+    },
+    "failed": {
+      "badge": "Não aprovada",
+      "titleFinal": "Nota final {score}. O mínimo é {minimum}.",
+      "bodyFinal": "Todas as etapas ficaram a partir de {minimum}, mas a soma ponderada ficou abaixo de {finalMinimum}. {cooldown}",
+      "titleStage": "Reprovada em {stage}.",
+      "bodyStage": "Você não chegou a {minimum} pontos em {stage} nas duas tentativas. {cooldown}",
+      "cooldown": "Você pode começar uma nova tentativa a partir de {date}, em qualquer trilha.",
+      "viewCriteria": "Ver notas por critério",
+      "backToPanel": "Voltar ao painel"
+    },
+    "breakdown": {
+      "title": "Como a nota final foi calculada",
+      "stage": "Etapa",
+      "score": "Nota",
+      "weight": "Peso",
+      "points": "Pontos",
+      "final": "Nota final"
+    },
+    "criteria": {
+      "defense": "Defesa técnica por critério",
+      "challenge": "Code challenge",
+      "review": "Revisão de código pela IA"
     }
   }
 }

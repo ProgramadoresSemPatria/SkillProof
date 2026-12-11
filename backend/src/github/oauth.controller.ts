@@ -1,9 +1,8 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Controller, Get, Inject, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { ApiResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards';
-import { problemResponse } from '../common/openapi-contract';
+import { ApiContract } from '../common/openapi-contract';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/config';
 import { GithubOAuthService } from './oauth.service';
@@ -27,8 +26,7 @@ export class GithubOAuthController {
   ) {}
 
   @Get('connect')
-  @ApiResponse({ status: 302, description: 'Redireciona para o OAuth do GitHub (GH-01)' })
-  @ApiResponse(problemResponse('/v1/github/connect', 'get', 401, 'JWT ausente ou expirado (AUTH-07)', ['nao-autenticado']))
+  @ApiContract('/v1/github/connect', 'get')
   connect(@Res() res: Response) {
     const state = randomBytes(32).toString('hex');
     res.cookie(STATE_COOKIE, state, {
@@ -42,8 +40,7 @@ export class GithubOAuthController {
   }
 
   @Get('callback')
-  @ApiResponse({ status: 302, description: 'Redireciona para o web com o resultado (GH-02..04)' })
-  @ApiResponse(problemResponse('/v1/github/callback', 'get', 401, 'JWT ausente ou expirado (AUTH-07)', ['nao-autenticado']))
+  @ApiContract('/v1/github/callback', 'get')
   async callback(
     @Req() req: Request,
     @Res() res: Response,

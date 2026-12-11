@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
 import { resolveLocale } from '@/i18n/locale';
 import HomePage from './page';
+
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 async function renderHomeFor(acceptLanguage: string) {
   const locale = resolveLocale(acceptLanguage);
@@ -34,5 +38,25 @@ describe('página inicial', () => {
         name: 'A certificate that shows the work, not just the score.',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('Landing visitante vê entrar, criar conta e verificar um certificado', async () => {
+    await renderHomeFor('pt-BR,pt;q=0.9');
+    expect(screen.getByRole('link', { name: /Criar conta/ })).toHaveAttribute('href', '/signup');
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
+    expect(screen.getByText('Verificar um certificado')).toBeInTheDocument();
+    expect(screen.getByLabelText('Código do certificado')).toBeInTheDocument();
+  });
+
+  it('o campo do código fica dentro do botão "Verificar um certificado" e leva a /verify/<código>', async () => {
+    await renderHomeFor('pt-BR,pt;q=0.9');
+    const panel = screen.getByLabelText('Código do certificado').closest('details');
+    expect(panel).not.toBeNull();
+    expect(panel).toContainElement(screen.getByText('Verificar um certificado'));
+
+    fireEvent.change(screen.getByLabelText('Código do certificado'), { target: { value: ' skp-7f3k-q9dm ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Conferir/ }));
+
+    expect(push).toHaveBeenCalledWith('/verify/SKP-7F3K-Q9DM');
   });
 });

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
+import { ShellFrame } from './shell-frame';
 
 const ATTEMPTS_HREF = '/admin';
 
@@ -15,14 +16,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const current = pathname === ATTEMPTS_HREF || pathname.startsWith(`${ATTEMPTS_HREF}/`);
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-62 shrink-0 flex-col gap-8 border-r border-line bg-sidebar px-4 py-5">
+    <ShellFrame
+      brand={
         <Link href={ATTEMPTS_HREF} className="flex items-center gap-2 px-2">
           <Logo className="text-title-3" />
           <span className="rounded-control bg-purple-tag px-2 py-0.5 text-caption font-semibold text-lilac-soft">
             {t('badge')}
           </span>
         </Link>
+      }
+      nav={
         <nav aria-label={t('navLabel')}>
           <p className="mb-2 px-3 text-caption font-semibold tracking-wider text-fg-subtle uppercase">
             {t('section')}
@@ -56,11 +59,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </li>
           </ul>
         </nav>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="h-17 shrink-0 border-b border-line" />
-        <main className="flex-1 px-8 py-8">{children}</main>
-      </div>
-    </div>
+      }
+    >
+      {children}
+    </ShellFrame>
   );
 }

@@ -6,6 +6,7 @@ import { AppModule } from './app.module';
 import type { AppConfig } from './config/config';
 import { APP_CONFIG } from './config/config.module';
 import { ProblemDetailsFilter } from './common/problem-details.filter';
+import { officialContract } from './common/openapi-contract';
 import { swaggerSubmitMethods } from './config/domain/swagger-read-only';
 
 export async function createApp() {
@@ -22,7 +23,12 @@ export async function createApp() {
   // Swagger só pra testar as rotas já implementadas localmente; em produção
   // fica só leitura (sem "try it out") — o schema vem dos mesmos decorators
   // que o teste de contrato (T11) valida contra api.openapi.yaml.
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('SkillProof API').setVersion('1').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('SkillProof API').setVersion('0.1.0').build());
+  document.openapi = '3.1.0';
+  document.components = {
+    ...document.components,
+    schemas: { ...officialContract.components.schemas, ...document.components?.schemas },
+  };
   SwaggerModule.setup('v1/docs', app, document, { swaggerOptions: { supportedSubmitMethods: swaggerSubmitMethods(process.env.NODE_ENV) } });
 
   return app;

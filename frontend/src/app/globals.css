@@ -70,3 +70,11 @@
   --radius-option: 12px;
   --radius-card: 16px;
 }
+
+/* O Tailwind v4 não põe o cursor de mão em botões; só os que podem ser clicados ganham. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
