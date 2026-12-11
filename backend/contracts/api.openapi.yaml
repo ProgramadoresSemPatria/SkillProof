@@ -1767,9 +1767,16 @@ paths:
       tags: [certificates]
       operationId: getMyCertificate
       summary: Certificado do usuário (CERT-01, CERT-04)
+      description: |
+        Certificado mais recente do usuário logado; só o dono (admin não tem rota própria). O `status` segue a
+        precedência da verificação pública: revogado vence expirado, que vence válido. Sem certificado, 404
+        `CERTIFICATE_NOT_FOUND` (o web mostra o estado vazio). Tem dados pessoais: `Cache-Control: private, no-store`.
       responses:
         '200':
           description: Certificado
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
           content:
             application/json:
               schema:
@@ -1789,6 +1796,36 @@ paths:
                     finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
                     verifyUrl: https://skillproof.example/verify/SKP-7F3K-Q9DM
                     pdfUrl: /v1/certificates/SKP-7F3K-Q9DM/pdf
+                certificado-revogado:
+                  summary: Certificado revogado por um admin (status REVOKED)
+                  value:
+                    code: SKP-7F3K-Q9DM
+                    track: AI_ENGINEER
+                    name: Ana Ribeiro
+                    status: REVOKED
+                    issuedAt: '2026-12-12T15:44:00Z'
+                    expiresAt: '2028-12-12T15:44:00Z'
+                    finalScore: 83
+                    stageScores: { theory: 87, challenge: 78, defense: 86 }
+                    repoUrl: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+                    finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
+                    verifyUrl: https://skillproof.example/verify/SKP-7F3K-Q9DM
+                    pdfUrl: /v1/certificates/SKP-7F3K-Q9DM/pdf
+                certificado-expirado:
+                  summary: Certificado passou da validade de 2 anos (status EXPIRED)
+                  value:
+                    code: SKP-7F3K-Q9DM
+                    track: AI_ENGINEER
+                    name: Ana Ribeiro
+                    status: EXPIRED
+                    issuedAt: '2024-12-12T15:44:00Z'
+                    expiresAt: '2026-12-12T15:44:00Z'
+                    finalScore: 83
+                    stageScores: { theory: 87, challenge: 78, defense: 86 }
+                    repoUrl: https://github.com/anaribeiro/skillproof-ai-engineer-7f3k
+                    finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
+                    verifyUrl: https://skillproof.example/verify/SKP-7F3K-Q9DM
+                    pdfUrl: /v1/certificates/SKP-7F3K-Q9DM/pdf
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -1799,13 +1836,19 @@ paths:
       tags: [certificates]
       operationId: getCertificatePdf
       summary: PDF de uma página do certificado (CERT-04)
-      description: Só o dono do certificado ou um admin. Idioma pelo `Accept-Language`.
+      description: |
+        Só o dono do certificado ou um admin. Idioma pelo `Accept-Language`. Tem dados pessoais:
+        `Cache-Control: private, no-store`. O PDF sai com o mesmo conteúdo qualquer que seja o status do
+        certificado; o status atual só aparece na verificação pública.
       parameters:
         - $ref: '#/components/parameters/CertificateCode'
         - $ref: '#/components/parameters/AcceptLanguage'
       responses:
         '200':
           description: PDF com nome, role, datas, notas, SHA final, código e QR code para `/verify/<código>`
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
           content:
             application/pdf:
               schema:
@@ -2160,6 +2203,9 @@ components:
       description: Refresh token rotativo, cookie `httpOnly`, `Secure`, `SameSite=Lax`
 
   headers:
+    PrivateNoStore:
+      description: Resposta com dados pessoais do candidato (`private, no-store`)
+      schema: { type: string, const: 'private, no-store' }
     SetSessionCookies:
       description: Define `access_token` e `refresh_token` (`httpOnly; Secure; SameSite=Lax`)
       schema: { type: string }

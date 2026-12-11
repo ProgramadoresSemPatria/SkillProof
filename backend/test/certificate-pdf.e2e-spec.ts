@@ -76,6 +76,10 @@ describe('T55 PDF do certificado', () => {
     expect(text).toContain(`Código: ${code}`);
   });
 
+  it('CERT-04 o PDF tem dados pessoais: Cache-Control private, no-store', async () => {
+    expect((await download('pt')).headers['cache-control']).toBe('private, no-store');
+  });
+
   it('CERT-04 o QR code embutido aponta para /verify/<código>', async () => {
     const toBuffer = vi.spyOn(QRCode, 'toBuffer');
 
