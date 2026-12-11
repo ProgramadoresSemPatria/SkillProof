@@ -1680,8 +1680,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Grader passa na solução de referência e falha nos stubs
-- [ ] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
+- [x] Grader passa na solução de referência e falha nos stubs
+- [x] Gate passa: `cd templates/<trilha>/grader && uv run pytest`
 
 **Tests**: integration
 **Gate**: quick-grader

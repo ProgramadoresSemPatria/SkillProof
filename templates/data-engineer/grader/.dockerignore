@@ -1,0 +1,6 @@
+**
+!datagen.py
+!harness.py
+!prepare.py
+!tests/**
+**/__pycache__

@@ -1,0 +1,14 @@
+FROM python:3.12-slim
+
+WORKDIR /grader
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/grader
+
+# duckdb na mesma versão do requirements.txt do template, que grava o banco.
+RUN pip install --no-cache-dir pytest==9.2.0 duckdb==2.0.1
+
+# Só o grader entra na imagem: nada de src/, o código do candidato.
+COPY datagen.py harness.py prepare.py ./
+COPY tests ./tests
+
+# O workflow roda antes `python prepare.py /work` com esta mesma imagem.
+CMD ["pytest", "tests", "-p", "no:cacheprovider", "-v"]
