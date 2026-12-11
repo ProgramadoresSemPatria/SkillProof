@@ -1,0 +1,97 @@
+# Correção do code challenge. Arquivo protegido: alterá-lo recusa o envio.
+#
+# O ETL do candidato e os testes rodam em containers separados e sem rede. O ETL só enxerga o lote
+# (só leitura) e a pasta do banco do cenário; o grader lê o banco depois. Só o container dos testes
+# enxerga a pasta do resultado.
+name: grade
+
+on:
+  push:
+    branches: [main]
+
+# Sem `concurrency`: um run cancelado seria recusado pela plataforma, e cada SHA precisa do seu.
+
+permissions:
+  contents: read
+
+jobs:
+  grade:
+    name: testes da plataforma
+    # Runner do GitHub: a plataforma recusa run em runner próprio.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Construir as imagens
+        run: |
+          docker build -f Dockerfile.app -t skillproof-app .
+          docker build -f grader/Dockerfile.grader -t skillproof-grader grader
+
+      - name: Gerar os lotes
+        run: |
+          mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/results" "$RUNNER_TEMP/logs"
+          docker run --rm --network none \
+            --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -e SKILLPROOF_CONFIG=/config/skillproof.config.json \
+            -e GITHUB_RUN_ID \
+            -v "$PWD/skillproof.config.json:/config/skillproof.config.json:ro" \
+            -v "$RUNNER_TEMP/work:/work" \
+            skillproof-grader python prepare.py /work
+
+      # Uma execução do ETL por linha do plano, na ordem. O código de saída fica fora da pasta que
+      # o ETL enxerga; o grader exige 0 em todas as execuções do cenário.
+      - name: Rodar o ETL
+        run: |
+          while read -r scenario number batch; do
+            name="etl-$scenario-$number"
+            if timeout --kill-after=10s 2m docker run --name "$name" --network none \
+              --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+              --read-only --tmpfs /tmp -e HOME=/tmp \
+              --memory 1g --cpus 1 --pids-limit 256 \
+              -v "$RUNNER_TEMP/work/$scenario/$batch:/input:ro" \
+              -v "$RUNNER_TEMP/work/$scenario/db:/output" \
+              skillproof-app < /dev/null > "$RUNNER_TEMP/logs/$name.log" 2>&1
+            then code=0
+            else code=$?
+            fi
+            docker rm -f "$name" > /dev/null 2>&1 || true
+            echo "$code" > "$RUNNER_TEMP/work/$scenario/run-$number.exit"
+            echo "$name: saída $code"
+          done < "$RUNNER_TEMP/work/plan.txt"
+
+      # O limite fica aqui, e não só no job: estourar o job cancela o run. O SIGINT deixa o
+      # pytest gravar o resultado antes de sair.
+      - name: Rodar os testes
+        run: |
+          timeout --signal=INT --kill-after=30s 5m \
+            docker run --name grader --network none \
+            --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -e SKILLPROOF_CONFIG=/config/skillproof.config.json \
+            -e WORK_DIR=/work \
+            -e RESULTS_PATH=/results/skillproof-results.json \
+            -e GITHUB_RUN_ID -e GITHUB_SHA \
+            -v "$PWD/skillproof.config.json:/config/skillproof.config.json:ro" \
+            -v "$RUNNER_TEMP/work:/work:ro" \
+            -v "$RUNNER_TEMP/results:/results" \
+            skillproof-grader
+
+      # `always()`: com teste reprovado, o resultado também precisa ser publicado.
+      - name: Publicar o resultado
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: skillproof-results
+          path: ${{ runner.temp }}/results/skillproof-results.json
+          if-no-files-found: error
+
+      - name: Mostrar o log do ETL
+        if: always()
+        run: |
+          for log in "$RUNNER_TEMP"/logs/*.log; do
+            echo "::group::$(basename "$log" .log)"
+            tail -c 20000 "$log"
+            echo "::endgroup::"
+          done

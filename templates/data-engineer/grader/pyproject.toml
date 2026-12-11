@@ -1,0 +1,26 @@
+[project]
+name = "skillproof-grader-data-engineer"
+version = "0.1.0"
+description = "Grader da trilha Data Engineer: lotes gerados por execução e testes que leem o DuckDB do ETL"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest>=9.2.0",
+    # A mesma versão do requirements.txt do template: o grader abre o arquivo que o ETL gravou.
+    "duckdb==2.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["unit"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

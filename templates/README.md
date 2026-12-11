@@ -130,3 +130,61 @@ O `.github/workflows/grade.yml` é o da trilha AI Engineer, sem o `LLM_URL`.
 - `skillproof.config.json`, válido contra `skillproof.config.schema.json`.
 - `STEPS.md` com os marcadores trocados: `{{variant}}`, `{{seed}}`, `{{slotMinutes}}`,
   `{{maxDurationMinutes}}`, `{{openHour}}`, `{{closeHour}}` e `{{bufferMinutes}}`.
+
+## `data-engineer`
+
+ETL de CSVs de pedidos para DuckDB, em Python. Não há servidor: o código do candidato roda como
+linha de comando, `python -m src.cli --input <lote> --db <arquivo>`, uma vez por lote.
+`src/cli.py`, `src/config.py`, `src/models.py` e `src/schema.sql` são protegidos; o candidato
+implementa `src/parse.py`, `src/quality.py`, `src/merge.py` e `src/pipeline.py`.
+
+### Interface que o grader testa (o banco)
+
+`src/cli.py` cria as tabelas de `src/schema.sql` e roda `run()` numa transação: saída 0 quando
+deu certo, 3 com etapa não implementada e 1 em outro erro.
+
+| Tabela | Chave | Etapa |
+|---|---|---|
+| `orders` (`order_id`, `customer_id`, `order_date`, `amount`, `status`, `updated_at`) | `order_id` | 1 |
+| `rejected_rows` (`source_file`, `line_number`, `reason`, `raw`) | arquivo e linha | 2 |
+| `load_report` (`source_file`, `rows_read`, `rows_loaded`, `rows_rejected`) | arquivo | 2 |
+
+Motivos de recusa, nesta ordem: `MISSING_FIELD`, `INVALID_DATE`, `INVALID_AMOUNT` e
+`UNKNOWN_STATUS`.
+
+### Dados e testes (CHAL-07, CHAL-12)
+
+`grader/datagen.py` gera, com `generate(seed, run_id, formato)`, quatro cenários: `step1`,
+`step2`, `step3-rerun` (o mesmo lote duas vezes) e `step3-updates` (lote 1, lote 2 e de novo o
+lote 1). Cada linha gerada já traz o pedido que deve entrar ou o motivo da recusa, e os testes
+comparam o banco com isso. `grader/prepare.py` escreve os CSVs e o `plan.txt`; os testes em
+`grader/tests/step1` a `step3` (6, 8 e 7 testes) leem o `warehouse.duckdb` de cada cenário e
+exigem saída 0 em todas as execuções dele. O banco é lido de uma cópia, sem acesso a arquivos nem
+a extensões. Os testes de uma etapa não dependem das seguintes.
+
+`uv run pytest` em `grader/` roda tudo como o workflow, com o ETL num processo local, contra a
+referência (`templates/_solutions/data-engineer/`), os stubs, as etapas parciais, um ETL que
+apaga tudo antes de cada lote, uma resposta fixa e outras variantes.
+
+As variantes ficam dentro dos limites do schema: `delimiter` `,`, `;` ou `|`; `decimalSeparator`
+`.` ou `,` (com `delimiter` `,`, só `.`); `dateFormat` `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY`
+ou `DD.MM.YYYY`; `statuses` com 3 a 6 palavras em minúsculas. O duckdb do `requirements.txt` e o
+do grader têm a mesma versão: o grader abre o arquivo que o ETL gravou.
+
+### Correção
+
+O `.github/workflows/grade.yml` constrói as duas imagens e roda tudo sem rede:
+
+1. O grader escreve os lotes e o `plan.txt` em `$RUNNER_TEMP/work`.
+2. Para cada linha do plano, o container do ETL (sistema de arquivos só leitura) monta só o lote,
+   em `/input:ro`, e a pasta do banco do cenário, em `/output`. O código de saída vai para
+   `run-<n>.exit`, fora do que o ETL enxerga.
+3. O grader monta `work` só leitura e a pasta do resultado, e publica `skillproof-results` no
+   mesmo formato das outras trilhas.
+
+### O que a plataforma grava ao criar o repositório (CHAL-03)
+
+- `skillproof.config.json`, válido contra `skillproof.config.schema.json`.
+- `STEPS.md` com os marcadores trocados: `{{variant}}`, `{{seed}}`, `{{delimiter}}`,
+  `{{decimalSeparator}}` e `{{dateFormat}}`. Os status válidos ficam só no
+  `skillproof.config.json`.
