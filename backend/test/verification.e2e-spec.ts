@@ -186,6 +186,26 @@ describe('T56 verificação pública', () => {
     expect(timeline[2].at).toBe(cert.issuedAt.toISOString());
   });
 
+  it('VER-09 e VER-11 a linha do tempo repassa só os campos permitidos de cada evento, nunca um sinal de integridade', async () => {
+    await prisma.timelineEvent.create({
+      data: { attemptId, kind: 'STEP_ACCEPTED', at: new Date(Date.now() - HOUR), data: { step: 2, sha: FINAL_SHA, tabSwitches: 7, integrity: { kind: 'TAB_SWITCH' } } },
+    });
+
+    const res = await verify();
+
+    expect(res.body.evidence.timeline.find((e: { data: { step?: number } | null }) => e.data?.step === 2).data).toEqual({ step: 2, sha: FINAL_SHA });
+    const body = JSON.stringify(res.body).toLowerCase();
+    for (const leak of ['tabswitches', 'integrity']) expect(body).not.toContain(leak);
+  });
+
+  it('VER-09 a linha do tempo pública não mostra tipos de evento fora do contrato', async () => {
+    await prisma.timelineEvent.create({ data: { attemptId, kind: 'TAB_SWITCH', at: new Date(Date.now() - HOUR), data: { questionIndex: 4 } } });
+
+    const { timeline } = (await verify()).body.evidence;
+
+    expect(timeline.map((e: { kind: string }) => e.kind)).toEqual(['ATTEMPT_STARTED', 'STEP_ACCEPTED', 'CERT_ISSUED']);
+  });
+
   it.each([
     ['sem a sessão de teoria', () => prisma.theorySession.deleteMany({ where: { attemptId } })],
     ['sem a sessão de defesa', () => prisma.defenseSession.deleteMany({ where: { attemptId } })],
