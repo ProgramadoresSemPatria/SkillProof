@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -46,6 +46,9 @@ export function AttemptDetail({ id }: { id: string }) {
   const [revoking, setRevoking] = useState(false);
   const [confirming, setConfirming] = useState<ConfirmAction | null>(null);
   const [revokeError, setRevokeError] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Sobe a cada ação concluída; ver o efeito que devolve o foco ao título.
+  const [settled, setSettled] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -70,6 +73,14 @@ export function AttemptDetail({ id }: { id: string }) {
     void load();
   }, [load]);
 
+  // O botão que abriu o modal some quando a ação muda o estado (Retomar, Zerar carência, Revogar); sem
+  // isto o foco cairia no `body` e quem navega por teclado ou leitor de tela perderia o lugar.
+  useEffect(() => {
+    if (settled > 0 && (!document.activeElement || document.activeElement === document.body)) {
+      heading.current?.focus();
+    }
+  }, [settled]);
+
   /** Código do `application/problem+json` da API; só os que têm mensagem própria, o resto vira `UNKNOWN`. */
   function errorMessage(error: unknown) {
     const code = (error as { code?: string } | undefined)?.code;
@@ -82,6 +93,8 @@ export function AttemptDetail({ id }: { id: string }) {
       return;
     }
     setPending(true);
+    let failure: string | null = null;
+    let succeeded = false;
     try {
       const { response, error } =
         action === 'resume'
@@ -90,17 +103,23 @@ export function AttemptDetail({ id }: { id: string }) {
               params: { path: { id: data.user.id } },
             });
       if (response.ok) {
-        notifySuccess(t(action === 'resume' ? 'actions.resumed' : 'actions.cooldownReset'));
+        succeeded = true;
       } else {
-        notifyError(errorMessage(error));
+        failure = errorMessage(error);
       }
-      await load();
     } catch {
-      notifyError(t('errors.UNKNOWN'));
-    } finally {
-      setPending(false);
-      setConfirming(null);
+      failure = t('errors.UNKNOWN');
     }
+    // Fecha o modal antes de avisar: com ele aberto, o contêiner dos toasts está `inert` e o leitor de tela não os lê.
+    setConfirming(null);
+    setPending(false);
+    await load();
+    if (failure) {
+      notifyError(failure);
+    } else if (succeeded) {
+      notifySuccess(t(action === 'resume' ? 'actions.resumed' : 'actions.cooldownReset'));
+    }
+    setSettled((n) => n + 1);
   }
 
   async function revoke(reason: string) {
@@ -117,11 +136,13 @@ export function AttemptDetail({ id }: { id: string }) {
       if (response.ok) {
         setRevoking(false);
         await load();
+        setSettled((n) => n + 1);
       } else if (error?.code === 'ALREADY_REVOKED') {
         // Outro admin revogou antes: o modal não tem mais o que fazer e a tela atrás está desatualizada.
         setRevoking(false);
-        notifyError(t('revoke.alreadyRevoked'));
         await load();
+        notifyError(t('revoke.alreadyRevoked'));
+        setSettled((n) => n + 1);
       } else {
         setRevokeError(error?.code ?? 'UNKNOWN');
       }
@@ -188,7 +209,9 @@ export function AttemptDetail({ id }: { id: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="font-title text-title-2 leading-tight font-bold">{data.user.name}</h1>
+            <h1 ref={heading} tabIndex={-1} className="font-title text-title-2 leading-tight font-bold outline-none">
+              {data.user.name}
+            </h1>
             <StatusBadge status={data.status} />
           </div>
           <p className="mt-2 flex items-center gap-3 text-small">
