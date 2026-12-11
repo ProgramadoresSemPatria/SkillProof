@@ -1540,9 +1540,9 @@ paths:
                     maxTries: 2
                     unlockedAt: '2026-12-12T15:42:00Z'
                     startDeadlineAt: '2026-12-13T15:42:00Z'
-                    startedAt: '2026-12-12T15:36:00Z'
+                    startedAt: null
                     totalQuestions: 6
-                    turns: *defense-turns-6
+                    turns: []
                     current: null
                     generatingQuestion: false
                     rubric: *defense-rubric
