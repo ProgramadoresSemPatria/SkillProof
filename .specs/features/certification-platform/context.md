@@ -330,6 +330,13 @@ Referências: `04-teoria` e `13-estados-05` a `07` em `frontend/design/exports/`
 - **O tempo restante usa `useCountdown` (T74)**, contado pelo `serverTime` da API. Ao zerar, a tela espera 1 s e pede o estado de novo; `QUESTION_INDEX_MISMATCH` também recarrega o estado, e `ATTEMPT_PAUSED` leva ao dashboard.
 - **Os testes precisam de um `useRouter` estável** no mock: `load` depende do `router`, e um objeto novo por render reinicia a carga em loop (o do Next é estável).
 
+### Conteúdo AI Engineer, T65 (2026-12-11)
+
+- **O banco de questões fica fora do repositório público.** O `ProgramadoresSemPatria/SkillProof` é público, e o `questions.yaml` entregaria perguntas e gabarito antes da prova (THEO-11). O `content/*/questions.yaml` está no `.gitignore`; o formato está em `content/_example/questions.yaml`, com questões falsas. O destino é um repositório privado da organização, que o Matheus vai pedir a um admin (membros não podem criar repositórios privados). Criptografar o arquivo no repositório foi feito e desfeito: também dependia de um segredo no deploy. - user: "Vou pedir ao administrador para tentar criar um repositório privado para mim."
+- **Pendente**: o repositório privado; a T31 e o `deploy.yml` (T87) lerem o banco de lá (Caio).
+- **`challenge.yaml` e `rubric.yaml` ficam no repositório público**: trazem instruções e critério de avaliação, que o candidato vê de qualquer forma.
+- **Textos em `{pt, en}`**, a API escolhe a variante pela seed e troca os marcadores (`{{maxOutputTokens}}` inclusive, que o `STEPS.md` não usa). A `refusalMessage` é uma string só, como no schema do template.
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.

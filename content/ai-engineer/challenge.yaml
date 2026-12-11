@@ -1,0 +1,145 @@
+# Code challenge da trilha AI Engineer (CHAL-07).
+# O repositório nasce de templates/ai-engineer. A seed da tentativa escolhe uma
+# variante; a API grava os valores dela em skillproof.config.json e troca os
+# marcadores {{...}} do STEPS.md e das instruções abaixo (CHAL-03).
+# Limites das variantes: templates/ai-engineer/skillproof.config.schema.json
+# (topK 2 a 7, minScore 0,1 a 0,3, maxAttempts 2 a 5).
+track: AI_ENGINEER
+template: templates/ai-engineer
+
+statement:
+  pt: |
+    Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas:
+    1. Busca nos documentos: indexar os trechos e devolver os mais parecidos com a pergunta,
+       acima de um limiar.
+    2. Resposta com citações: gerar a resposta com o modelo, citar os ids dos trechos usados e
+       validar a saída contra um schema.
+    3. Recusa e nova tentativa: recusar sem chamar o modelo quando nenhum trecho passa do
+       limiar e repetir a chamada quando o modelo devolve um JSON inválido, até um limite.
+    Os valores da variante (topK, limiar, nomes dos campos, tentativas, tokens e mensagem de
+    recusa) estão em skillproof.config.json.
+  en: |
+    Build a question-answering assistant for a refund policy, in 3 steps:
+    1. Document retrieval: index the chunks and return the ones most similar to the question,
+       above a threshold.
+    2. Answer with citations: generate the answer with the model, cite the ids of the chunks it
+       used and validate the output against a schema.
+    3. Refusal and retry: refuse without calling the model when no chunk clears the threshold,
+       and retry the call when the model returns invalid JSON, up to a limit.
+    The variant values (topK, threshold, field names, attempts, tokens and refusal message) are
+    in skillproof.config.json.
+
+variants:
+  - id: a
+    retrieval: { topK: 3, minScore: 0.15 }
+    output: { answerField: answer, citationsField: citations }
+    generation: { maxAttempts: 3, maxOutputTokens: 500, refusalMessage: "Não encontrei isso nos documentos." }
+  - id: b
+    retrieval: { topK: 4, minScore: 0.2 }
+    output: { answerField: resposta, citationsField: fontes }
+    generation: { maxAttempts: 2, maxOutputTokens: 400, refusalMessage: "Não sei responder com base na política." }
+  - id: c
+    retrieval: { topK: 5, minScore: 0.25 }
+    output: { answerField: text, citationsField: sources }
+    generation: { maxAttempts: 4, maxOutputTokens: 600, refusalMessage: "Essa informação não está na política de reembolso." }
+  - id: d
+    retrieval: { topK: 2, minScore: 0.1 }
+    output: { answerField: reply, citationsField: refs }
+    generation: { maxAttempts: 3, maxOutputTokens: 300, refusalMessage: "Sem base nos documentos para responder." }
+  - id: e
+    retrieval: { topK: 6, minScore: 0.3 }
+    output: { answerField: conteudo, citationsField: evidencias }
+    generation: { maxAttempts: 5, maxOutputTokens: 800, refusalMessage: "Não há trecho da política que responda a isso." }
+  - id: f
+    retrieval: { topK: 7, minScore: 0.2 }
+    output: { answerField: output, citationsField: chunkIds }
+    generation: { maxAttempts: 2, maxOutputTokens: 700, refusalMessage: "Pergunta fora do escopo dos documentos." }
+
+steps:
+  - number: 1
+    title:
+      pt: Busca nos documentos
+      en: Document retrieval
+    instructions:
+      pt: |
+        Implemente `VectorIndex` em `src/index.py` e `retrieve()` em `src/retriever.py`.
+
+        - Gere os vetores com `embed()` de `src/embeddings.py`.
+        - Devolva no máximo **{{topK}}** trechos, do maior score para o menor.
+        - Descarte trechos com score abaixo de **{{minScore}}**.
+        - Leia esses valores de `skillproof.config.json` (`src/config.py`): os testes geram dados
+          novos a cada execução.
+      en: |
+        Implement `VectorIndex` in `src/index.py` and `retrieve()` in `src/retriever.py`.
+
+        - Build the vectors with `embed()` from `src/embeddings.py`.
+        - Return at most **{{topK}}** chunks, from the highest score to the lowest.
+        - Drop chunks with a score below **{{minScore}}**.
+        - Read these values from `skillproof.config.json` (`src/config.py`): the tests generate new
+          data on every run.
+    allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
+    tests:
+      - test_retrieves_top_k
+      - test_filters_by_threshold
+      - test_empty_index
+      - test_seed_documents
+      - test_ranking_order
+      - test_chunk_ids
+
+  - number: 2
+    title:
+      pt: Resposta com citações
+      en: Answer with citations
+    instructions:
+      pt: |
+        Gere a resposta a partir dos trechos recuperados, em `src/answer.py`, e valide a saída do
+        modelo em `src/schema.py`.
+
+        - Chame o modelo por `llm.complete(prompt, max_tokens=...)`, com no máximo
+          **{{maxOutputTokens}}** tokens.
+        - Escreva no prompt o id de cada trecho entre colchetes, como `[doc-1]`, e peça um JSON com
+          os campos `{{answerField}}` (texto) e `{{citationsField}}` (lista de ids).
+        - Cada citação precisa ser o id de um trecho recuperado.
+        - A resposta da sua função tem `{{answerField}}`, `{{citationsField}}` e `refused` (`false`).
+      en: |
+        Generate the answer from the retrieved chunks in `src/answer.py`, and validate the model
+        output in `src/schema.py`.
+
+        - Call the model with `llm.complete(prompt, max_tokens=...)`, with at most
+          **{{maxOutputTokens}}** tokens.
+        - Write each chunk id in the prompt between brackets, like `[doc-1]`, and ask for a JSON
+          with the fields `{{answerField}}` (text) and `{{citationsField}}` (list of ids).
+        - Every citation must be the id of a retrieved chunk.
+        - Your function returns `{{answerField}}`, `{{citationsField}}` and `refused` (`false`).
+    allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+    tests:
+      - test_cites_existing_chunk
+      - test_schema_valid
+      - test_answer_language
+      - test_no_uncited_claims
+      - test_multi_chunk_citation
+      - test_seed_fields
+      - test_max_tokens
+
+  - number: 3
+    title:
+      pt: Recusa e nova tentativa
+      en: Refusal and retry
+    instructions:
+      pt: |
+        - Sem trecho acima do limiar, não chame o modelo. Devolva `{{answerField}}` =
+          "{{refusalMessage}}", `{{citationsField}}` = `[]` e `refused` = `true`.
+        - Quando o modelo devolver um JSON inválido, tente de novo, com no máximo
+          **{{maxAttempts}}** chamadas no total. Esgotadas as tentativas, recuse.
+      en: |
+        - With no chunk above the threshold, do not call the model. Return `{{answerField}}` =
+          "{{refusalMessage}}", `{{citationsField}}` = `[]` and `refused` = `true`.
+        - When the model returns invalid JSON, try again, with at most **{{maxAttempts}}** calls
+          in total. Once the attempts run out, refuse.
+    allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
+    tests:
+      - test_refuses_below_threshold
+      - test_retries_invalid_json
+      - test_retry_limit
+      - test_refusal_message
+      - test_seed_refusal_cases

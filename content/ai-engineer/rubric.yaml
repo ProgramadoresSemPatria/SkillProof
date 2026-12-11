@@ -1,0 +1,39 @@
+# Critério da trilha na revisão de código (REV-07): 25% da nota da revisão.
+# Vai para o `ai` como `rubric.trackCriterion` de POST /v1/review
+# (ai/contracts/ai.openapi.yaml, TrackCriterion), no idioma da tentativa.
+# A base comum (corretude, design, legibilidade) fica no `ai`.
+track: AI_ENGINEER
+
+trackCriterion:
+  label:
+    pt: Avaliação e custo do uso de LLM
+    en: LLM evaluation and cost
+  description:
+    pt: >-
+      Mede se o código controla o uso do modelo: limite de tokens na chamada, número de
+      tentativas limitado, tratamento de saída inválida sem estourar o custo, recusa sem chamar
+      o modelo quando não há contexto, e testes próprios que avaliam respostas e citações com
+      dados, não só o caminho feliz.
+    en: >-
+      Measures whether the code keeps model usage under control: a token limit on each call, a
+      bounded number of attempts, invalid output handled without running up cost, refusal
+      without calling the model when there is no context, and the candidate's own tests that
+      evaluate answers and citations with data, not only the happy path.
+  # Do pior ao melhor; minScore de 0 a 10 (nota do critério).
+  levels:
+    - minScore: 0
+      description:
+        pt: Chama o modelo sem limite de tokens nem de tentativas, ou chama o modelo mesmo sem contexto.
+        en: Calls the model with no token or attempt limit, or calls it even without context.
+    - minScore: 4
+      description:
+        pt: Limita tokens e tentativas, mas trata saída inválida de forma frágil ou repete chamadas sem necessidade.
+        en: Limits tokens and attempts, but handles invalid output fragilely or repeats calls needlessly.
+    - minScore: 7
+      description:
+        pt: Limites lidos da configuração, recusa sem custo e saída validada por schema antes de usar.
+        en: Limits read from the configuration, refusal at no cost and output validated by a schema before use.
+    - minScore: 9
+      description:
+        pt: Tudo do nível anterior, mais testes próprios que medem citações, recusas e saídas inválidas com dados variados.
+        en: Everything in the previous level, plus the candidate's own tests that measure citations, refusals and invalid outputs with varied data.
