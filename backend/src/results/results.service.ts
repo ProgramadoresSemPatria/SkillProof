@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { verifyUrl } from '../certificates/domain/payload';
 import { certificateStatus } from '../certificates/domain/status';
 import { transition } from '../attempts/domain/attempt-state';
 import { currentAttempt } from '../attempts/user-state';
@@ -95,7 +96,7 @@ export class ResultsService {
         issuedAt: certificate.issuedAt.toISOString(),
         expiresAt: certificate.expiresAt.toISOString(),
         finalScore: attempt.finalScore,
-        verifyUrl: `${this.config.frontendOrigin}/verify/${certificate.code}`,
+        verifyUrl: verifyUrl(this.config.frontendOrigin, certificate.code),
       },
     };
   }

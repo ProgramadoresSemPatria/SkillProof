@@ -1403,8 +1403,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: PDF de uma página com nome, trilha, datas, notas por etapa, SHA, código e QR para `/verify/<código>`; textos em pt e en
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: PDF de uma página com nome, trilha, datas, notas por etapa, SHA, código e QR para `/verify/<código>`; textos em pt e en
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full

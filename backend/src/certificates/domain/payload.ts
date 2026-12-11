@@ -32,3 +32,24 @@ export function buildPayload(facts: CertificateFacts): Record<string, Json> {
     finalSha: facts.finalSha,
   };
 }
+
+/** Payload como guardado no certificado, já lido de volta do JSON. */
+export interface CertificatePayload extends Omit<CertificateFacts, 'issuedAt'> {
+  issuedAt: string;
+  expiresAt: string;
+}
+
+/** Link da página pública de verificação, o mesmo do QR code do PDF (CERT-04). */
+export const verifyUrl = (webOrigin: string, code: string) => `${webOrigin}/verify/${code}`;
+
+/** Lê `Certificate.payload` do banco; um payload fora do formato é erro, não dado a exibir. */
+export function readPayload(value: unknown): CertificatePayload {
+  const p = value as Partial<CertificatePayload> | null;
+  const text = (v: unknown) => typeof v === 'string' && v.length > 0;
+  const scores = p?.scores as Record<string, unknown> | undefined;
+  const valid =
+    p && [p.code, p.name, p.track, p.issuedAt, p.expiresAt, p.repoUrl, p.finalSha].every(text) &&
+    ['theory', 'challenge', 'defense', 'final'].every((k) => Number.isInteger(scores?.[k]));
+  if (!valid) throw new Error('Payload do certificado fora do formato');
+  return p as CertificatePayload;
+}
