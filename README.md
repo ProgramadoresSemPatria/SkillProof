@@ -1,6 +1,6 @@
 # SkillProof
 
-> Certificação técnica com IA: teoria, desafio de código no GitHub do candidato e defesa oral, com certificado assinado e verificável.
+> Certificação técnica com IA: teoria, desafio de código no GitHub do candidato e defesa de autoria, com certificado assinado e verificável.
 
 [![CI backend](https://github.com/ProgramadoresSemPatria/SkillProof/actions/workflows/ci-backend.yml/badge.svg?branch=develop)](https://github.com/ProgramadoresSemPatria/SkillProof/actions/workflows/ci-backend.yml)
 [![CI frontend](https://github.com/ProgramadoresSemPatria/SkillProof/actions/workflows/ci-web.yml/badge.svg?branch=develop)](https://github.com/ProgramadoresSemPatria/SkillProof/actions/workflows/ci-web.yml)
