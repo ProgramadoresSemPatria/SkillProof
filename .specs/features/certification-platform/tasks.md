@@ -1617,6 +1617,8 @@ T88 → T89
 
 - [ ] `pnpm content:sync` aceita o conteúdo
 
+**Status (2026-12-11)**: conteúdo entregue em `content/ai-engineer/`: 6 variantes do desafio e a rubrica. As 46 questões pt/en estão prontas, mas ficam fora do repositório público por causa do gabarito, até existir o repositório privado (`context.md`, "Conteúdo AI Engineer, T65"). O `pnpm content:sync` ainda não existe (T31), então o critério fica aberto até a T31. Validação provisória, com um script fora do repositório: 40+ questões com ids únicos e `correct` entre as alternativas; 3 etapas com testes iguais aos do grader e `allowedFiles` iguais aos do `skillproof.config.json`; cada variante válida contra o `skillproof.config.schema.json`, e a solução de referência passando 18/18 em todas; níveis da rubrica de 0 a 10. O gate `build` passou.
+
 **Tests**: none
 **Gate**: build
 
