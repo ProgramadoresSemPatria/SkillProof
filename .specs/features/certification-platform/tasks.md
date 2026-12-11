@@ -402,9 +402,11 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Schemas batem com o design (critérios, citações, anchor, usage)
+- [x] Schemas batem com o design (critérios, citações, anchor, usage)
 - [x] `redocly lint` passa (`@redocly/cli lint`, configuração recomendada, em 2026-12-11)
-- [ ] Revisado por Caio e Matheus
+- [x] Revisado por Caio e Matheus (Caio aprovou o contrato inteiro no PR #148, em 2026-12-11)
+
+**Status (2026-12-11)**: as quatro operações conferidas campo a campo contra o design (`ai (FastAPI)`): entrada, saída, critérios (4 da revisão, 0 a 10; 5 da defesa, `maxScore` 25/25/20/15/15), `citations`, `quotes`, `anchor` e `usage` batem. Duas divergências, resolvidas (decisão do Matheus, "Corrigir as duas"): (1) `previousQuestions` (DEF-12) estava no contrato e no código, mas não no design: o design passou a listá-lo; (2) o `ai` responde 413 em todas as rotas, como o design pede, mas o contrato só o declarava em `/v1/review`: o contrato passou a declará-lo nas duas rotas da defesa, e o `ai` deixou de esconder o 413 delas (testes de 413 nas duas rotas). `redocly lint` 2.91.0: válido, com as 2 exceções de `.redocly.lint-ignore.yaml` (`info-license` e o 4xx do `/healthz`). Revisão do Matheus feita; a do Caio foi feita no PR #148 (aprovado), porque o PR #10 entrou sem review.
 
 **Tests**: none
 **Gate**: build

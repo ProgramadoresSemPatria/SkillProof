@@ -14,8 +14,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import Field
 
-from app.defense_question import DEFENSE_ERROR_RESPONSES, Anchor
+from app.defense_question import Anchor
 from app.dependencies import evaluate_model, get_llm
+from app.errors import ERROR_RESPONSES
 from app.llm.client import LLMClient, LLMRequest
 from app.review import _file_block, _invalid, _nonce
 from app.schemas import CamelModel, Locale, SourceFile, Track, Usage
@@ -261,7 +262,7 @@ router = APIRouter()
     tags=["defense"],
     operation_id="evaluateDefense",
     response_model=DefenseEvaluateResponse,
-    responses=DEFENSE_ERROR_RESPONSES,
+    responses=ERROR_RESPONSES,
 )
 async def post_defense_evaluate(
     body: DefenseEvaluateRequest,

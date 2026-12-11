@@ -137,6 +137,8 @@ paths:
               examples:
                 pergunta-3:
                   $ref: '#/components/examples/defense-question-response'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '422':
           $ref: '#/components/responses/ValidationFailed'
         '500':
@@ -175,6 +177,8 @@ paths:
               examples:
                 ai-engineer:
                   $ref: '#/components/examples/defense-evaluate-response'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '422':
           $ref: '#/components/responses/ValidationFailed'
         '500':
