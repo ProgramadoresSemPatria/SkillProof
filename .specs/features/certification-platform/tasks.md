@@ -913,8 +913,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: um teste por requisito; a resposta da API nunca contém a alternativa correta
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: um teste por requisito; a resposta da API nunca contém a alternativa correta
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -934,8 +934,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: questão vencida conta como errada e a próxima aparece, com o job e sem ele (leitura); reprovação aplica ATT-06/07
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: questão vencida conta como errada e a próxima aparece, com o job e sem ele (leitura); reprovação aplica ATT-06/07
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -2535,5 +2535,6 @@ The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** 2026-12-09: as tarefas do `ai` (T3, T12, T44 em diante) começam antes do T1, só com o gate `cd ai && uv run pytest`; o `**Build**:` da raiz é conferido quando o T1 chegar na `develop`. - user: "opção B, pode instalar o pnpm e começar o T3"; 2026-12-10: publicar o Swagger em OpenAPI 3.1 para comparar os schemas completos da T11. - user: "3.1"
 **Settled mid-build:** 2026-12-10: T26-T60 do backend (sem T48) por sub-agentes, um lote por fase, uma branch por fase encadeada, commit local por task com tasks.md/spec.md marcados. - user: "scope=tudo, mode=subagents, commits=true, branches=por-fase"
-**Dispatched:** 2026-12-10 lote F4 (T26-T31) em feat/api-base-tentativa-t26-t31 a partir de 75bf29f - running
+**Settled mid-build:** 2026-12-10: falha externa = 1 execução + 3 retries com backoff 2 s/8 s/32 s; pausa após a 4ª falha (design e spec linha 43), corrigir a T27. - user: "design"
+**Dispatched:** 2026-12-10 lote F4 (T26-T31) em feat/api-base-tentativa-t26-t31 a partir de 75bf29f - returned (24e06da..fea3e6a); lote F5 (T32-T35) a partir de fea3e6a - interrompido, parcial (T32-T33 em 0de8b9c; T34 revertida, T35 não iniciada). Pilha de PRs #116-#119 (stack #120); pendências na issue #121 e subissues #122-#127.
 **Walked:** none

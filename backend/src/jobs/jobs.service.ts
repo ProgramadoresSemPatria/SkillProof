@@ -71,4 +71,8 @@ export class JobsService implements OnModuleInit, OnApplicationShutdown {
   send<T extends AttemptJob>(queue: string, data: T, options: SendOptions = {}) {
     return this.boss.send(queue, data, options);
   }
+
+  cancel(queue: string, id: string) {
+    return this.boss.cancel(queue, id);
+  }
 }
