@@ -2197,6 +2197,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+              examples:
+                webhook-assinatura-invalida:
+                  $ref: '#/components/examples/problem-webhook-assinatura-invalida'
 
 components:
   securitySchemes:
@@ -3907,6 +3910,13 @@ components:
         status: 409
         code: INVALID_TRANSITION
         details: { status: CHALLENGE }
+    problem-webhook-assinatura-invalida:
+      summary: Assinatura HMAC do webhook não confere, ou repositório desconhecido (CHAL-08)
+      value:
+        type: about:blank
+        title: Assinatura do webhook inválida
+        status: 401
+        code: INVALID_WEBHOOK_SIGNATURE
     problem-tentativa-pausada:
       summary: Tentativa pausada por falha técnica (ATT-09)
       value:
