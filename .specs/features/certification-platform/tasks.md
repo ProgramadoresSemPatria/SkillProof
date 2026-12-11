@@ -1257,12 +1257,14 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Script imprime a ordem esperada e a obtida; decisão Haiku/Sonnet registrada no `context.md`
+- [x] Script imprime a ordem esperada e a obtida; decisão Haiku/Sonnet registrada no `context.md`
 
 **Tests**: none
 **Gate**: build
 
 **Commit**: `feat(ai): eval de qualidade dos avaliadores`
+
+**Status (2026-12-11)**: o eval rodou com a API real (`claude-haiku-5-5`, 3 execuções por solução) e imprimiu as duas ordens; a última rodada saiu igual à esperada (Spearman 1,00, 0 falhas, US$ 0,05). A revisão fica no Haiku 5.5 (`context.md`, "Eval do Haiku, T48"). O eval achou 10% de saídas inválidas, com critério faltando ou repetido; a saída do Claude passou a ter os critérios em chaves fixas, nos dois avaliadores, e as falhas foram a 0 em 80 revisões. O script e as soluções são do PR #19.
 
 ---
 
