@@ -3,6 +3,7 @@ import { Prisma, type SignalKind, type Stage } from '@prisma/client';
 import { currentAttempt } from '../attempts/user-state';
 import { DomainError } from '../common/domain-error';
 import { PrismaService } from '../prisma/prisma.service';
+import { effectiveReturnAt, isQuickAnswerAfterReturn } from './quick-answer';
 
 // Só estes quatro vêm do web; QUICK_ANSWER_AFTER_RETURN e CONCENTRATED_COMMIT são gerados pela API.
 const CLIENT_KINDS: readonly SignalKind[] = ['TAB_SWITCH', 'WINDOW_BLUR', 'PASTE_ATTEMPT', 'COPY_ATTEMPT'];
@@ -11,7 +12,7 @@ const CLIENT_STAGES: readonly Stage[] = ['THEORY', 'DEFENSE'];
 const isDate = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
 const isIndex = (v: unknown) => v === undefined || (Number.isInteger(v) && (v as number) >= 1);
 
-/** Sinais de integridade (INT-01, INT-05, DEF-07): só registram, nunca mudam nota (INT-03). */
+/** Sinais de integridade (INT-01, INT-05, DEF-07, INT-06): só registram, nunca mudam nota (INT-03). */
 @Injectable()
 export class IntegrityService {
   constructor(private readonly prisma: PrismaService) {}
@@ -40,6 +41,26 @@ export class IntegrityService {
 
     // O horário gravado é o do servidor (`occurredAt` tem default now()); o do navegador é informativo.
     await this.write(this.prisma, attempt.id, b.kind as SignalKind, b.stage as Stage, detail);
+  }
+
+  /**
+   * INT-06: chamado depois que a resposta da teoria foi confirmada. Grava o sinal se a última troca de aba
+   * terminou até 10 s antes da resposta. Sem troca de aba, ou com WINDOW_BLUR apenas, não grava.
+   */
+  async recordQuickAnswer(attemptId: string, questionIndex: number, answeredAt: Date): Promise<boolean> {
+    const lastSwitch = await this.prisma.integritySignal.findFirst({
+      where: { attemptId, kind: 'TAB_SWITCH', stage: 'THEORY' },
+      orderBy: { occurredAt: 'desc' },
+    });
+    if (!lastSwitch) return false;
+    const reported = (lastSwitch.detail as { returnedAt?: string } | null)?.returnedAt;
+    const returnedAt = effectiveReturnAt(reported ? new Date(reported) : null, lastSwitch.occurredAt);
+    if (!isQuickAnswerAfterReturn(returnedAt, answeredAt)) return false;
+    await this.write(this.prisma, attemptId, 'QUICK_ANSWER_AFTER_RETURN', 'THEORY', {
+      questionIndex,
+      secondsAfterReturn: Math.round((answeredAt.getTime() - returnedAt.getTime()) / 1000),
+    });
+    return true;
   }
 
   /** O sinal e `hasIntegritySignals` (filtro ADM-01) mudam na mesma transação. */
