@@ -451,6 +451,21 @@
       "defense": "Defesa",
       "final": "Final"
     },
+    "summary": {
+      "title": "Tentativa",
+      "startedAt": "Iniciada em",
+      "endedAt": "Encerrada em",
+      "inProgress": "Em andamento",
+      "pausedFrom": "Pausada na etapa",
+      "stageTries": "Tentativas por etapa",
+      "repo": "Repositório",
+      "llmCost": "Custo de IA",
+      "cooldownUntil": "Carência até"
+    },
+    "timeline": {
+      "title": "Linha do tempo",
+      "empty": "Nenhum evento registrado."
+    },
     "signals": {
       "title": "Sinais de integridade",
       "note": "Só o admin vê. Nenhum sinal muda a nota sozinho.",

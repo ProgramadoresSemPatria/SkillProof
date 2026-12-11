@@ -7,6 +7,8 @@ import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { ConfirmDialog, type ConfirmAction } from './confirm-dialog';
+import { AttemptSummary } from './attempt-summary';
+import { AttemptTimeline } from './attempt-timeline';
 import { RevokeDialog } from './revoke-dialog';
 import { StatusBadge } from './status-badge';
 
@@ -292,23 +294,29 @@ export function AttemptDetail({ id }: { id: string }) {
               </ul>
             )}
           </section>
+
+          <AttemptTimeline timeline={data.timeline} track={t(`tracks.${data.track}`)} />
         </div>
 
-        <section aria-labelledby="scores-title" className="h-fit rounded-card border border-card-border bg-card p-6">
-          <h2 id="scores-title" className="font-title text-title-3 font-bold">
-            {t('scores.title')}
-          </h2>
-          <dl className="mt-4 grid grid-cols-2 gap-3">
-            {SCORES.map((key) => (
-              <div key={key} className="rounded-option border border-card-border bg-option p-4">
-                <dt className="text-caption text-fg-muted">{t(`scores.${key}`)}</dt>
-                <dd className={`font-title text-title-2 font-bold ${key === 'final' ? FINAL_TONE[data.status] ?? '' : ''}`}>
-                  {data.scores[key] ?? '–'}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <div className="flex flex-col gap-6">
+          <section aria-labelledby="scores-title" className="h-fit rounded-card border border-card-border bg-card p-6">
+            <h2 id="scores-title" className="font-title text-title-3 font-bold">
+              {t('scores.title')}
+            </h2>
+            <dl className="mt-4 grid grid-cols-2 gap-3">
+              {SCORES.map((key) => (
+                <div key={key} className="rounded-option border border-card-border bg-option p-4">
+                  <dt className="text-caption text-fg-muted">{t(`scores.${key}`)}</dt>
+                  <dd className={`font-title text-title-2 font-bold ${key === 'final' ? FINAL_TONE[data.status] ?? '' : ''}`}>
+                    {data.scores[key] ?? '–'}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <AttemptSummary data={data} />
+        </div>
       </div>
 
       {confirming ? (

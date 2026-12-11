@@ -451,6 +451,21 @@
       "defense": "Defense",
       "final": "Final"
     },
+    "summary": {
+      "title": "Attempt",
+      "startedAt": "Started at",
+      "endedAt": "Ended at",
+      "inProgress": "In progress",
+      "pausedFrom": "Paused at stage",
+      "stageTries": "Tries per stage",
+      "repo": "Repository",
+      "llmCost": "AI cost",
+      "cooldownUntil": "Cooldown until"
+    },
+    "timeline": {
+      "title": "Timeline",
+      "empty": "No events recorded."
+    },
     "signals": {
       "title": "Integrity signals",
       "note": "Admin only. No signal changes the score by itself.",

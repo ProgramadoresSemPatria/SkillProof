@@ -131,6 +131,64 @@ describe('detalhe da tentativa no admin', () => {
     }
   });
 
+  it('ADM-02 mostra linha do tempo, tentativas por etapa, fim, repositório e custo de IA', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        ...DETALHE,
+        stageTries: { theory: 2, challenge: 1, defense: 3 },
+        timeline: [
+          { kind: 'ATTEMPT_STARTED', at: '2026-12-12T13:58:00Z', data: { track: 'AI_ENGINEER' } },
+          { kind: 'THEORY_DONE', at: '2026-12-12T14:20:00Z', data: { score: 87 } },
+          { kind: 'STEP_ACCEPTED', at: '2026-12-12T14:50:00Z', data: { step: 2, sha: 'a1b2c3d4e5f6' } },
+        ],
+      }),
+    );
+    await renderDetail();
+    await screen.findByRole('heading', { name: 'Ana Ribeiro' });
+
+    const timeline = within(screen.getByRole('region', { name: 'Linha do tempo' }));
+    expect(timeline.getAllByRole('listitem')).toHaveLength(3);
+    expect(timeline.getByText('Tentativa iniciada na trilha AI Engineer')).toBeInTheDocument();
+    expect(timeline.getByText('Teoria concluída com 87')).toBeInTheDocument();
+    expect(timeline.getByText('Etapa 2 aceita no commit a1b2c3d')).toBeInTheDocument();
+
+    const summary = within(screen.getByRole('region', { name: 'Tentativa' }));
+    expect(summary.getByText('Teoria: 2')).toBeInTheDocument();
+    expect(summary.getByText('Code challenge: 1')).toBeInTheDocument();
+    expect(summary.getByText('Defesa: 3')).toBeInTheDocument();
+    expect(summary.getByText('Encerrada em')).toBeInTheDocument();
+    expect(summary.getByText(/US\$\s?0,024/)).toBeInTheDocument();
+    const repo = summary.getByRole('link', { name: 'github.com/anaribeiro/skillproof-ai-engineer-7f3k' });
+    expect(repo).toHaveAttribute('href', 'https://github.com/anaribeiro/skillproof-ai-engineer-7f3k');
+    expect(repo).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(summary.queryByText('Carência até')).not.toBeInTheDocument();
+  });
+
+  it('repositório fora do GitHub por https vira texto, nunca link', async () => {
+    fetchMock.mockResolvedValue(Response.json({ ...DETALHE, repoUrl: 'http://evil.example/x/y' }));
+    await renderDetail();
+    await screen.findByRole('heading', { name: 'Ana Ribeiro' });
+
+    const summary = within(screen.getByRole('region', { name: 'Tentativa' }));
+    expect(summary.getByText('http://evil.example/x/y')).toBeInTheDocument();
+    expect(summary.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('tentativa em andamento e pausada mostra "Em andamento", a etapa da pausa e a carência', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ ...PAUSADA, endedAt: null, repoUrl: null, user: { ...PAUSADA.user, cooldownUntil: FUTURO } }),
+    );
+    await renderDetail();
+    await screen.findByRole('heading', { name: 'Ana Ribeiro' });
+
+    const summary = within(screen.getByRole('region', { name: 'Tentativa' }));
+    expect(summary.getByText('Em andamento')).toBeInTheDocument();
+    expect(summary.getByText('Pausada na etapa')).toBeInTheDocument();
+    expect(summary.getByText('Defesa', { selector: 'dd' })).toBeInTheDocument();
+    expect(summary.getByText('Carência até')).toBeInTheDocument();
+    expect(summary.queryByText('Repositório')).not.toBeInTheDocument();
+  });
+
   it('sem carência ativa não mostra "Zerar carência"', async () => {
     fetchMock.mockResolvedValueOnce(Response.json(DETALHE));
     await renderDetail();
