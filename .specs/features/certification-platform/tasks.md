@@ -1615,7 +1615,9 @@ T88 → T89
 
 **Done when**:
 
-- [ ] `pnpm content:sync` aceita o conteúdo
+- [x] `pnpm content:sync` aceita o conteúdo
+
+**Critério fechado (2026-12-11)**: com a T31 pronta, o `pnpm content:sync` recusou as 46 questões porque o formato divergia: o sync espera `answer` e alternativas com `text: {pt, en}`, e o banco usava `correct` e `pt`/`en` direto na alternativa. O banco privado e o `content/_example/questions.yaml` foram convertidos para o formato do sync (`context.md`, "Conteúdo AI Engineer, T65"). Com o banco copiado para `content/ai-engineer/questions.yaml`, o `pnpm content:sync` no Postgres de e2e gravou `AI_ENGINEER: 46 questões, 46 versões novas`; rodado de novo, `46 questões, 0 versões novas`. O `_example` sozinho segue recusado só pelo mínimo de 40.
 
 **Status (2026-12-11)**: conteúdo entregue em `content/ai-engineer/`: 6 variantes do desafio e a rubrica. As 46 questões pt/en ficam fora do repositório público por causa do gabarito, no repositório privado `ProgramadoresSemPatria/repo-privado-matheus` (`ai-engineer/questions.yaml`; `context.md`, "Conteúdo AI Engineer, T65"). O `pnpm content:sync` ainda não existe (T31), então o critério fica aberto até a T31. Validação provisória, com um script fora do repositório: 40+ questões com ids únicos e `correct` entre as alternativas; 3 etapas com testes iguais aos do grader e `allowedFiles` iguais aos do `skillproof.config.json`; cada variante válida contra o `skillproof.config.schema.json`, e a solução de referência passando 18/18 em todas; níveis da rubrica de 0 a 10. O gate `build` passou.
 

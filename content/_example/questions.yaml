@@ -13,18 +13,22 @@ questions:
       en: Example question number one?
     options:
       - id: a
-        pt: Alternativa A
-        en: Option A
+        text:
+          pt: Alternativa A
+          en: Option A
       - id: b
-        pt: Alternativa B
-        en: Option B
+        text:
+          pt: Alternativa B
+          en: Option B
       - id: c
-        pt: Alternativa C
-        en: Option C
+        text:
+          pt: Alternativa C
+          en: Option C
       - id: d
-        pt: Alternativa D
-        en: Option D
-    correct: b
+        text:
+          pt: Alternativa D
+          en: Option D
+    answer: b
 
   - id: example-002
     tags: [example]
@@ -33,9 +37,11 @@ questions:
       en: Example question number two?
     options:
       - id: a
-        pt: Alternativa A
-        en: Option A
+        text:
+          pt: Alternativa A
+          en: Option A
       - id: b
-        pt: Alternativa B
-        en: Option B
-    correct: a
+        text:
+          pt: Alternativa B
+          en: Option B
+    answer: a
