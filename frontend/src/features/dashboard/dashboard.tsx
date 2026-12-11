@@ -18,12 +18,16 @@ export function Dashboard({ github }: { github?: GithubResult }) {
   const githubCode = github?.code;
 
   // O retorno do OAuth chega pela URL (`?github=`); o resultado sai como toast, não dentro da tela.
+  // Depois do aviso a query sai da URL, para que recarregar ou compartilhar o link não repita o toast.
   useEffect(() => {
     if (githubStatus === 'connected') {
       notifySuccess(tGithub('connected'));
     } else if (githubStatus === 'error') {
       notifyError(githubCode === 'GITHUB_IN_USE' ? tGithub('errorInUse') : tGithub('error'));
+    } else {
+      return;
     }
+    window.history.replaceState(window.history.state, '', window.location.pathname);
   }, [githubStatus, githubCode, tGithub]);
 
   function renderContent() {
