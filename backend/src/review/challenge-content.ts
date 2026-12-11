@@ -24,6 +24,18 @@ function read(file: string): Record<string, unknown> {
 
 /** Enunciado, etapas e critério da trilha, de `content/<trilha>/{challenge,rubric}.yaml` (validados no `content:sync`). */
 export function loadChallengeContent(track: Track, dir = CONTENT_DIR): ChallengeContent {
+  const key = `${dir}\0${track}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+  const content = readChallengeContent(track, dir);
+  cache.set(key, content);
+  return content;
+}
+
+// O conteúdo só muda num deploy, e o estado do desafio é consultado várias vezes por minuto.
+const cache = new Map<string, ChallengeContent>();
+
+function readChallengeContent(track: Track, dir: string): ChallengeContent {
   const folder = Object.entries(TRACK_DIRS).find(([, t]) => t === track)?.[0];
   if (!folder) throw new Error(`Trilha sem conteúdo: ${track}`);
   const challenge = read(join(dir, folder, 'challenge.yaml')) as Pick<ChallengeContent, 'statement' | 'steps' | 'variants'>;

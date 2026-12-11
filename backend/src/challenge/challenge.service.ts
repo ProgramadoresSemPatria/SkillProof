@@ -164,7 +164,8 @@ export class ChallengeService {
       return { ...base, status: 'NOT_STARTED', tryNumber: 0, repo: null, variant: null, deadlineAt: null, provisionError: null, currentStep: null, steps: [], lastPush: null, closed: null };
     }
     if (attempt.status === 'CHALLENGE' && !run.closedAt && run.deadlineAt && run.deadlineAt <= now) {
-      await this.jobs.send<CloseJobData>(CHALLENGE_CLOSE_QUEUE, { attemptId: attempt.id, runId: run.id, reason: 'DEADLINE', version: run.deadlineVersion });
+      // O web consulta o estado a cada poucos segundos: um fechamento por janela de 30 s, não um por consulta.
+      await this.jobs.send<CloseJobData>(CHALLENGE_CLOSE_QUEUE, { attemptId: attempt.id, runId: run.id, reason: 'DEADLINE', version: run.deadlineVersion }, { singletonKey: run.id, singletonSeconds: 30 });
     }
 
     const [submissions, pushes, closing] = await Promise.all([

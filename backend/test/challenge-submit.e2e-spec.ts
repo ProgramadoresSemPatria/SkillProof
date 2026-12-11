@@ -13,6 +13,7 @@ import { resetDb, waitFor } from './support/helpers';
 vi.setConfig({ testTimeout: 30_000 });
 
 const BASE = 'c'.repeat(40);
+const ROOT = '/repos/ana/skillproof-ai-engineer-7f3a';
 const SHA_1 = '1'.repeat(40);
 const SHA_2 = '2'.repeat(40);
 const SHA_LATE = '9'.repeat(40);
@@ -207,6 +208,16 @@ describe('T39 enviar etapa', () => {
     mockEvaluation(BASE, SHA_1, { run: green(SHA_1).run, results: results(SHA_2, 1) });
 
     expect(await evaluate(1, SHA_1)).toMatchObject({ status: 'REJECTED_TESTS', testResults: tests(1, false) });
+  });
+
+  it('CHAL-24 repositório apagado ou SHA que sumiu: o envio vira "Pipeline não encontrado", sem retry nem alerta ao admin', async () => {
+    nock('https://api.github.com').get(`${ROOT}/compare/${BASE}...${SHA_1}`).query(true).reply(404, { message: 'Not Found' });
+
+    const done = await evaluate(1, SHA_1);
+
+    expect(done).toMatchObject({ status: 'PIPELINE_NOT_FOUND' });
+    expect(done.decidedAt).not.toBeNull();
+    expect(await prisma.adminAlert.count()).toBe(0);
   });
 
   it('CHAL-20 nada é escrito no repositório do candidato ao avaliar uma etapa', async () => {

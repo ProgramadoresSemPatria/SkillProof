@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { timing } from '../config/domain/timing';
+import { GithubApiError } from '../github/github-error';
 import { GithubService } from '../github/github.service';
 import { decryptToken } from '../github/token-crypto';
 import type { AttemptJob } from '../jobs/jobs.service';
@@ -58,9 +59,18 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
     // CHAL-10: a lista é de permissões e cumulativa: a etapa N pode tocar os arquivos das etapas 1 a N.
     const allowedFiles = [...new Set(content.steps.filter((s) => s.number <= submission.step).flatMap((s) => s.allowedFiles))];
     const push = await this.prisma.push.findFirst({ where: { challengeRunId: run.id, sha: submission.sha }, orderBy: { receivedAt: 'asc' } });
+    let changedFiles: string[];
+    try {
+      changedFiles = await this.github.compareChangedFiles(token, owner, repo, run.baseSha, submission.sha);
+    } catch (error) {
+      // Repositório apagado ou SHA que sumiu num force-push: o estado do candidato, não uma falha nossa. Não repete nem alerta o admin.
+      if (!(error instanceof GithubApiError && error.kind === 'NOT_FOUND')) throw error;
+      await this.prisma.stepSubmission.updateMany({ where: { id: submission.id, status: submission.status }, data: { status: 'PIPELINE_NOT_FOUND', decidedAt: now } });
+      return;
+    }
     const input = {
       sha: submission.sha,
-      changedFiles: await this.github.compareChangedFiles(token, owner, repo, run.baseSha, submission.sha),
+      changedFiles,
       allowedFiles,
       expectedTests: step.tests,
       // Sem push registrado (webhook apagado, CHAL-21), o envio é a única hora confiável que a API tem.
