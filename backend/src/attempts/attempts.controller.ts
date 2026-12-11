@@ -55,7 +55,12 @@ export class AttemptsController {
     }
 
     try {
-      const attempt = await this.prisma.attempt.create({ data: { userId, track: track as Track, status: 'THEORY' } });
+      // A criação e o evento da linha do tempo (VER-09) na mesma transação: nunca uma tentativa sem o seu início.
+      const attempt = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.attempt.create({ data: { userId, track: track as Track, status: 'THEORY' } });
+        await tx.timelineEvent.create({ data: { attemptId: created.id, kind: 'ATTEMPT_STARTED', at: created.createdAt, data: { track: created.track } } });
+        return created;
+      });
       return attemptSummary(attempt);
     } catch (error) {
       // Corrida entre duas requisições: o índice único parcial one_active_attempt barra a segunda (ATT-02).

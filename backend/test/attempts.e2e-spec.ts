@@ -11,6 +11,7 @@ describe('T28 iniciar tentativa e /me', () => {
   let userId: string;
 
   async function clean() {
+    await prisma.timelineEvent.deleteMany();
     await prisma.certificate.deleteMany();
     await prisma.adminAlert.deleteMany();
     await prisma.refreshToken.deleteMany();
@@ -41,6 +42,22 @@ describe('T28 iniciar tentativa e /me', () => {
 
   const start = (track: unknown) => request(app.getHttpServer()).post('/v1/attempts').set('Cookie', session).send({ track });
   const me = () => request(app.getHttpServer()).get('/v1/me').set('Cookie', session);
+
+  it('VER-09 criar a tentativa grava o evento ATTEMPT_STARTED com a role, para a linha do tempo do admin', async () => {
+    const res = await start('AI_ENGINEER');
+
+    const events = await prisma.timelineEvent.findMany({ where: { attemptId: res.body.id } });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ kind: 'ATTEMPT_STARTED', data: { track: 'AI_ENGINEER' } });
+  });
+
+  it('VER-09 tentativa recusada (409) não grava evento nenhum', async () => {
+    await start('AI_ENGINEER');
+    const second = await start('FULL_STACK');
+
+    expect(second.status).toBe(409);
+    expect(await prisma.timelineEvent.count()).toBe(1);
+  });
 
   it('ATT-01 cria a tentativa na role escolhida em THEORY e /me mostra a tentativa ativa', async () => {
     const res = await start('AI_ENGINEER');

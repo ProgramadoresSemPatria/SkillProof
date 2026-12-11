@@ -17,6 +17,7 @@ describe('auth signup', () => {
 
   beforeEach(async () => {
     await prisma.refreshToken.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
   });

@@ -25,6 +25,7 @@ describe('auth session (login, refresh, logout)', () => {
 
   beforeEach(async () => {
     await prisma.refreshToken.deleteMany();
+    await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
     await prisma.user.deleteMany();
     // ISSUE-70: o rate limit do login é por IP; sem isso, as várias tentativas

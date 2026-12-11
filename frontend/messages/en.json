@@ -48,6 +48,7 @@
       "noteTitle": "The digital signature still matches; only the status changed.",
       "noteBody": "If in doubt, contact the person who presented the certificate."
     },
+    "evidenceUnavailable": "The evidence for this assessment is not available right now.",
     "expired": {
       "lead": "This certificate expired on {date}.",
       "note": "The score and the assessment evidence remain public for reference."
@@ -362,7 +363,8 @@
       "badge": "Admin",
       "navLabel": "Admin navigation",
       "section": "Administration",
-      "attempts": "Attempts"
+      "attempts": "Attempts",
+      "backToDashboard": "Back to dashboard"
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",
@@ -393,6 +395,7 @@
     },
     "list": {
       "title": "Attempts",
+      "caption": "Certification attempts, with candidate, track, status, score, signals and last update",
       "count": "{total} attempts · {shown} on this page",
       "empty": "No attempts match these filters.",
       "candidate": "Candidate",
@@ -420,7 +423,28 @@
       "resume": "Resume attempt",
       "resetCooldown": "Reset cooldown",
       "revoke": "Revoke certificate",
-      "error": "Could not complete the action. Check the current state and try again."
+      "resumed": "Attempt resumed.",
+      "cooldownReset": "Cooldown reset."
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "resume": {
+        "title": "Resume this attempt?",
+        "body": "It goes back to the stage where it was paused, with the time that was left, and open technical alerts are resolved.",
+        "confirm": "Resume attempt"
+      },
+      "resetCooldown": {
+        "title": "Reset the cooldown?",
+        "body": "The candidate will be able to start a new attempt right now, without waiting for the cooldown to end.",
+        "confirm": "Reset cooldown"
+      }
+    },
+    "errors": {
+      "INVALID_TRANSITION": "The attempt is no longer paused. Check the current state.",
+      "NOT_FOUND": "Attempt or user not found. Reload the page.",
+      "FORBIDDEN": "You do not have permission for this action.",
+      "UNAUTHENTICATED": "Your session expired. Sign in again.",
+      "UNKNOWN": "Could not complete the action. Check the current state and try again."
     },
     "scores": {
       "title": "Scores",
@@ -428,6 +452,21 @@
       "challenge": "Code challenge",
       "defense": "Defense",
       "final": "Final"
+    },
+    "summary": {
+      "title": "Attempt",
+      "startedAt": "Started at",
+      "endedAt": "Ended at",
+      "inProgress": "In progress",
+      "pausedFrom": "Paused at stage",
+      "stageTries": "Tries per stage",
+      "repo": "Repository",
+      "llmCost": "AI cost",
+      "cooldownUntil": "Cooldown until"
+    },
+    "timeline": {
+      "title": "Timeline",
+      "empty": "No events recorded."
     },
     "signals": {
       "title": "Integrity signals",
@@ -475,7 +514,7 @@
       "cancel": "Cancel",
       "confirm": "Revoke certificate",
       "error": "Could not revoke. Try again.",
-      "alreadyRevoked": "This certificate was already revoked."
+      "alreadyRevoked": "This certificate was already revoked. The page was refreshed."
     }
   },
   "Challenge": {
@@ -747,6 +786,10 @@
       "VALID": "Valid",
       "REVOKED": "Revoked",
       "EXPIRED": "Expired"
+    },
+    "statusNote": {
+      "REVOKED": "This certificate has been revoked and is no longer valid as proof.",
+      "EXPIRED": "This certificate is past its validity date."
     }
   },
   "Result": {
