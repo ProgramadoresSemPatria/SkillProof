@@ -3,7 +3,8 @@ import { PrismaClient } from '@prisma/client';
 import nock from 'nock';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { canonicalize, hashPayload } from '../src/certificates/domain/signing';
+import { canonicalize, hashPayload, signPayload } from '../src/certificates/domain/signing';
+import { SigningKeyService } from '../src/certificates/signing-key.service';
 import { IssueService } from '../src/certificates/issue.service';
 import { createApp } from '../src/create-app';
 import { FINAL_SHA, resetDb, seedDefense, storedEvaluation, turn } from './support/helpers';
@@ -201,12 +202,39 @@ describe('T56 verificação pública', () => {
   });
 
   it('VER-12 passada a validade o status é EXPIRED e as evidências continuam públicas', async () => {
-    await prisma.certificate.update({ where: { code }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    // A validade que vale é a do payload assinado: o certificado é emitido já vencido, com assinatura própria.
+    const cert = await prisma.certificate.findUniqueOrThrow({ where: { code } });
+    const expiresAt = new Date(Date.now() - 1000);
+    const payload = { ...(cert.payload as object), expiresAt: expiresAt.toISOString() };
+    const canonical = canonicalize(payload as never);
+    await prisma.certificate.update({
+      where: { code },
+      data: { payload, payloadHash: hashPayload(canonical), signature: signPayload(canonical, app.get(SigningKeyService).privateKey), expiresAt },
+    });
 
     const res = await verify();
 
     expect(res.body.status).toBe('EXPIRED');
     expect(res.body.evidence.challenge.finalSha).toBe(FINAL_SHA);
+  });
+
+  it('VER-03 payload de outro certificado copiado para este (código diferente) dá assinatura inválida', async () => {
+    await prisma.certificate.update({ where: { code }, data: { code: 'SKP-ZZZZ-ZZZZ' } });
+
+    const res = await verify('SKP-ZZZZ-ZZZZ');
+
+    expect(res.body).toMatchObject({ status: 'INVALID_SIGNATURE', signature: { valid: false }, evidence: null });
+  });
+
+  it('VER-01 o cabeçalho vem do payload assinado: mudar nome ou validade nas colunas não altera o que é mostrado', async () => {
+    const cert = await prisma.certificate.findUniqueOrThrow({ where: { code } });
+    await prisma.user.update({ where: { id: ownerId }, data: { name: 'Outra Pessoa' } });
+    await prisma.certificate.update({ where: { code }, data: { expiresAt: new Date(Date.now() - 1000) } });
+
+    const res = await verify();
+
+    expect(res.body).toMatchObject({ status: 'VALID', name: 'Ana Ribeiro', expiresAt: (cert.payload as { expiresAt: string }).expiresAt });
+    await prisma.user.update({ where: { id: ownerId }, data: { name: 'Ana Ribeiro' } });
   });
 
   it('VER-13 a página continua igual sem o repositório: tudo vem do banco, sem chamar o GitHub', async () => {

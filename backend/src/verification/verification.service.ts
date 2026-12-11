@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { type Json, canonicalize, CODE_PATTERN, hashPayload, verifyPayload } from '../certificates/domain/signing';
+import { type CertificatePayload, readPayload } from '../certificates/domain/payload';
 import { certificateStatus } from '../certificates/domain/status';
 import { SigningKeyService } from '../certificates/signing-key.service';
 import { DomainError } from '../common/domain-error';
@@ -21,14 +22,20 @@ export class VerificationService {
     private readonly keys: SigningKeyService,
   ) {}
 
-  /** Confere de novo, a cada acesso, o hash e a assinatura do payload guardado (VER-02). */
-  private signatureValid(cert: { payload: Prisma.JsonValue; payloadHash: string; signature: string; keyId: string }): boolean {
-    if (cert.keyId !== this.keys.keyId) return false;
+  /**
+   * Confere de novo, a cada acesso, o hash e a assinatura do payload guardado (VER-02) e devolve o payload
+   * assinado, ou null se algo não bate. O payload precisa ser do próprio certificado (mesmo código): copiar
+   * payload, hash e assinatura de outro certificado não vale.
+   */
+  private signedPayload(cert: { code: string; payload: Prisma.JsonValue; payloadHash: string; signature: string; keyId: string }): CertificatePayload | null {
+    if (cert.keyId !== this.keys.keyId) return null;
     try {
       const canonical = canonicalize(cert.payload as Json);
-      return hashPayload(canonical) === cert.payloadHash && verifyPayload(canonical, cert.signature, this.keys.publicKey);
+      if (hashPayload(canonical) !== cert.payloadHash || !verifyPayload(canonical, cert.signature, this.keys.publicKey)) return null;
+      const payload = readPayload(cert.payload);
+      return payload.code === cert.code ? payload : null;
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -47,18 +54,21 @@ export class VerificationService {
       : null;
     if (!cert) throw new DomainError(404, 'CERTIFICATE_NOT_FOUND', 'Certificado não encontrado');
 
-    const valid = this.signatureValid(cert);
-    const status = certificateStatus(cert, valid, now);
+    const signed = this.signedPayload(cert);
+    const valid = signed !== null;
+    // Com a assinatura válida, o cabeçalho e a validade vêm do payload assinado, não das colunas (que o banco pode alterar).
+    const expiresAt = signed ? new Date(signed.expiresAt) : cert.expiresAt;
+    const status = certificateStatus({ expiresAt, revokedAt: cert.revokedAt }, valid, now);
     const { attempt } = cert;
     return {
       code: cert.code,
       status,
-      name: attempt.user.name,
-      track: attempt.track,
-      issuedAt: cert.issuedAt.toISOString(),
-      expiresAt: cert.expiresAt.toISOString(),
+      name: signed?.name ?? attempt.user.name,
+      track: signed?.track ?? attempt.track,
+      issuedAt: signed?.issuedAt ?? cert.issuedAt.toISOString(),
+      expiresAt: expiresAt.toISOString(),
       revokedAt: cert.revokedAt?.toISOString() ?? null,
-      finalScore: attempt.finalScore ?? 0,
+      finalScore: signed?.scores.final ?? attempt.finalScore ?? 0,
       signature: { valid, algorithm: 'Ed25519' as const, keyId: cert.keyId, payloadHash: cert.payloadHash, publicKeyUrl: PUBLIC_KEY_URL },
       // Revogado e assinatura inválida mostram só o cabeçalho (exceção a VER-05..09).
       evidence: status === 'VALID' || status === 'EXPIRED' ? await this.evidence(attempt.id, attempt.track, locale) : null,
