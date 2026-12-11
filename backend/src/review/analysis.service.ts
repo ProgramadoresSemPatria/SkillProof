@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Prisma, type Attempt, type ChallengeRun, type CodeReview } from '@prisma/client';
+import { Prisma, type Attempt, type ChallengeRun, type CodeReview, type DefenseSession } from '@prisma/client';
 import { AI_CLIENT } from '../ai-client/ai-client.module';
 import { unwrapAi } from '../ai-client/call';
 import type { AiClient, AiSchemas } from '../ai-client/client';
@@ -13,6 +13,7 @@ import { APP_CONFIG } from '../config/config.module';
 import { timing } from '../config/domain/timing';
 import { type AttemptJob, JobsService } from '../jobs/jobs.service';
 import { ANALYSIS_QUEUE } from '../jobs/queues';
+import { scheduleDefenseStart } from '../defense/defense-deadlines';
 import { PrismaService } from '../prisma/prisma.service';
 import { PASS_MARK, challengeScore } from '../results/domain/scores';
 import { allowedPaths, loadChallengeContent, statementFor } from './challenge-content';
@@ -127,6 +128,7 @@ export class AnalysisService {
     const where = { id: attempt.id, status: 'ANALYZING' as const };
     const t = timing(this.config.demoMode);
 
+    let unlocked: DefenseSession | null = null;
     await this.prisma.$transaction(async (tx) => {
       if (score >= PASS_MARK) {
         const next = transition({ status: 'ANALYZING' }, 'ANALYSIS_PASSED');
@@ -134,7 +136,7 @@ export class AnalysisService {
         const moved = await tx.attempt.updateMany({ where, data: { status: next.state.status, challengeScore: score } });
         if (moved.count !== 1) return;
         // Abre a janela de 24 h para iniciar a defesa (DEF-01).
-        await tx.defenseSession.create({
+        unlocked = await tx.defenseSession.create({
           data: {
             attemptId: attempt.id,
             tryNumber: 1,
@@ -155,6 +157,7 @@ export class AnalysisService {
       const failed = await tx.attempt.updateMany({ where, data: { status: 'FAILED', challengeScore: score, endedAt: now } });
       if (failed.count === 1) await tx.user.update({ where: { id: attempt.userId }, data: { cooldownUntil: failure.cooldownUntil } });
     });
+    if (unlocked) await scheduleDefenseStart(this.jobs, unlocked);
   }
 
   /** GET /analysis: da última revisão fechada (a que o candidato refaz mostra a anterior até fechar a nova). */

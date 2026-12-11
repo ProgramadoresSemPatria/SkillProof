@@ -6,7 +6,7 @@ import { unwrapAi } from '../ai-client/call';
 import type { AiClient, AiSchemas } from '../ai-client/client';
 import { LlmBudgetService } from '../ai-client/llm-budget.service';
 import { transition } from '../attempts/domain/attempt-state';
-import { MAX_STAGE_TRIES } from '../attempts/domain/stage-tries';
+import { MAX_STAGE_TRIES, registerStageFailure } from '../attempts/domain/stage-tries';
 import { currentAttempt } from '../attempts/user-state';
 import { DomainError } from '../common/domain-error';
 import type { AppConfig } from '../config/config';
@@ -14,6 +14,7 @@ import { APP_CONFIG } from '../config/config.module';
 import { timing } from '../config/domain/timing';
 import { type AttemptJob, JobsService } from '../jobs/jobs.service';
 import { DEFENSE_QUESTION_QUEUE } from '../jobs/queues';
+import { type DefenseDeadlineJobData, scheduleDefenseAnswer, scheduleDefenseStart } from './defense-deadlines';
 import { PrismaService } from '../prisma/prisma.service';
 import { CodeFilesService } from '../review/code-files.service';
 import type { Locale } from '../review/domain/review';
@@ -74,19 +75,25 @@ export class DefenseService {
   }
 
   async state(userId: string, locale: Locale) {
-    const attempt = await this.attemptOf(userId);
+    const first = await this.attemptOf(userId);
+    const now = new Date();
+    await this.expireDue(first.id, now);
+    const attempt = await this.prisma.attempt.findUniqueOrThrow({ where: { id: first.id } });
     const session = await this.lastSession(attempt.id);
     if (!session) throw new DomainError(409, 'STAGE_NOT_AVAILABLE', 'Etapa ainda não liberada', { status: attempt.status });
-    return this.view(attempt, session, locale, new Date());
+    return this.view(attempt, session, locale, now);
   }
 
   /** Inicia a defesa, ou a refação na 2ª janela (DEF-03, DEF-12, DEF-14); idempotente se já começou. */
   async start(userId: string, locale: Locale) {
-    const attempt = await this.attemptOf(userId);
+    const first = await this.attemptOf(userId);
+    const now = new Date();
+    // DEF-02: a janela de 24 h pode ter vencido sem o job; o vencimento vale antes de iniciar.
+    if (first.status === 'DEFENSE') await this.expireDue(first.id, now);
+    const attempt = await this.prisma.attempt.findUniqueOrThrow({ where: { id: first.id } });
     if (attempt.status !== 'DEFENSE') throw unavailable(attempt);
     const session = await this.lastSession(attempt.id);
     if (!session || session.finishedAt) throw unavailable(attempt);
-    const now = new Date();
     if (session.startedAt) return this.view(attempt, session, locale, now);
 
     const started = await this.prisma.$transaction(async (tx) => {
@@ -111,11 +118,14 @@ export class DefenseService {
     else if (text.length > 20_000) fields.push({ field: 'text', code: 'TOO_LONG' });
     if (fields.length) throw new DomainError(400, 'VALIDATION_FAILED', 'Dados inválidos', { fields });
 
-    const attempt = await this.attemptOf(userId);
+    const first = await this.attemptOf(userId);
+    const now = new Date();
+    // DEF-06: a pergunta vencida fecha vazia antes de aceitar a resposta, que então chega atrasada (409).
+    if (first.status === 'DEFENSE') await this.expireDue(first.id, now);
+    const attempt = await this.prisma.attempt.findUniqueOrThrow({ where: { id: first.id } });
     if (attempt.status !== 'DEFENSE') throw unavailable(attempt);
     const session = await this.lastSession(attempt.id);
     if (!session?.startedAt || session.finishedAt) throw unavailable(attempt);
-    const now = new Date();
 
     const open = openTurn(turnsOf(session));
     const mismatch = () =>
@@ -190,18 +200,75 @@ export class DefenseService {
     const turn: StoredTurn = { index: index + 1, question: result.question, anchor: result.anchor, answer: '', answeredAt: null, expired: false, locale: lang };
     // DEF-05: os 4 minutos (60 s no demo) contam a partir de agora, quando a pergunta existe para o candidato.
     const deadlineAt = new Date(Date.now() + this.timing.defenseAnswerMs);
-    await this.prisma.defenseSession.updateMany({
+    const saved = await this.prisma.defenseSession.updateMany({
       where: { id: session.id, deadlineVersion: session.deadlineVersion, finishedAt: null },
       data: { turns: json([...turns, turn]), answerDeadlineAt: deadlineAt, deadlineVersion: { increment: 1 } },
     });
+    if (saved.count === 1) await scheduleDefenseAnswer(this.jobs, { id: session.id, attemptId, deadlineVersion: session.deadlineVersion + 1 }, deadlineAt);
+  }
+
+  /**
+   * DEF-02/DEF-06 na leitura: vence a janela de início ou a pergunta aberta quando o prazo já passou.
+   * Vale para o job atrasado ou a API desligada; tentativa pausada não vence nada (os prazos estão congelados).
+   */
+  async expireDue(attemptId: string, now: Date): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      const attempt = await this.prisma.attempt.findUnique({ where: { id: attemptId } });
+      const session = await this.prisma.defenseSession.findFirst({ where: { attemptId, finishedAt: null }, orderBy: { tryNumber: 'desc' } });
+      if (attempt?.status !== 'DEFENSE' || !session) return;
+      if (!session.startedAt) {
+        if (session.startDeadlineAt > now) return;
+        await this.failStart(attempt, session, now);
+        continue;
+      }
+      const open = openTurn(turnsOf(session));
+      if (!open || !session.answerDeadlineAt || session.answerDeadlineAt > now) return;
+      if (!(await this.closeTurn(session, { answer: '', answeredAt: null, expired: true }))) return;
+    }
+  }
+
+  /** Job `deadline.defense-start` e `deadline.defense-answer`: só age se o prazo agendado ainda é o vigente. */
+  async expireFromJob({ attemptId, sessionId, version }: DefenseDeadlineJobData): Promise<void> {
+    const session = await this.prisma.defenseSession.findUnique({ where: { id: sessionId } });
+    if (!session || session.finishedAt || session.deadlineVersion !== version) return;
+    await this.expireDue(attemptId, new Date());
+  }
+
+  /** DEF-02: janela de 24 h sem iniciar reprova a etapa, conforme ATT-06 (nova janela, DEF-14) e ATT-07 (FAILED e carência). */
+  private async failStart(attempt: Attempt, session: DefenseSession, now: Date): Promise<void> {
+    const t = this.timing;
+    const failure = registerStageFailure('DEFENSE', session.tryNumber, t, now);
+    const next = await this.prisma.$transaction(async (tx) => {
+      const closed = await tx.defenseSession.updateMany({
+        where: { id: session.id, startedAt: null, finishedAt: null, deadlineVersion: session.deadlineVersion },
+        data: { finishedAt: now, deadlineVersion: { increment: 1 } },
+      });
+      if (closed.count !== 1) return null;
+      await tx.attempt.update({ where: { id: attempt.id }, data: { defenseTries: session.tryNumber } });
+      if (failure.outcome === 'RETRY') {
+        return tx.defenseSession.create({
+          data: { attemptId: attempt.id, tryNumber: session.tryNumber + 1, unlockedAt: now, startDeadlineAt: new Date(now.getTime() + t.defenseStartMs), totalQuestions: t.defenseQuestions, turns: [] },
+        });
+      }
+      await tx.attempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', endedAt: now } });
+      await tx.user.update({ where: { id: attempt.userId }, data: { cooldownUntil: failure.cooldownUntil } });
+      return null;
+    });
+    if (next) await scheduleDefenseStart(this.jobs, next);
   }
 
   /** Depois da retomada pelo admin: refaz o que o job parado deixou pendente nesta etapa. */
   async afterResume(attemptId: string): Promise<void> {
     const session = await this.prisma.defenseSession.findFirst({ where: { attemptId, finishedAt: null }, orderBy: { tryNumber: 'desc' } });
-    if (!session?.startedAt) return;
+    if (!session) return;
+    // A retomada recriou os prazos com o tempo que restava e mudou a versão: reagenda os jobs (ATT-10).
+    if (!session.startedAt) return scheduleDefenseStart(this.jobs, session);
     const turns = turnsOf(session);
-    if (!openTurn(turns) && !allTurnsClosed(turns, session.totalQuestions)) await this.enqueueQuestion(attemptId, session.id, turns.length, sessionLocale(turns));
+    if (openTurn(turns)) {
+      if (session.answerDeadlineAt) await scheduleDefenseAnswer(this.jobs, session, session.answerDeadlineAt);
+    } else if (!allTurnsClosed(turns, session.totalQuestions)) {
+      await this.enqueueQuestion(attemptId, session.id, turns.length, sessionLocale(turns));
+    }
   }
 
   private async view(attempt: Attempt, session: DefenseSession, locale: Locale, now: Date) {
