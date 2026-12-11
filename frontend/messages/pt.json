@@ -676,6 +676,7 @@
     "loadError": "Não foi possível carregar a defesa.",
     "retry": "Tentar de novo",
     "actionError": "Não foi possível concluir. Tente de novo.",
+    "answerGone": "Esta pergunta não está mais disponível. A resposta não foi registrada. Confira a pergunta atual.",
     "eyebrow": "Etapa 3 de 4",
     "pageTitle": "Defesa técnica",
     "start": {
@@ -814,6 +815,8 @@
       "title": "Certificação {track} emitida pelo Skillproof.",
       "body": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado foi emitido e vale até {expires}.",
       "bodyIssuing": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado está sendo emitido.",
+    "bodyRevoked": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado foi revogado.",
+    "bodyExpired": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado venceu em {expires}.",
       "viewCertificate": "Ver certificado",
       "copyLink": "Copiar link de verificação",
       "copied": "Link copiado",

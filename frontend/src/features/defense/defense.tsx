@@ -86,6 +86,21 @@ export function Defense() {
           return;
         }
         if (data) {
+          // `DefenseState` não traz a pausa (ATT-09): sem esta checagem a tela espera para sempre uma
+          // pergunta ou avaliação que o job parado não vai entregar (ver divergência no handoff).
+          if (data.status === 'IN_PROGRESS' || data.status === 'EVALUATING') {
+            const me = await browserApi()
+              .GET('/v1/me')
+              .then((result) => result.data)
+              .catch(() => undefined);
+            if (id !== latestLoad.current) {
+              return;
+            }
+            if (me?.activeAttempt?.status === 'PAUSED') {
+              router.replace(DASHBOARD_HREF);
+              return;
+            }
+          }
           setState(data);
           return;
         }
@@ -172,6 +187,7 @@ export function Defense() {
         if (response.status === 409) {
           // Pergunta que não é mais a atual (TURN_INDEX_MISMATCH) ou tempo esgotado: o servidor já tem o estado novo.
           await load();
+          notifyError(t('answerGone'));
           return true;
         }
       } catch {
