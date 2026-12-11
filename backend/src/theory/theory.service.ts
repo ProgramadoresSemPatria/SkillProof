@@ -9,6 +9,7 @@ import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { timing } from '../config/domain/timing';
 import type { QuestionContent } from '../content/sync';
+import { IntegrityService } from '../integrity/integrity.service';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PASS_MARK } from '../results/domain/scores';
@@ -59,6 +60,7 @@ export class TheoryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jobs: JobsService,
+    private readonly integrity: IntegrityService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -192,7 +194,17 @@ export class TheoryService {
       const fresh = await this.lastSession(attempt.id);
       throw mismatch(fresh?.currentIndex ?? session.currentIndex);
     }
+    await this.flagQuickAnswer(attempt.id, session.currentIndex + 1, now);
     return this.view(await this.prisma.attempt.findUniqueOrThrow({ where: { id: attempt.id } }), locale, now);
+  }
+
+  /** INT-06: sinal informativo; se falhar, a resposta já gravada não é desfeita. */
+  private async flagQuickAnswer(attemptId: string, questionIndex: number, answeredAt: Date) {
+    try {
+      await this.integrity.recordQuickAnswer(attemptId, questionIndex, answeredAt);
+    } catch (error) {
+      this.logger.error(`falha ao registrar sinal de resposta rápida: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   /**

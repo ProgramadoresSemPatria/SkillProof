@@ -955,8 +955,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: sinais gravados com horário; nenhuma nota muda; sinais não aparecem em rotas do candidato nem na verificação
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: sinais gravados com horário; nenhuma nota muda; sinais não aparecem em rotas do candidato nem na verificação
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -976,8 +976,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: 9 s gera o sinal, 11 s não gera, sem troca de aba não gera
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: 9 s gera o sinal, 11 s não gera, sem troca de aba não gera
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
