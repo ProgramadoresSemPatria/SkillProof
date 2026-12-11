@@ -393,6 +393,7 @@
     },
     "list": {
       "title": "Attempts",
+      "caption": "Certification attempts, with candidate, track, status, score, signals and last update",
       "count": "{total} attempts · {shown} on this page",
       "empty": "No attempts match these filters.",
       "candidate": "Candidate",

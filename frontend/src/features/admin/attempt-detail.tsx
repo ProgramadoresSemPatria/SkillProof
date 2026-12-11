@@ -26,6 +26,9 @@ const ADMIN_HREF = '/admin';
 /** Códigos de erro das ações do admin que têm texto próprio em `Admin.errors`. */
 const ACTION_ERROR_CODES = ['INVALID_TRANSITION', 'NOT_FOUND', 'FORBIDDEN', 'UNAUTHENTICATED'];
 
+/** A nota final segue o resultado: verde só se aprovada, vermelha se reprovada, neutra enquanto não há veredito. */
+const FINAL_TONE: Partial<Record<Detail['status'], string>> = { APPROVED: 'text-pass', FAILED: 'text-fail' };
+
 const SCORES = ['theory', 'challenge', 'defense', 'final'] as const;
 
 const actionClass =
@@ -299,7 +302,7 @@ export function AttemptDetail({ id }: { id: string }) {
             {SCORES.map((key) => (
               <div key={key} className="rounded-option border border-card-border bg-option p-4">
                 <dt className="text-caption text-fg-muted">{t(`scores.${key}`)}</dt>
-                <dd className={`font-title text-title-2 font-bold ${key === 'final' ? 'text-pass' : ''}`}>
+                <dd className={`font-title text-title-2 font-bold ${key === 'final' ? FINAL_TONE[data.status] ?? '' : ''}`}>
                   {data.scores[key] ?? '–'}
                 </dd>
               </div>

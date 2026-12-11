@@ -393,6 +393,7 @@
     },
     "list": {
       "title": "Tentativas",
+      "caption": "Tentativas de certificação, com candidato, trilha, status, nota, sinais e última atualização",
       "count": "{total} tentativas · {shown} nesta página",
       "empty": "Nenhuma tentativa com esses filtros.",
       "candidate": "Candidato",

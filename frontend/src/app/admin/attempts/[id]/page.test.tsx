@@ -110,6 +110,27 @@ describe('detalhe da tentativa no admin', () => {
     expect(request(0).url).toContain(`/api/v1/admin/attempts/${ID}`);
   });
 
+  it.each([
+    ['APPROVED', 83, 'text-pass'],
+    ['FAILED', 41, 'text-fail'],
+    ['DEFENSE', null, null],
+  ] as const)('a nota final de tentativa %s tem a cor do resultado', async (status, final, tone) => {
+    fetchMock.mockResolvedValue(
+      Response.json({ ...DETALHE, status, certificate: null, scores: { ...DETALHE.scores, final } }),
+    );
+    await renderDetail();
+
+    const value = within(await screen.findByRole('region', { name: 'Notas' })).getByText('Final').nextElementSibling;
+    expect(value).toHaveTextContent(final === null ? '–' : String(final));
+    for (const color of ['text-pass', 'text-fail']) {
+      if (color === tone) {
+        expect(value).toHaveClass(color);
+      } else {
+        expect(value).not.toHaveClass(color);
+      }
+    }
+  });
+
   it('sem carência ativa não mostra "Zerar carência"', async () => {
     fetchMock.mockResolvedValueOnce(Response.json(DETALHE));
     await renderDetail();

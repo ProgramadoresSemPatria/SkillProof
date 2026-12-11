@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
@@ -76,6 +76,18 @@ describe('lista de tentativas do admin', () => {
     expect(screen.getByText('83')).toBeInTheDocument();
     expect(screen.getByText('128 tentativas · 2 nesta página')).toBeInTheDocument();
     expect(requestUrl().pathname).toBe('/api/v1/admin/attempts');
+  });
+
+  it('a tabela tem legenda e cabeçalhos de coluna para leitores de tela', async () => {
+    fetchMock.mockResolvedValue(Response.json(PAGINA));
+    await renderAdmin();
+
+    const table = await screen.findByRole('table', { name: /Tentativas de certificação/ });
+    const headers = within(table).getAllByRole('columnheader');
+    expect(headers).toHaveLength(6);
+    for (const header of headers) {
+      expect(header).toHaveAttribute('scope', 'col');
+    }
   });
 
   it('sem filtros não manda track, status nem hasSignals', async () => {
