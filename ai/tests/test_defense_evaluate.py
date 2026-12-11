@@ -5,7 +5,9 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
+from anthropic import transform_schema
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.defense_evaluate import DefenseEvaluateRequest, evaluate_defense
 from app.dependencies import get_llm
@@ -43,12 +45,13 @@ def model_output(**changes: Any) -> dict[str, Any]:
         del criterion["maxScore"]
     for key in ("score", "usage"):
         del output[key]
+    output["criteria"] = {criterion.pop("id"): criterion for criterion in output["criteria"]}
     return {**output, **changes}
 
 
 def with_scores(scores: list[int]) -> dict[str, Any]:
     output = model_output()
-    for criterion, score in zip(output["criteria"], scores, strict=True):
+    for criterion, score in zip(output["criteria"].values(), scores, strict=True):
         criterion["score"] = score
     return output
 
@@ -103,14 +106,23 @@ async def test_def_08_nota_acima_do_peso_e_limitada_e_o_total_e_somado_no_codigo
     assert response.score == 61
 
 
-async def test_def_08_criterio_faltando_ou_repetido_e_saida_invalida() -> None:
+async def test_def_08_o_schema_pedido_ao_claude_exige_os_5_criterios_uma_vez_cada() -> None:
+    llm = fake()
+
+    await evaluate_defense(llm, evaluate_request(), model=MODEL)
+
+    criteria = transform_schema(llm.calls[0].output_type)["$defs"]["ModelCriteria"]
+    assert sorted(criteria["required"]) == sorted(WEIGHTS)
+    assert sorted(criteria["properties"]) == sorted(WEIGHTS)
+    assert criteria["additionalProperties"] is False
+
+
+async def test_def_08_criterio_faltando_na_saida_do_modelo_e_recusado() -> None:
     output = model_output()
-    output["criteria"][4] = deepcopy(output["criteria"][0])
+    del output["criteria"]["IMPROVEMENT_PROPOSALS"]
 
-    with pytest.raises(LLMUpstreamError) as error:
+    with pytest.raises(ValidationError):
         await evaluate_defense(fake(output), evaluate_request(), model=MODEL)
-
-    assert error.value.code == "LLM_INVALID_OUTPUT"
 
 
 # ----------------------------------------------------------------- DEF-09
@@ -130,7 +142,9 @@ async def test_def_09_cada_criterio_tem_nota_justificativa_e_trechos_das_respost
 
 async def test_def_09_trecho_que_nao_esta_na_resposta_citada_e_saida_invalida() -> None:
     output = model_output()
-    output["criteria"][0]["quotes"] = [{"turnIndex": 3, "text": "frase que o candidato não disse"}]
+    output["criteria"]["CODE_UNDERSTANDING"]["quotes"] = [
+        {"turnIndex": 3, "text": "frase que o candidato não disse"}
+    ]
 
     with pytest.raises(LLMUpstreamError) as error:
         await evaluate_defense(fake(output), evaluate_request(), model=MODEL)
@@ -140,7 +154,9 @@ async def test_def_09_trecho_que_nao_esta_na_resposta_citada_e_saida_invalida() 
 
 async def test_def_09_trecho_de_pergunta_que_nao_existe_e_saida_invalida() -> None:
     output = model_output()
-    output["criteria"][0]["quotes"] = [{"turnIndex": 2, "text": "Testei 200 e 800"}]
+    output["criteria"]["CODE_UNDERSTANDING"]["quotes"] = [
+        {"turnIndex": 2, "text": "Testei 200 e 800"}
+    ]
 
     with pytest.raises(LLMUpstreamError) as error:
         await evaluate_defense(fake(output), evaluate_request(), model=MODEL)
@@ -150,7 +166,7 @@ async def test_def_09_trecho_de_pergunta_que_nao_existe_e_saida_invalida() -> No
 
 async def test_def_09_criterio_sem_trecho_e_saida_invalida_quando_ha_resposta() -> None:
     output = model_output()
-    output["criteria"][2]["quotes"] = []
+    output["criteria"]["CONCEPT_MASTERY"]["quotes"] = []
 
     with pytest.raises(LLMUpstreamError) as error:
         await evaluate_defense(fake(output), evaluate_request(), model=MODEL)
@@ -160,7 +176,7 @@ async def test_def_09_criterio_sem_trecho_e_saida_invalida_quando_ha_resposta() 
 
 async def test_def_09_com_todas_as_respostas_vazias_os_criterios_ficam_sem_trechos() -> None:
     output = model_output()
-    for criterion in output["criteria"]:
+    for criterion in output["criteria"].values():
         criterion["quotes"] = []
     request = evaluate_request(turns=with_answers("", "  "))
 
@@ -265,7 +281,7 @@ async def test_def_10_o_delimitador_das_respostas_nao_pode_ser_fechado_pelo_cand
 def _with_real_quotes(answer: str) -> dict[str, Any]:
     """Saída do modelo cujos trechos existem na 2ª resposta (índice 3) trocada em um teste."""
     output = model_output()
-    for criterion in output["criteria"]:
+    for criterion in output["criteria"].values():
         criterion["quotes"] = [{"turnIndex": 3, "text": answer.removesuffix(".")}]
     return output
 
@@ -323,7 +339,7 @@ def test_def_09_422_segue_o_formato_problem_json(client: TestClient) -> None:
 
 def test_def_09_saida_invalida_do_modelo_vira_502_com_codigo(client: TestClient) -> None:
     output = model_output()
-    output["criteria"][0]["quotes"] = [{"turnIndex": 3, "text": "não foi dito"}]
+    output["criteria"]["CODE_UNDERSTANDING"]["quotes"] = [{"turnIndex": 3, "text": "não foi dito"}]
     use_llm(fake(output))
 
     response = client.post("/v1/defense/evaluate", json=REQUEST_EXAMPLE)
