@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import QRCode from 'qrcode';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { canonicalize, hashPayload, signPayload } from '../src/certificates/domain/signing';
 import { signedPayloadOf } from '../src/certificates/domain/signed-payload';
 import { IssueService } from '../src/certificates/issue.service';
 import { SigningKeyService } from '../src/certificates/signing-key.service';
@@ -114,6 +115,75 @@ describe('T55 PDF do certificado', () => {
 
   it('CERT-04 um admin baixa o PDF de qualquer certificado', async () => {
     expect((await download('pt', adminCookie)).status).toBe(200);
+  });
+
+  describe('B3 status no PDF', () => {
+    const textOf = async (lang: string) => pdfTextLines((await download(lang)).body as Buffer).join('\n');
+    const restore = async () => {
+      const original = await prisma.certificate.findUniqueOrThrow({ where: { code } });
+      return () => prisma.certificate.update({ where: { code }, data: { payload: original.payload as object, payloadHash: original.payloadHash, signature: original.signature, expiresAt: original.expiresAt, revokedAt: null, revokeReason: null } });
+    };
+
+    it('ADM-03 certificado válido sai sem a marca de revogado, em pt e em en', async () => {
+      expect(await textOf('pt')).not.toContain('REVOGADO');
+      expect(await textOf('en')).not.toContain('REVOKED');
+    });
+
+    it('ADM-03 certificado revogado sai com a marca REVOGADO (en: REVOKED) e mantém os dados e o QR', async () => {
+      const undo = await restore();
+      await prisma.certificate.update({ where: { code }, data: { revokedAt: new Date(), revokeReason: 'Defesa feita por outra pessoa.' } });
+      try {
+        const pt = await download('pt');
+        const ptText = pdfTextLines(pt.body as Buffer).join('\n');
+        expect(pt.status).toBe(200);
+        expect(ptText).toContain('REVOGADO');
+        expect(ptText).toContain('Ana Ribeiro');
+        expect(ptText).toContain('Nota final: 83');
+        expect(ptText).toContain(`http://localhost:3000/verify/${code}`);
+        expect(pdfImageCount(pt.body as Buffer)).toBeGreaterThanOrEqual(1);
+        expect(pdfPageCount(pt.body as Buffer)).toBe(1);
+        expect(ptText).not.toContain('Defesa feita por outra pessoa');
+
+        const enText = await textOf('en');
+        expect(enText).toContain('REVOKED');
+        expect(enText).not.toContain('REVOGADO');
+      } finally {
+        await undo();
+      }
+    });
+
+    it('VER-12 certificado expirado sai como o válido: sem marca, com "Válido até"', async () => {
+      const undo = await restore();
+      const original = await prisma.certificate.findUniqueOrThrow({ where: { code } });
+      const expiresAt = new Date(Date.now() - 1000);
+      const payload = { ...(original.payload as object), expiresAt: expiresAt.toISOString() };
+      const canonical = canonicalize(payload as never);
+      await prisma.certificate.update({ where: { code }, data: { payload, payloadHash: hashPayload(canonical), signature: signPayload(canonical, app.get(SigningKeyService).privateKey), expiresAt } });
+      try {
+        const text = await textOf('pt');
+        expect(text).not.toContain('REVOGADO');
+        expect(text).toContain(`Válido até: ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'UTC' }).format(expiresAt)}`);
+
+        // Revogado vence expirado (mesma precedência da verificação pública).
+        await prisma.certificate.update({ where: { code }, data: { revokedAt: new Date(), revokeReason: 'x' } });
+        expect(await textOf('pt')).toContain('REVOGADO');
+      } finally {
+        await undo();
+      }
+    });
+
+    it('VER-03 payload adulterado no banco: erro interno, nunca um PDF com o dado adulterado', async () => {
+      const undo = await restore();
+      const original = await prisma.certificate.findUniqueOrThrow({ where: { code } });
+      await prisma.certificate.update({ where: { code }, data: { payload: { ...(original.payload as object), name: 'Outra Pessoa' } } });
+      try {
+        const res = await download('pt');
+        expect(res.status).toBe(500);
+        expect(res.headers['content-type']).not.toBe('application/pdf');
+      } finally {
+        await undo();
+      }
+    });
   });
 
   describe('B4 fonte Unicode', () => {

@@ -3,6 +3,7 @@ import type { Locale } from '../../review/domain/review';
 const TEXT = {
   pt: {
     title: 'Certificado de Competência',
+    revoked: 'REVOGADO',
     certifies: 'Certificamos que',
     passed: 'foi aprovado(a) na certificação da trilha',
     finalScore: 'Nota final',
@@ -18,6 +19,7 @@ const TEXT = {
   },
   en: {
     title: 'Certificate of Competence',
+    revoked: 'REVOKED',
     certifies: 'This certifies that',
     passed: 'passed the certification for the track',
     finalScore: 'Final score',

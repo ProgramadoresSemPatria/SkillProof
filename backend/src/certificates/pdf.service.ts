@@ -5,10 +5,13 @@ import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
 import type { Locale } from '../review/domain/review';
 import type { CertificatePayload } from './domain/payload';
+import type { VerifiedCertificateStatus } from './domain/status';
 import { pdfDate, pdfText, replaceMissingGlyphs, trackName } from './domain/pdf-text';
 
 const MARGIN = 56;
 const QR_SIZE = 110;
+const BANNER_HEIGHT = 40;
+const BANNER_COLOR = '#B00020'; // texto branco sobre ele: contraste de cerca de 7:1
 
 // Noto Sans em subset (latim estendido, grego e cirílico), versionada em `backend/assets/fonts`. O caminho vale em `src/` e em `dist/`.
 const FONT_DIR = join(__dirname, '../../assets/fonts');
@@ -27,7 +30,7 @@ export class PdfService {
   // Lê as fontes uma vez, na subida: fonte ausente derruba o boot, não o primeiro download.
   private readonly fonts = { regular: readFileSync(join(FONT_DIR, 'NotoSans-Regular.ttf')), bold: readFileSync(join(FONT_DIR, 'NotoSans-Bold.ttf')) };
 
-  async render(payload: CertificatePayload, locale: Locale, verifyUrl: string): Promise<Buffer> {
+  async render(payload: CertificatePayload, locale: Locale, verifyUrl: string, status: Exclude<VerifiedCertificateStatus, 'INVALID_SIGNATURE'>): Promise<Buffer> {
     const t = pdfText(locale);
     const qr = await QRCode.toBuffer(verifyUrl, { type: 'png', margin: 1, width: 330 });
     // Sem compressão: a página é pequena e o texto fica legível para quem inspeciona o arquivo (e para os testes).
@@ -44,6 +47,14 @@ export class PdfService {
     const display = (text: string) => replaceMissingGlyphs(text, hasGlyph(doc));
     const width = doc.page.width - 2 * MARGIN;
     const line = (label: string, value: string) => doc.font(REGULAR).fontSize(11).fillColor('#111111').text(`${label}: ${value}`);
+
+    // Revogado: faixa no topo, na margem acima do conteúdo, sem cobrir os dados nem o QR. Expirado sai como o válido ("Válido até" já mostra a validade).
+    if (status === 'REVOKED') {
+      doc.rect(0, 0, doc.page.width, BANNER_HEIGHT).fill(BANNER_COLOR);
+      doc.font(BOLD).fontSize(20).fillColor('#FFFFFF').text(t.revoked, 0, (BANNER_HEIGHT - 20) / 2, { align: 'center', width: doc.page.width, lineBreak: false });
+      doc.x = MARGIN;
+      doc.y = MARGIN;
+    }
 
     doc.font(BOLD).fontSize(14).fillColor('#555555').text('SKILLPROOF', { align: 'center' });
     doc.moveDown(0.5).fontSize(26).fillColor('#111111').text(t.title, { align: 'center', width });
