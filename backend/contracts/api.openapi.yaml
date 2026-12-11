@@ -1838,8 +1838,17 @@ paths:
       summary: PDF de uma página do certificado (CERT-04)
       description: |
         Só o dono do certificado ou um admin. Idioma pelo `Accept-Language`. Tem dados pessoais:
-        `Cache-Control: private, no-store`. O PDF sai com o mesmo conteúdo qualquer que seja o status do
-        certificado; o status atual só aparece na verificação pública.
+        `Cache-Control: private, no-store`.
+
+        O PDF mostra o status do certificado, calculado pela mesma regra da verificação pública
+        (revogado vence expirado, que vence válido) sobre o payload assinado. Um certificado **revogado**
+        sai com o banner "REVOGADO" (em inglês, "REVOKED") no topo da página, sem esconder os dados nem o
+        QR code. Um certificado **expirado** sai como o válido: a data de "Válido até" já mostra a validade,
+        e o status completo fica na verificação pública. Se a assinatura do payload não confere, o PDF não
+        é gerado: a rota responde 500 (`SERVICE_UNAVAILABLE`), nunca um PDF com dado adulterado.
+
+        O texto usa a fonte Noto Sans (latim estendido, grego e cirílico). Caractere sem glifo na fonte
+        (por exemplo CJK e emoji) aparece como `?` no PDF; o payload assinado e o hash não mudam.
       parameters:
         - $ref: '#/components/parameters/CertificateCode'
         - $ref: '#/components/parameters/AcceptLanguage'
