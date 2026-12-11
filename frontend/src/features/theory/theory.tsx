@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
 import { notifyError } from '@/lib/notify';
@@ -23,6 +23,8 @@ export function Theory() {
   const [state, setState] = useState<TheoryState | null>(null);
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
+  // O StrictMode (dev) monta o efeito duas vezes; a ref sobrevive e evita repetir a carga e o POST de início.
+  const loadedOnMount = useRef(false);
 
   const start = useCallback(async (): Promise<boolean> => {
     try {
@@ -66,6 +68,10 @@ export function Theory() {
   }, [router, start]);
 
   useEffect(() => {
+    if (loadedOnMount.current) {
+      return;
+    }
+    loadedOnMount.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial dos dados da tela
     void load();
   }, [load]);

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
@@ -112,6 +113,30 @@ describe('tela da teoria', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(screen.queryByRole('button', { name: /voltar|anterior/i })).not.toBeInTheDocument();
     expect(screen.getByText('6 respondidas · 9 restantes', { exact: false })).toBeInTheDocument();
+  });
+
+  it('em StrictMode a carga e o início da teoria saem uma vez só', async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const request = input as Request;
+      return Response.json(request.method === 'POST' ? BASE : NAO_INICIADA);
+    });
+    render(
+      <StrictMode>
+        <NextIntlClientProvider locale="pt" messages={await getMessages('pt')}>
+          <TheoryPage />
+        </NextIntlClientProvider>
+      </StrictMode>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Questão 7 de 15' })).toBeInTheDocument();
+    const calls = fetchMock.mock.calls.map(([input]) => {
+      const request = input as Request;
+      return `${request.method} ${new URL(request.url).pathname}`;
+    });
+    expect(calls).toEqual([
+      'GET /api/v1/attempts/current/theory',
+      'POST /api/v1/attempts/current/theory/start',
+    ]);
   });
 
   it('confirmar envia a questão e a alternativa e mostra a próxima', async () => {
