@@ -42,6 +42,13 @@ describe('ADM-01 filtros da lista de tentativas do admin', () => {
     expect(parseAttemptsFilter({ hasSignals: 'talvez' })).toEqual({ ok: false, fields: [{ field: 'hasSignals', code: 'INVALID_BOOLEAN' }] });
   });
 
+  it('ADM-01 recusa como enum inválido os nomes herdados de Object, em vez de estourar', () => {
+    for (const name of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+      expect(parseAttemptsFilter({ status: name })).toEqual({ ok: false, fields: [{ field: 'status', code: 'INVALID_ENUM' }] });
+      expect(parseAttemptsFilter({ track: name })).toEqual({ ok: false, fields: [{ field: 'track', code: 'INVALID_ENUM' }] });
+    }
+  });
+
   it('ADM-01 recusa página e tamanho fora dos limites do contrato (page >= 1, pageSize de 1 a 100)', () => {
     expect(parseAttemptsFilter({ page: '0' })).toEqual({ ok: false, fields: [{ field: 'page', code: 'OUT_OF_RANGE' }] });
     expect(parseAttemptsFilter({ page: '1.5' })).toEqual({ ok: false, fields: [{ field: 'page', code: 'OUT_OF_RANGE' }] });

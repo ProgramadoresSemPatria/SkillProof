@@ -58,7 +58,7 @@ export function parseAttemptsFilter(query: RawQuery): ParsedAttemptsFilter {
   let statuses: AttemptStatus[] | undefined;
   const rawStatuses = asList(query.status);
   if (rawStatuses) {
-    if (rawStatuses.every((s) => typeof s === 'string' && s in STATUS_GROUPS)) {
+    if (rawStatuses.every((s) => typeof s === 'string' && Object.hasOwn(STATUS_GROUPS, s))) {
       statuses = unique(rawStatuses.flatMap((s) => [...STATUS_GROUPS[s as string]!]));
     } else {
       fields.push({ field: 'status', code: 'INVALID_ENUM' });
