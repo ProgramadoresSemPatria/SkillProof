@@ -87,3 +87,82 @@ export function useCodeSource(app: INestApplication, source: ChallengeCodeSource
 export function nockAi() {
   return nock(AI_URL);
 }
+
+export const FINAL_SHA = 'a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f';
+
+export const questionResponse = (index: number, costUsdMicros = 1_000) => ({
+  question: `Pergunta ${index} sobre o código?`,
+  anchor: { path: 'src/retriever.py', startLine: 40, endLine: 43, snippet: 'def retrieve(query, k=4):' },
+  usage: usage(costUsdMicros),
+});
+
+/**
+ * Tentativa na defesa, como a T49 a deixa: desafio fechado com SHA final, revisão gravada e a 1ª janela
+ * de 24 h aberta (`startedAt: null`). `defense` ajusta a sessão; `attempt` ajusta a tentativa.
+ */
+export async function seedDefense(
+  prisma: PrismaClient,
+  userId: string,
+  opts: { attempt?: Record<string, unknown>; defense?: Record<string, unknown>; omittedFiles?: string[] } = {},
+) {
+  const now = Date.now();
+  const attempt = await prisma.attempt.create({
+    data: {
+      userId,
+      track: 'AI_ENGINEER',
+      status: 'DEFENSE',
+      theoryScore: 87,
+      challengeScore: 78,
+      theoryTries: 1,
+      challengeTries: 1,
+      ...opts.attempt,
+    },
+  });
+  const run = await prisma.challengeRun.create({
+    data: {
+      attemptId: attempt.id,
+      tryNumber: 1,
+      seed: '7f3k-91b2',
+      variant: 'a',
+      repoOwner: 'anaribeiro',
+      repoName: 'skillproof-ai-engineer-7f3k',
+      repoUrl: 'https://github.com/anaribeiro/skillproof-ai-engineer-7f3k',
+      provisionStatus: 'READY',
+      stepsDone: 3,
+      finalSha: FINAL_SHA,
+      closedAt: new Date(now - 120_000),
+    },
+  });
+  await prisma.codeReview.create({
+    data: {
+      challengeRunId: run.id,
+      score: 18,
+      criteria: {
+        summary: 'Separação clara entre busca e geração.',
+        items: ['CORRECTNESS', 'DESIGN', 'READABILITY', 'TRACK_SPECIFIC'].map((id, i) => ({
+          id,
+          label: { pt: `Critério ${id}`, en: `Criterion ${id}` },
+          score: [5, 6, 3, 4][i],
+          maxScore: 10,
+          justification: `Justificativa de ${id}`,
+          citations: [{ path: 'src/retriever.py', startLine: 1, endLine: 5 }],
+        })),
+      },
+      investigationPoints: [{ path: 'src/retriever.py', startLine: 40, endLine: 43, topic: 'Limiar fixo' }],
+      omittedFiles: opts.omittedFiles ?? [],
+      model: 'claude-haiku-5-5',
+    },
+  });
+  const session = await prisma.defenseSession.create({
+    data: {
+      attemptId: attempt.id,
+      tryNumber: 1,
+      unlockedAt: new Date(now - 60_000),
+      startDeadlineAt: new Date(now - 60_000 + 86_400_000),
+      totalQuestions: 6,
+      turns: [],
+      ...opts.defense,
+    },
+  });
+  return { attempt, run, session };
+}

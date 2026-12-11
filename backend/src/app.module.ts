@@ -5,6 +5,7 @@ import { AttemptsModule } from './attempts/attempts.module';
 import { AuthModule } from './auth/auth.module';
 import { ConfigController } from './config/config.controller';
 import { ConfigModule } from './config/config.module';
+import { DefenseModule } from './defense/defense.module';
 import { GithubModule } from './github/github.module';
 import { HealthModule } from './health/health.module';
 import { IntegrityModule } from './integrity/integrity.module';
@@ -14,7 +15,7 @@ import { ReviewModule } from './review/review.module';
 import { TheoryModule } from './theory/theory.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, HealthModule, AuthModule, GithubModule, JobsModule, AttemptsModule, IntegrityModule, TheoryModule, ReviewModule, AdminModule, ScheduleModule.forRoot()],
+  imports: [ConfigModule, PrismaModule, HealthModule, AuthModule, GithubModule, JobsModule, AttemptsModule, IntegrityModule, TheoryModule, ReviewModule, DefenseModule, AdminModule, ScheduleModule.forRoot()],
   // Fora do ConfigModule: o controller injeta APP_CONFIG, que vem de config.module (evita import circular).
   controllers: [ConfigController],
 })

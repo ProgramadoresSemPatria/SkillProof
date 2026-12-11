@@ -1298,8 +1298,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: 6 perguntas uma por vez (3 no modo demo); recarregar mostra a conversa e o tempo restante
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: 6 perguntas uma por vez (3 no modo demo); recarregar mostra a conversa e o tempo restante
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full

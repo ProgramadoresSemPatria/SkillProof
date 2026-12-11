@@ -4,6 +4,7 @@ import { AdminGuard, JwtAuthGuard } from '../auth/guards';
 import { DomainError } from '../common/domain-error';
 import { ApiContract } from '../common/openapi-contract';
 import { PrismaService } from '../prisma/prisma.service';
+import { DefenseService } from '../defense/defense.service';
 import { AnalysisService } from '../review/analysis.service';
 import type { AttemptStatus } from '../attempts/domain/attempt-state';
 import { loadAttemptDetail } from './attempt-detail.loader';
@@ -15,6 +16,7 @@ export class OperationsController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly analysis: AnalysisService,
+    private readonly defense: DefenseService,
   ) {}
 
   @Post('users/:id/reset-cooldown')
@@ -65,6 +67,7 @@ export class OperationsController {
 
     // O job que falhou ou parou no teto de custo não volta sozinho: a retomada reenfileira o trabalho do estado.
     if (resumedTo === 'ANALYZING') await this.analysis.enqueue(id);
+    if (resumedTo === 'DEFENSE') await this.defense.afterResume(id);
 
     return loadAttemptDetail(this.prisma, id, now);
   }
