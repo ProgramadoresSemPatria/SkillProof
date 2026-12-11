@@ -54,10 +54,25 @@ function describeError(problem: Schemas['Problem'] | undefined, t: Translate) {
   }
 }
 
+/** Campos obrigatórios vazios (AUTH-01): o web aponta todos de uma vez, sem esperar a ordem de validação da API. */
+function validateRequired(values: Record<Field, string>, t: Translate): FieldErrors {
+  const errors: FieldErrors = {};
+  if (values.name.trim() === '') {
+    errors.name = t('errors.invalidName');
+  }
+  if (values.email.trim() === '') {
+    errors.email = t('errors.invalidEmail');
+  }
+  if (values.password === '') {
+    errors.password = t('errors.passwordRequired');
+  }
+  return errors;
+}
+
 const INPUT_CLASS =
   'h-11 w-full rounded-control border bg-canvas px-4 text-small text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-purple';
 
-/** Formulário de cadastro (AUTH-01..03). A API é quem valida; o web só mostra a resposta. */
+/** Formulário de cadastro (AUTH-01..03). A API valida o conteúdo; o web só confere os obrigatórios e mostra a resposta. */
 export function SignupForm({ next }: { next: string }) {
   const t = useTranslations('Signup');
   const router = useRouter();
@@ -71,6 +86,15 @@ export function SignupForm({ next }: { next: string }) {
     }
     const data = new FormData(event.currentTarget);
     const value = (field: Field) => String(data.get(field) ?? '');
+
+    const missing = validateRequired(
+      { name: value('name'), email: value('email'), password: value('password') },
+      t,
+    );
+    if (Object.keys(missing).length > 0) {
+      setFieldErrors(missing);
+      return;
+    }
 
     setPending(true);
     setFieldErrors({});

@@ -101,15 +101,22 @@ export function Tracks() {
               value={value}
               checked={track === value}
               onChange={() => setTrack(value)}
+              aria-labelledby={`track-${value}-name`}
+              aria-describedby={`track-${value}-description`}
               className="sr-only"
             />
-            <span className="font-title text-title-3 leading-tight font-bold">
+            <span
+              id={`track-${value}-name`}
+              className="font-title text-title-3 leading-tight font-bold"
+            >
               {t(`options.${value}.name`)}
             </span>
             <span className="w-fit rounded-control bg-purple-tag px-2.5 py-1 text-caption font-semibold text-lilac-soft">
               {t(`options.${value}.stack`)}
             </span>
-            <span className="text-small text-fg-muted">{t(`options.${value}.description`)}</span>
+            <span id={`track-${value}-description`} className="text-small text-fg-muted">
+              {t(`options.${value}.description`)}
+            </span>
           </label>
         ))}
       </fieldset>

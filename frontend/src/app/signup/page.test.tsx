@@ -156,22 +156,51 @@ describe('tela de cadastro', () => {
     expect(screen.getByLabelText('Nome')).not.toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('AUTH-01 campos vazios seguem para a API, sem o balão de validação do navegador', async () => {
-    fetchMock.mockResolvedValue(
-      problem(400, 'VALIDATION_FAILED', {
-        fields: [
-          { field: 'name', code: 'REQUIRED' },
-          { field: 'email', code: 'REQUIRED' },
-        ],
-      }),
-    );
+  it('AUTH-01 formulário vazio mostra o erro de todos os campos de uma vez, sem chamar a API', async () => {
     await renderSignup();
 
     submitForm();
 
     expect(await screen.findByText('Informe o seu nome.')).toBeInTheDocument();
     expect(screen.getByText('Informe um e-mail válido.')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Informe a sua senha.')).toBeInTheDocument();
+    for (const label of ['Nome', 'E-mail', 'Senha']) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-01 só os campos vazios são apontados, e o envio acontece depois de preencher', async () => {
+    fetchMock.mockResolvedValue(Response.json(ME, { status: 201 }));
+    await renderSignup();
+
+    fill('Nome', 'Ana Ribeiro');
+    submitForm();
+
+    expect(await screen.findByText('Informe um e-mail válido.')).toBeInTheDocument();
+    expect(screen.getByText('Informe a sua senha.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fill('E-mail', 'ana@example.com');
+    fill('Senha', 'correct-horse-9');
+    submitForm();
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
+    expect(screen.queryByText('Informe a sua senha.')).not.toBeInTheDocument();
+  });
+
+  it('AUTH-01 nome só com espaços conta como vazio', async () => {
+    await renderSignup();
+
+    fill('Nome', '   ');
+    fill('E-mail', 'ana@example.com');
+    fill('Senha', 'correct-horse-9');
+    submitForm();
+
+    expect(await screen.findByText('Informe o seu nome.')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('AUTH-01 erro inesperado e falha de rede mostram a mensagem genérica', async () => {

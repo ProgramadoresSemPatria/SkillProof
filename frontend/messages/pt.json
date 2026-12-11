@@ -117,6 +117,7 @@
     "tracks": "Certificações",
     "certificates": "Meus certificados",
     "openMenu": "Abrir menu",
+    "skipToContent": "Pular para o conteúdo",
     "closeMenu": "Fechar menu",
     "logout": "Sair",
     "logoutError": "Não foi possível sair. Tente novamente."
@@ -137,6 +138,7 @@
       "passwordTooShort": "A senha precisa ter no mínimo {min} caracteres.",
       "invalidName": "Informe o seu nome.",
       "invalidEmail": "Informe um e-mail válido.",
+      "passwordRequired": "Informe a sua senha.",
       "invalidField": "Confira este campo.",
       "generic": "Não foi possível criar a conta. Tente novamente."
     },
@@ -225,6 +227,8 @@
     "loading": "Carregando a teoria…",
     "loadError": "Não foi possível carregar a teoria.",
     "retry": "Tentar de novo",
+    "unavailable": "Esta trilha ainda não tem questões disponíveis. Tente mais tarde.",
+    "backToDashboard": "Voltar ao painel",
     "actionError": "Não foi possível concluir a ação. Tente de novo.",
     "question": {
       "title": "Questão {index} de {total}",
