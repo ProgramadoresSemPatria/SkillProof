@@ -1,0 +1,16 @@
+{
+  // Só para o editor e para quem quiser rodar `tsc`: o Node roda o TypeScript removendo os
+  // tipos, sem build. Por isso só sintaxe que pode ser apagada (sem enum nem namespace).
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node"]
+  },
+  "include": ["src", "tests"]
+}

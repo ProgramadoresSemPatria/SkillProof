@@ -1,0 +1,25 @@
+[project]
+name = "skillproof-grader-full-stack"
+version = "0.1.0"
+description = "Grader da trilha Full Stack: dados gerados por execução e testes caixa-preta por HTTP"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest>=9.2.0",
+]
+
+[dependency-groups]
+# Os testes em unit/ sobem o app do template com o Node (22.6 ou mais novo) do PATH.
+dev = [
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["unit"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

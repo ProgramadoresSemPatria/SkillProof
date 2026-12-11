@@ -1,0 +1,28 @@
+{
+  "seed": "local",
+  "variant": "local",
+  "schedule": {
+    "slotMinutes": 30,
+    "maxDurationMinutes": 120,
+    "openHour": 8,
+    "closeHour": 18,
+    "bufferMinutes": 15
+  },
+  "steps": [
+    {
+      "number": 1,
+      "title": "Criar e listar com validação",
+      "allowedFiles": ["src/validation.ts", "src/reservations.ts", "tests/mine.*.test.ts"]
+    },
+    {
+      "number": 2,
+      "title": "Conflito de horário",
+      "allowedFiles": ["src/conflicts.ts", "src/reservations.ts", "tests/mine.*.test.ts"]
+    },
+    {
+      "number": 3,
+      "title": "Cancelamento e idempotência",
+      "allowedFiles": ["src/idempotency.ts", "src/reservations.ts", "tests/mine.*.test.ts"]
+    }
+  ]
+}
