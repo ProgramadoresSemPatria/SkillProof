@@ -333,7 +333,8 @@ Referências: `04-teoria` e `13-estados-05` a `07` em `frontend/design/exports/`
 ### Conteúdo AI Engineer, T65 (2026-12-11)
 
 - **O banco de questões fica fora do repositório público.** O `ProgramadoresSemPatria/SkillProof` é público, e o `questions.yaml` entregaria perguntas e gabarito antes da prova (THEO-11). O `content/*/questions.yaml` está no `.gitignore`; o formato está em `content/_example/questions.yaml`, com questões falsas. O destino é um repositório privado da organização, que o Matheus vai pedir a um admin (membros não podem criar repositórios privados). Criptografar o arquivo no repositório foi feito e desfeito: também dependia de um segredo no deploy. - user: "Vou pedir ao administrador para tentar criar um repositório privado para mim."
-- **Pendente**: o repositório privado; a T31 e o `deploy.yml` (T87) lerem o banco de lá (Caio).
+- **O banco fica no repositório privado `ProgramadoresSemPatria/repo-privado-matheus`** (2026-12-12), criado por um admin: `ai-engineer/questions.yaml`, e depois `full-stack/` e `data-engineer/` (T67, T69). O README de lá explica como copiar o arquivo para `content/<trilha>/questions.yaml` antes do `content:sync`. - user: "O Admin criou o meu repositório privado. Pode fazer aquela situação que a gente tinha conversado"
+- **Pendente**: a T31 e o `deploy.yml` (T87) lerem o banco do repositório privado, com uma credencial só de leitura (Caio).
 - **`challenge.yaml` e `rubric.yaml` ficam no repositório público**: trazem instruções e critério de avaliação, que o candidato vê de qualquer forma.
 - **Textos em `{pt, en}`**, a API escolhe a variante pela seed e troca os marcadores (`{{maxOutputTokens}}` inclusive, que o `STEPS.md` não usa). A `refusalMessage` é uma string só, como no schema do template.
 
