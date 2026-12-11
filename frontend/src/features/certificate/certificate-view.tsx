@@ -22,12 +22,13 @@ const STATUS_TONE: Record<CertificateStatus, string> = {
   EXPIRED: 'text-warn',
 };
 
-/** Como o SECONDARY_BUTTON, com menos recuo lateral para "Copiar link de verificação" caber numa linha do painel. */
+/** Aviso em destaque acima do card quando o certificado não está válido (o status vem do `GET /v1/certificates/mine`). */
 const STATUS_NOTE_TONE = {
   REVOKED: 'border-fail-border bg-fail-bg text-fail',
   EXPIRED: 'border-warn-border bg-warn-bg text-warn',
 } as const;
 
+/** Como o SECONDARY_BUTTON, com menos recuo lateral para "Copiar link de verificação" caber numa linha do painel. */
 const ACTION_BUTTON =
   'inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-card-border px-3 text-small font-bold transition-colors hover:bg-option disabled:opacity-50';
 
