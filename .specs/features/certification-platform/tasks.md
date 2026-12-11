@@ -1340,8 +1340,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: um teste por requisito
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: um teste por requisito
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1510,7 +1510,7 @@ T88 → T89
 
 **Done when**:
 
-- [x] e2e: usuário sem carência inicia tentativa; retomada restaura os prazos (a retomada em `ANALYZING` reenfileira `analysis.run` desde a T49; a de `EVALUATING` ainda não reenfileira a avaliação da defesa, que é a T52, e os jobs de prazo da defesa são a T51)
+- [x] e2e: usuário sem carência inicia tentativa; retomada restaura os prazos (a retomada em `ANALYZING` reenfileira `analysis.run` desde a T49; a de `EVALUATING` reenfileira `defense.evaluate` desde a T52 e a da defesa reagenda os jobs de prazo desde a T51)
 - [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e

@@ -67,7 +67,7 @@ export class OperationsController {
 
     // O job que falhou ou parou no teto de custo não volta sozinho: a retomada reenfileira o trabalho do estado.
     if (resumedTo === 'ANALYZING') await this.analysis.enqueue(id);
-    if (resumedTo === 'DEFENSE') await this.defense.afterResume(id);
+    if (resumedTo === 'DEFENSE' || resumedTo === 'EVALUATING') await this.defense.afterResume(id);
 
     return loadAttemptDetail(this.prisma, id, now);
   }

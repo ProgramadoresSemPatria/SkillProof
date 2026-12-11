@@ -166,3 +166,28 @@ export async function seedDefense(
   });
   return { attempt, run, session };
 }
+
+export function evaluateResponse(scores: [number, number, number, number, number] = [23, 21, 17, 13, 12], overrides: Record<string, unknown> = {}) {
+  const ids = ['CODE_UNDERSTANDING', 'DECISION_JUSTIFICATION', 'CONCEPT_MASTERY', 'PROBLEM_IDENTIFICATION', 'IMPROVEMENT_PROPOSALS'];
+  const max = [25, 25, 20, 15, 15];
+  return {
+    criteria: ids.map((id, i) => ({ id, score: scores[i], maxScore: max[i], justification: `Justificativa ${id}`, quotes: [{ turnIndex: 1, text: `trecho ${id}` }] })),
+    score: scores.reduce((a, b) => a + b, 0),
+    turnAssessments: [{ turnIndex: 1, assessment: 'Justificou com experimento próprio.' }],
+    usage: usage(5_000),
+    ...overrides,
+  };
+}
+
+/** Pergunta já feita à sessão: `answered`, `expired` ou `open` (a IA gerou e o candidato ainda não respondeu). */
+export function turn(index: number, state: 'answered' | 'expired' | 'open', answer = `Resposta ${index}`) {
+  return {
+    index,
+    question: `Pergunta ${index} sobre o código?`,
+    anchor: { path: 'src/retriever.py', startLine: 40, endLine: 43, snippet: 'def retrieve(query, k=4):' },
+    answer: state === 'answered' ? answer : '',
+    answeredAt: state === 'answered' ? new Date().toISOString() : null,
+    expired: state === 'expired',
+    locale: 'pt',
+  };
+}

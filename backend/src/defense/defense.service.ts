@@ -13,8 +13,9 @@ import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { timing } from '../config/domain/timing';
 import { type AttemptJob, JobsService } from '../jobs/jobs.service';
-import { DEFENSE_QUESTION_QUEUE } from '../jobs/queues';
+import { DEFENSE_EVALUATE_QUEUE, DEFENSE_QUESTION_QUEUE } from '../jobs/queues';
 import { type DefenseDeadlineJobData, scheduleDefenseAnswer, scheduleDefenseStart } from './defense-deadlines';
+import { PASS_MARK } from '../results/domain/scores';
 import { PrismaService } from '../prisma/prisma.service';
 import { CodeFilesService } from '../review/code-files.service';
 import type { Locale } from '../review/domain/review';
@@ -25,11 +26,16 @@ import {
   closedTurns,
   defenseStatus,
   isClosed,
+  toStoredEvaluation,
   openTurn,
   outcomeOf,
   sessionLocale,
   usedTries,
 } from './domain/defense';
+
+export interface EvaluateJobData extends AttemptJob {
+  sessionId: string;
+}
 
 export interface QuestionJobData extends AttemptJob {
   sessionId: string;
@@ -156,6 +162,7 @@ export class DefenseService {
       }
       return true;
     });
+    if (ok && done) await this.enqueueEvaluate(session.attemptId, session.id);
     if (ok && !done) await this.enqueueQuestion(session.attemptId, session.id, turns.length, sessionLocale(turns));
     return ok;
   }
@@ -165,6 +172,14 @@ export class DefenseService {
       await this.jobs.send<QuestionJobData>(DEFENSE_QUESTION_QUEUE, { attemptId, sessionId, index, locale });
     } catch (error) {
       this.logger.error(`falha ao enfileirar ${DEFENSE_QUESTION_QUEUE}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  private async enqueueEvaluate(attemptId: string, sessionId: string) {
+    try {
+      await this.jobs.send<EvaluateJobData>(DEFENSE_EVALUATE_QUEUE, { attemptId, sessionId });
+    } catch (error) {
+      this.logger.error(`falha ao enfileirar ${DEFENSE_EVALUATE_QUEUE}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -257,6 +272,62 @@ export class DefenseService {
     if (next) await scheduleDefenseStart(this.jobs, next);
   }
 
+  /**
+   * Job `defense.evaluate` (DEF-08, DEF-09, DEF-11, DEF-12): idempotente; nota por critério, e nota abaixo
+   * de 60 reprova a etapa (ATT-06: refação com novas perguntas sobre o mesmo SHA; ATT-07: FAILED e carência).
+   * Passou, a tentativa segue em `EVALUATING` até o resultado final (RES-*).
+   */
+  async evaluate({ attemptId, sessionId }: EvaluateJobData): Promise<void> {
+    const attempt = await this.prisma.attempt.findUnique({ where: { id: attemptId } });
+    const session = await this.prisma.defenseSession.findUnique({ where: { id: sessionId } });
+    if (attempt?.status !== 'EVALUATING' || !session || session.finishedAt) return;
+    const turns = turnsOf(session);
+    if (!allTurnsClosed(turns, session.totalQuestions)) return;
+
+    const run = await this.prisma.challengeRun.findFirst({ where: { attemptId, review: { isNot: null } }, orderBy: { tryNumber: 'desc' }, include: { review: true } });
+    if (!run?.review || !run.repoOwner || !run.repoName || !run.finalSha) throw new Error(`Tentativa ${attemptId} em EVALUATING sem revisão do código`);
+    if (!(await this.budget.allow(attemptId, 'evaluate'))) return;
+
+    const files = await this.code.loadReviewed({ owner: run.repoOwner, name: run.repoName, sha: run.finalSha }, run.review.omittedFiles as string[]);
+    const body: AiSchemas['DefenseEvaluateRequest'] = {
+      track: attempt.track,
+      locale: sessionLocale(turns),
+      files,
+      // As respostas seguem como dados do candidato; vazia quando o tempo acabou (DEF-06).
+      turns: turns.map((turn) => ({ index: turn.index, question: turn.question, anchor: turn.anchor as AiSchemas['Anchor'], answer: turn.answer })),
+    };
+    const result = await unwrapAi(this.ai.POST('/v1/defense/evaluate', { body }));
+    await this.budget.record(attemptId, result.usage);
+    const evaluation = toStoredEvaluation(result);
+
+    const now = new Date();
+    let retry: DefenseSession | null = null;
+    await this.prisma.$transaction(async (tx) => {
+      const done = await tx.defenseSession.updateMany({
+        where: { id: session.id, finishedAt: null },
+        data: { evaluation: json(evaluation), score: evaluation.score, finishedAt: now, deadlineVersion: { increment: 1 } },
+      });
+      if (done.count !== 1) return;
+      await tx.attempt.update({ where: { id: attemptId }, data: { defenseScore: evaluation.score, defenseTries: session.tryNumber } });
+      await tx.timelineEvent.create({ data: { attemptId, kind: 'DEFENSE_DONE', at: now, data: { score: evaluation.score } } });
+      if (evaluation.score >= PASS_MARK) return;
+
+      const failure = registerStageFailure('DEFENSE', session.tryNumber, this.timing, now);
+      if (failure.outcome === 'RETRY') {
+        const next = transition({ status: 'EVALUATING' }, 'RETRY_STAGE');
+        if (next.ok) await tx.attempt.update({ where: { id: attemptId }, data: { status: next.state.status } });
+        // DEF-12/DEF-14: nova janela de 24 h; as perguntas novas saem do mesmo SHA final ao iniciar.
+        retry = await tx.defenseSession.create({
+          data: { attemptId, tryNumber: session.tryNumber + 1, unlockedAt: now, startDeadlineAt: new Date(now.getTime() + this.timing.defenseStartMs), totalQuestions: this.timing.defenseQuestions, turns: [] },
+        });
+        return;
+      }
+      await tx.attempt.update({ where: { id: attemptId }, data: { status: 'FAILED', endedAt: now } });
+      await tx.user.update({ where: { id: attempt.userId }, data: { cooldownUntil: failure.cooldownUntil } });
+    });
+    if (retry) await scheduleDefenseStart(this.jobs, retry);
+  }
+
   /** Depois da retomada pelo admin: refaz o que o job parado deixou pendente nesta etapa. */
   async afterResume(attemptId: string): Promise<void> {
     const session = await this.prisma.defenseSession.findFirst({ where: { attemptId, finishedAt: null }, orderBy: { tryNumber: 'desc' } });
@@ -266,7 +337,9 @@ export class DefenseService {
     const turns = turnsOf(session);
     if (openTurn(turns)) {
       if (session.answerDeadlineAt) await scheduleDefenseAnswer(this.jobs, session, session.answerDeadlineAt);
-    } else if (!allTurnsClosed(turns, session.totalQuestions)) {
+    } else if (allTurnsClosed(turns, session.totalQuestions)) {
+      await this.enqueueEvaluate(attemptId, session.id);
+    } else {
       await this.enqueueQuestion(attemptId, session.id, turns.length, sessionLocale(turns));
     }
   }

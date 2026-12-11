@@ -1,5 +1,5 @@
 import { MAX_STAGE_TRIES } from '../../attempts/domain/stage-tries';
-import { PASS_MARK } from '../../results/domain/scores';
+import { type CriterionScore, PASS_MARK, defenseScore } from '../../results/domain/scores';
 import type { Locale, Text } from '../../review/domain/review';
 
 export interface Anchor {
@@ -69,3 +69,35 @@ export const DEFENSE_RUBRIC: Array<{ id: string; label: Text; weight: number }> 
   { id: 'PROBLEM_IDENTIFICATION', label: { pt: 'Identificar problemas', en: 'Problem identification' }, weight: 0.15 },
   { id: 'IMPROVEMENT_PROPOSALS', label: { pt: 'Propor melhorias', en: 'Improvement proposals' }, weight: 0.15 },
 ];
+
+export interface EvaluationResult {
+  criteria: Array<{ id: string; score: number; maxScore: number; justification: string; quotes: Array<{ turnIndex: number; text: string }> }>;
+  score: number;
+  turnAssessments: Array<{ turnIndex: number; assessment: string }>;
+}
+
+/** `DefenseSession.evaluation`: critérios com rótulo nos dois idiomas, mais a frase de cada pergunta (VER-08). */
+export interface StoredEvaluation {
+  score: number;
+  criteria: Array<{ id: string; label: Text; score: number; maxScore: number; justification: string; quotes: Array<{ turnIndex: number; text: string }> }>;
+  turnAssessments: EvaluationResult['turnAssessments'];
+}
+
+/**
+ * O `ai` soma a nota; o backend confere antes de gravar (DEF-08). `defenseScore` recusa critério
+ * repetido, ausente, com peso diferente da rubrica ou fora de 0..maxScore; a soma precisa bater.
+ */
+export function toStoredEvaluation(result: EvaluationResult): StoredEvaluation {
+  const score = defenseScore(result.criteria as CriterionScore[]);
+  if (score !== result.score) throw new Error(`Nota da defesa (${result.score}) difere da soma dos critérios (${score})`);
+  return {
+    score,
+    criteria: result.criteria.map((c) => ({ ...c, label: DEFENSE_RUBRIC.find((r) => r.id === c.id)!.label })),
+    turnAssessments: result.turnAssessments,
+  };
+}
+
+/** `DefenseEvaluation` do contrato (DEF-09, RES-04), reaproveitada pelo resultado e pela verificação. */
+export function evaluationView(stored: StoredEvaluation, locale: Locale) {
+  return { score: stored.score, criteria: stored.criteria.map(({ label, ...rest }) => ({ ...rest, label: label[locale] })) };
+}
