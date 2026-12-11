@@ -59,6 +59,8 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
     // CHAL-10: a lista é de permissões e cumulativa: a etapa N pode tocar os arquivos das etapas 1 a N.
     const allowedFiles = [...new Set(content.steps.filter((s) => s.number <= submission.step).flatMap((s) => s.allowedFiles))];
     const push = await this.prisma.push.findFirst({ where: { challengeRunId: run.id, sha: submission.sha }, orderBy: { receivedAt: 'asc' } });
+    // Sem push registrado (webhook apagado, CHAL-21), o primeiro envio do SHA é a única hora que a API conhece: reenviar não reinicia a espera (#100).
+    const first = push ? null : await this.prisma.stepSubmission.findFirst({ where: { challengeRunId: run.id, sha: submission.sha }, orderBy: { createdAt: 'asc' } });
     let changedFiles: string[];
     try {
       changedFiles = await this.github.compareChangedFiles(token, owner, repo, run.baseSha, submission.sha);
@@ -73,8 +75,7 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
       changedFiles,
       allowedFiles,
       expectedTests: step.tests,
-      // Sem push registrado (webhook apagado, CHAL-21), o envio é a única hora confiável que a API tem.
-      pushReceivedAt: push?.receivedAt ?? submission.createdAt,
+      pushReceivedAt: push?.receivedAt ?? first?.createdAt ?? submission.createdAt,
       now,
       pipelineTimeoutMs: timing(this.config.demoMode).pipelineTimeoutMs,
       deadline: run.deadlineAt,

@@ -121,7 +121,8 @@ export class ChallengeService {
     const job = { attemptId: attempt.id, submissionId: submission.id };
     await this.jobs.send<EvaluateStepJobData>(CHALLENGE_EVALUATE_STEP_QUEUE, job);
     // CHAL-24: sem run 10 min depois do push (ou do envio, se não há push), o envio vira "Pipeline não encontrado".
-    const waitsUntil = (lastPush?.receivedAt ?? now).getTime() + timing(this.config.demoMode).pipelineTimeoutMs;
+    const firstSubmission = lastPush ? null : await this.prisma.stepSubmission.findFirst({ where: { challengeRunId: run.id, sha }, orderBy: { createdAt: 'asc' } });
+    const waitsUntil = (lastPush?.receivedAt ?? firstSubmission?.createdAt ?? now).getTime() + timing(this.config.demoMode).pipelineTimeoutMs;
     await this.jobs.send<EvaluateStepJobData>(CHALLENGE_PIPELINE_TIMEOUT_QUEUE, job, { startAfter: new Date(Math.max(waitsUntil, now.getTime())) });
     return submissionView(submission, run.baseSha);
   }

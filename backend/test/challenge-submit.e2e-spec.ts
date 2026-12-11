@@ -220,6 +220,15 @@ describe('T39 enviar etapa', () => {
     expect(await prisma.adminAlert.count()).toBe(0);
   });
 
+  it('CHAL-24 sem webhook, reenviar o mesmo SHA não reinicia a espera de 10 min do pipeline', async () => {
+    await prisma.stepSubmission.create({ data: { challengeRunId: runId, step: 1, sha: SHA_1, status: 'PIPELINE_NOT_FOUND', createdAt: minutesAgo(15), decidedAt: minutesAgo(5) } });
+    mockEvaluation(BASE, SHA_1, { run: null });
+
+    const again = await evaluate(1, SHA_1);
+
+    expect(again.status).toBe('PIPELINE_NOT_FOUND');
+  });
+
   it('CHAL-20 nada é escrito no repositório do candidato ao avaliar uma etapa', async () => {
     const writes = [vi.spyOn(GithubService.prototype, 'commitFiles'), vi.spyOn(GithubService.prototype, 'createWebhook'), vi.spyOn(GithubService.prototype, 'createRepoFromTemplate')];
     mockEvaluation(BASE, SHA_1, green(SHA_1));
