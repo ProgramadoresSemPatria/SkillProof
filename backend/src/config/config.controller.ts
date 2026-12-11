@@ -18,7 +18,7 @@ export function publicConfig(demoMode: boolean) {
       theoryQuestionSeconds: seconds(t.theoryQuestionMs),
       challengeSteps: MAX_STEPS,
       challengeSeconds: seconds(t.challengeMs),
-      defenseStartWindowSeconds: 86_400, // DEF-01: 24 h nos dois modos
+      defenseStartWindowSeconds: seconds(t.defenseStartMs), // DEF-01: 24 h nos dois modos
       defenseQuestionCount: t.defenseQuestions,
       defenseAnswerSeconds: seconds(t.defenseAnswerMs),
       cooldownSeconds: seconds(t.graceMs),

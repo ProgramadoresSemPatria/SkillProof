@@ -4,13 +4,20 @@ import { AdminGuard, JwtAuthGuard } from '../auth/guards';
 import { DomainError } from '../common/domain-error';
 import { ApiContract } from '../common/openapi-contract';
 import { PrismaService } from '../prisma/prisma.service';
+import { DefenseService } from '../defense/defense.service';
+import { AnalysisService } from '../review/analysis.service';
+import type { AttemptStatus } from '../attempts/domain/attempt-state';
 import { loadAttemptDetail } from './attempt-detail.loader';
 import { planResume } from './domain/resume-attempt';
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, AdminGuard)
 export class OperationsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly analysis: AnalysisService,
+    private readonly defense: DefenseService,
+  ) {}
 
   @Post('users/:id/reset-cooldown')
   @HttpCode(204)
@@ -26,6 +33,7 @@ export class OperationsController {
   @ApiContract('/v1/admin/attempts/{id}/resume', 'post')
   async resume(@Param('id') id: string) {
     const now = new Date();
+    let resumedTo: AttemptStatus | undefined;
 
     await this.prisma.$transaction(async (tx) => {
       const attempt = await tx.attempt.findUnique({ where: { id } });
@@ -54,7 +62,12 @@ export class OperationsController {
         });
       }
       await tx.adminAlert.updateMany({ where: { attemptId: id, resolvedAt: null }, data: { resolvedAt: now } });
+      resumedTo = plan.status;
     });
+
+    // O job que falhou ou parou no teto de custo não volta sozinho: a retomada reenfileira o trabalho do estado.
+    if (resumedTo === 'ANALYZING') await this.analysis.enqueue(id);
+    if (resumedTo === 'DEFENSE' || resumedTo === 'EVALUATING') await this.defense.afterResume(id);
 
     return loadAttemptDetail(this.prisma, id, now);
   }

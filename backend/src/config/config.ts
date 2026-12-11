@@ -1,6 +1,9 @@
 import { assertProductionSafe } from './domain/production-safety';
 import { parseOrigin } from './domain/origin';
 
+// REV-06: 1 execução + 3 retries com backoff de 2 s, 8 s e 32 s.
+export const DEFAULT_RETRY_DELAYS_SECONDS = [2, 8, 32];
+
 export interface AppConfig {
   port: number;
   demoMode: boolean;
@@ -10,6 +13,12 @@ export interface AppConfig {
   github: { clientId: string; clientSecret: string; callbackUrl: string; tokenKey: Buffer };
   /** Conexão direta do pg-boss: sessão longa e advisory lock não passam pelo pooler. */
   jobsDatabaseUrl: string;
+  /** Base do serviço de IA (`ai`); só o backend o alcança (AD-008). */
+  aiServiceUrl: string;
+  /** Teto de custo de IA por tentativa, em milionésimos de dólar (`LLM_COST_CEILING_USD`, padrão 0,15). */
+  llmCostCeilingMicros: number;
+  /** Espera antes de cada retry dos jobs. Só os e2e mudam o padrão (`JOBS_RETRY_DELAYS_SECONDS`), para não esperar 42 s. */
+  jobsRetryDelaysSeconds: number[];
 }
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
@@ -58,6 +67,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error('GITHUB_TOKEN_KEY deve ter 32 bytes em base64');
   }
 
+  const ceilingUsd = Number(env.LLM_COST_CEILING_USD ?? '0.15');
+  if (!Number.isFinite(ceilingUsd) || ceilingUsd <= 0) {
+    throw new Error(`LLM_COST_CEILING_USD deve ser um número positivo: ${env.LLM_COST_CEILING_USD}`);
+  }
+
+  const retryDelays = env.JOBS_RETRY_DELAYS_SECONDS?.split(',').map(Number) ?? DEFAULT_RETRY_DELAYS_SECONDS;
+  if (!retryDelays.length || retryDelays.some((d) => !Number.isFinite(d) || d < 0)) {
+    throw new Error(`JOBS_RETRY_DELAYS_SECONDS deve ser uma lista de segundos separada por vírgula: ${env.JOBS_RETRY_DELAYS_SECONDS}`);
+  }
+
   return {
     port,
     demoMode: demo === 'true',
@@ -71,5 +90,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       tokenKey,
     },
     jobsDatabaseUrl: required(env, 'DATABASE_URL_UNPOOLED'),
+    aiServiceUrl: env.AI_SERVICE_URL ?? 'http://localhost:8000',
+    llmCostCeilingMicros: Math.round(ceilingUsd * 1_000_000),
+    jobsRetryDelaysSeconds: retryDelays,
   };
 }
