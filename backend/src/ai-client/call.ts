@@ -8,6 +8,11 @@ export class AiCallError extends Error {
   ) {
     super(`ai ${status} ${code}`);
   }
+
+  /** 413 (`PAYLOAD_TOO_LARGE`): o mesmo corpo seria recusado de novo, então o job pausa sem retry (contrato do `ai`). */
+  get retryable(): boolean {
+    return this.status !== 413;
+  }
 }
 
 type Problem = components['schemas']['Problem'];

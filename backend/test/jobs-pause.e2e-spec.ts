@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AiCallError } from '../src/ai-client/call';
 import { createApp } from '../src/create-app';
 import { JobsService } from '../src/jobs/jobs.service';
 
@@ -40,6 +41,17 @@ describe('T27 fila pg-boss com pausa por falha externa', () => {
         if (n !== succeedOnCall) {
           throw new Error('serviço de IA indisponível');
         }
+      },
+      { retryDelaysSeconds: FAST_RETRY, pollingIntervalSeconds: 0.5 },
+    );
+
+    // O `ai` recusa o corpo acima de 2 MB; repetir o mesmo pedido não resolve.
+    await jobs.work<{ attemptId: string }>(
+      'test.corpo-grande',
+      'AI_UNAVAILABLE',
+      async ({ attemptId }) => {
+        calls.set(attemptId, (calls.get(attemptId) ?? 0) + 1);
+        throw new AiCallError(413, 'PAYLOAD_TOO_LARGE');
       },
       { retryDelaysSeconds: FAST_RETRY, pollingIntervalSeconds: 0.5 },
     );
@@ -109,5 +121,18 @@ describe('T27 fila pg-boss com pausa por falha externa', () => {
 
     expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attempt.id } })).status).toBe('DEFENSE');
     expect(await prisma.adminAlert.count()).toBe(0);
+  }, 25_000);
+
+  it('REV-06 413 do ai pausa a tentativa na primeira falha, sem retry', async () => {
+    const attempt = await attemptInDefense(90_000);
+
+    await jobs.send('test.corpo-grande', { attemptId: attempt.id });
+    const alert = await waitFor(() => prisma.adminAlert.findFirst({ where: { attemptId: attempt.id } }));
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+
+    expect(calls.get(attempt.id)).toBe(1);
+    expect(alert.kind).toBe('AI_UNAVAILABLE');
+    expect(alert.message).toContain('ai 413 PAYLOAD_TOO_LARGE');
+    expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attempt.id } })).status).toBe('PAUSED');
   }, 25_000);
 });

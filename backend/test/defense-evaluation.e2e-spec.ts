@@ -89,7 +89,8 @@ describe('T52 avaliar a defesa', () => {
     const [session] = await sessions();
     expect(session).toMatchObject({ score: 86 });
     const attempt = await attemptNow();
-    expect(attempt).toMatchObject({ defenseScore: 86, status: 'EVALUATING' }); // o resultado final decide APPROVED/FAILED (RES-*)
+    // O `results.finalize` enfileirado pela defesa aprovada pode já ter levado a tentativa a APPROVED (RES-*).
+    expect(attempt).toMatchObject({ defenseScore: 86, status: expect.stringMatching(/^(EVALUATING|APPROVED)$/) });
     expect(await prisma.timelineEvent.findMany({ where: { attemptId, kind: 'DEFENSE_DONE' } })).toHaveLength(1);
     expect(sent.turns.map((t: { answer: string }) => t.answer)).toEqual(['Resposta 1', 'Calibraria o limiar com o set de eval.']);
     expect(sent.files.map((f: { path: string }) => f.path)).toEqual(['src/answer.py', 'src/retriever.py', 'tests/test_mine_x.py']);
@@ -183,6 +184,6 @@ describe('T52 avaliar a defesa', () => {
     expect((await http().post(`/v1/admin/attempts/${attemptId}/resume`).set('Cookie', admin)).status).toBe(200);
 
     await waitFor(finished(1));
-    expect(await attemptNow()).toMatchObject({ status: 'EVALUATING', defenseScore: 86 });
+    expect(await attemptNow()).toMatchObject({ defenseScore: 86, status: expect.stringMatching(/^(EVALUATING|APPROVED)$/) });
   });
 });

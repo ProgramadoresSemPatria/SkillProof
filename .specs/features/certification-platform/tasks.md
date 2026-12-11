@@ -678,8 +678,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] Válido, Revogado, Expirado e Assinatura inválida, com a precedência definida
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] Válido, Revogado, Expirado e Assinatura inválida, com a precedência definida
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
 **Gate**: quick-api
@@ -1382,8 +1382,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: um teste por requisito
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: um teste por requisito
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1403,8 +1403,8 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: PDF de uma página com nome, trilha, datas, notas por etapa, SHA, código e QR para `/verify/<código>`; textos em pt e en
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: PDF de uma página com nome, trilha, datas, notas por etapa, SHA, código e QR para `/verify/<código>`; textos em pt e en
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e
 **Gate**: full
@@ -1489,7 +1489,7 @@ T88 → T89
 
 **Done when**:
 
-- [ ] e2e: revogado aparece na verificação; sem motivo → 400 (parcial: o 400, o 404, o 409 e a gravação de `revokedAt` e do motivo estão provados, e o detalhe do admin mostra REVOKED; "aparece na verificação" fica para a T56, que ainda não existe)
+- [x] e2e: revogado aparece na verificação; sem motivo → 400 (o 400, o 404, o 409 e a gravação de `revokedAt` e do motivo estão em `admin-revoke.e2e-spec.ts`, o detalhe do admin mostra REVOKED, e "aparece na verificação" está provado em `verification.e2e-spec.ts` (ADM-03, T56): REVOKED com só o cabeçalho)
 - [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
 
 **Tests**: e2e

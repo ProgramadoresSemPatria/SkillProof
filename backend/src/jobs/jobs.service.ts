@@ -43,8 +43,8 @@ export class JobsService implements OnModuleInit, OnApplicationShutdown {
   }
 
   /**
-   * Registra a fila e o worker. Na última falha, pausa a tentativa com um AdminAlert
-   * do tipo `alertKind` (ex.: AI_UNAVAILABLE) e deixa o job como falho.
+   * Registra a fila e o worker. Na última falha, ou na primeira que não vale repetir, pausa a
+   * tentativa com um AdminAlert do tipo `alertKind` (ex.: AI_UNAVAILABLE) e deixa o job como falho.
    */
   async work<T extends AttemptJob>(queue: string, alertKind: string, handler: (data: T) => Promise<void>, options: WorkOptions = {}) {
     const delays = options.retryDelaysSeconds ?? this.retryDelays;
@@ -60,7 +60,9 @@ export class JobsService implements OnModuleInit, OnApplicationShutdown {
         await handler(job.data);
       } catch (error) {
         const retry = job.data.retry ?? 0;
-        if (retry < delays.length) {
+        // Erro com `retryable: false` (ex.: 413 do `ai`) pausa na hora: repetir o mesmo pedido não resolve.
+        const retryable = (error as { retryable?: unknown } | null)?.retryable !== false;
+        if (retryable && retry < delays.length) {
           await this.boss.send(queue, { ...job.data, retry: retry + 1 }, { startAfter: delays[retry]! });
         } else {
           await this.pauser.pause(job.data.attemptId, alertKind, `${queue}: ${error instanceof Error ? error.message : String(error)}`);
