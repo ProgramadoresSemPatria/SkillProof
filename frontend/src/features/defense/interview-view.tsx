@@ -25,12 +25,13 @@ interface InterviewViewProps {
 }
 
 function InterviewerAvatar() {
+  const t = useTranslations('Defense.interview');
   return (
     <span
       aria-hidden="true"
       className="flex size-9 shrink-0 items-center justify-center rounded-control bg-purple text-caption font-bold text-white"
     >
-      IA
+      {t('aiAvatar')}
     </span>
   );
 }
