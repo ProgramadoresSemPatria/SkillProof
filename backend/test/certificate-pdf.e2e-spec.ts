@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import QRCode from 'qrcode';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { IssueService } from '../src/certificates/issue.service';
 import { createApp } from '../src/create-app';
 import { FINAL_SHA, resetDb, seedDefense } from './support/helpers';
