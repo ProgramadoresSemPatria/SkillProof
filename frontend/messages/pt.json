@@ -227,6 +227,8 @@
     "loading": "Carregando a teoria…",
     "loadError": "Não foi possível carregar a teoria.",
     "retry": "Tentar de novo",
+    "unavailable": "Esta trilha ainda não tem questões disponíveis. Tente mais tarde.",
+    "backToDashboard": "Voltar ao painel",
     "actionError": "Não foi possível concluir a ação. Tente de novo.",
     "question": {
       "title": "Questão {index} de {total}",

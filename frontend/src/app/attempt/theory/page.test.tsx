@@ -314,6 +314,29 @@ describe('tela da teoria', () => {
     expect(await screen.findByRole('heading', { name: 'Questão 7 de 15' })).toBeInTheDocument();
   });
 
+  it('trilha sem questões (503 no início) mostra o aviso próprio, volta ao painel e ainda permite tentar de novo', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json(NAO_INICIADA))
+      .mockResolvedValueOnce(problem(503, 'SERVICE_UNAVAILABLE'))
+      .mockResolvedValueOnce(Response.json(BASE));
+    await renderTheory();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta trilha ainda não tem questões disponíveis. Tente mais tarde.');
+    expect(screen.queryByText('Não foi possível carregar a teoria.')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voltar ao painel' })).toHaveAttribute('href', '/dashboard');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('heading', { name: 'Questão 7 de 15' })).toBeInTheDocument();
+  });
+
+  it('erro 500 no início continua sendo a falha genérica', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json(NAO_INICIADA)).mockResolvedValueOnce(problem(500, 'SERVICE_UNAVAILABLE'));
+    await renderTheory();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar a teoria.');
+    expect(screen.queryByRole('link', { name: 'Voltar ao painel' })).not.toBeInTheDocument();
+  });
+
   it('copiar a questão é impedido e vira sinal de integridade', async () => {
     fetchMock.mockResolvedValue(Response.json(BASE)).mockResolvedValueOnce(Response.json(BASE));
     await renderTheory();

@@ -227,6 +227,8 @@
     "loading": "Loading the theory…",
     "loadError": "We couldn't load the theory.",
     "retry": "Try again",
+    "unavailable": "This track has no questions available yet. Try again later.",
+    "backToDashboard": "Back to dashboard",
     "actionError": "We couldn't complete that action. Try again.",
     "question": {
       "title": "Question {index} of {total}",
