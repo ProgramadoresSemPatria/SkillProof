@@ -1182,6 +1182,44 @@ paths:
                       ignoredPushes:
                         - { sha: 0b7e2c1d9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c, receivedAt: '2026-12-12T15:58:03Z' }
                     serverTime: '2026-12-12T15:58:10Z'
+                desafio-reprovado:
+                  summary: 2ª reprovação no desafio; tentativa encerrada (ATT-07)
+                  value:
+                    status: FAILED
+                    tryNumber: 2
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo:
+                      owner: anaribeiro
+                      name: skillproof-ai-engineer-9q2m
+                      fullName: anaribeiro/skillproof-ai-engineer-9q2m
+                      url: https://github.com/anaribeiro/skillproof-ai-engineer-9q2m
+                    variant: 9q2m
+                    deadlineAt: '2026-12-12T17:20:00Z'
+                    provisionError: null
+                    currentStep: null
+                    steps:
+                      - *challenge-step-1-done
+                      - number: 2
+                        title: Resposta com citações
+                        instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
+                        allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+                        state: IN_PROGRESS
+                        acceptedSha: null
+                        testsPassed: null
+                        testsTotal: null
+                        lastSubmission: null
+                      - *challenge-step-3-locked
+                    lastPush: null
+                    closed:
+                      reason: DEADLINE
+                      closedAt: '2026-12-12T17:20:00Z'
+                      finalSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+                      lastPushInTimeAt: '2026-12-12T16:48:12Z'
+                      stepsDone: 1
+                      testsScore: 20
+                      ignoredPushes: []
+                    serverTime: '2026-12-12T17:31:00Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -1271,6 +1309,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChallengeState'
+              examples:
+                desafio-criando-repo:
+                  summary: Provisionamento enfileirado de novo depois do erro (CHAL-06)
+                  value:
+                    status: PROVISIONING
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: null
+                    variant: 7f3k
+                    deadlineAt: null
+                    provisionError: null
+                    currentStep: null
+                    steps: []
+                    lastPush: null
+                    closed: null
+                    serverTime: '2026-12-12T14:36:20Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -1387,6 +1442,19 @@ paths:
                       passed: true
                       outcome: ADVANCED
                       review: *review-summary
+                analise-reprovada:
+                  summary: Nota do desafio abaixo de 60; o candidato pode refazer (ATT-06)
+                  value:
+                    status: DONE
+                    finalSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+                    startedAt: '2026-12-12T15:34:00Z'
+                    result:
+                      testsScore: 20
+                      reviewScore: 18
+                      challengeScore: 38
+                      passed: false
+                      outcome: RETRY_AVAILABLE
+                      review: *review-summary
                 analise-pausada:
                   value:
                     status: PAUSED
@@ -1464,6 +1532,38 @@ paths:
                     rubric: *defense-rubric
                     result: { score: 86, passed: true, outcome: ADVANCED }
                     serverTime: '2026-12-12T15:42:00Z'
+                defesa-refazer:
+                  summary: 1ª defesa abaixo de 60; nova janela para iniciar (ATT-06, DEF-14)
+                  value:
+                    status: RETRY_AVAILABLE
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:42:00Z'
+                    startDeadlineAt: '2026-12-13T15:42:00Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: { score: 52, passed: false, outcome: RETRY_AVAILABLE }
+                    serverTime: '2026-12-12T15:42:30Z'
+                defesa-reprovada:
+                  summary: 2ª defesa abaixo de 60; tentativa encerrada (ATT-07)
+                  value:
+                    status: FAILED
+                    tryNumber: 2
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:42:00Z'
+                    startDeadlineAt: '2026-12-13T15:42:00Z'
+                    startedAt: '2026-12-12T16:10:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: { score: 48, passed: false, outcome: ATTEMPT_FAILED }
+                    serverTime: '2026-12-12T16:17:00Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -1486,6 +1586,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DefenseState'
+              examples:
+                gerando-primeira-pergunta:
+                  summary: Defesa iniciada; a IA gera a pergunta 1
+                  value:
+                    status: IN_PROGRESS
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: []
+                    current: null
+                    generatingQuestion: true
+                    rubric: *defense-rubric
+                    result: null
+                    serverTime: '2026-12-12T15:36:00Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -1519,6 +1636,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DefenseState'
+              examples:
+                avaliando-defesa:
+                  summary: Última resposta registrada; avaliação enfileirada (DEF-07)
+                  value:
+                    status: EVALUATING
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: null
+                    serverTime: '2026-12-12T15:41:25Z'
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -1921,6 +2055,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+              examples:
+                certificado-ja-revogado:
+                  value:
+                    type: about:blank
+                    title: Certificado já revogado
+                    status: 409
+                    code: ALREADY_REVOKED
 
   /v1/admin/users/{id}/reset-cooldown:
     post:
