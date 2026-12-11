@@ -117,6 +117,7 @@
     "tracks": "Certificações",
     "certificates": "Meus certificados",
     "openMenu": "Abrir menu",
+    "skipToContent": "Pular para o conteúdo",
     "closeMenu": "Fechar menu",
     "logout": "Sair",
     "logoutError": "Não foi possível sair. Tente novamente."

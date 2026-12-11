@@ -117,6 +117,7 @@
     "tracks": "Certifications",
     "certificates": "My certificates",
     "openMenu": "Open menu",
+    "skipToContent": "Skip to content",
     "closeMenu": "Close menu",
     "logout": "Log out",
     "logoutError": "Could not log out. Please try again."
