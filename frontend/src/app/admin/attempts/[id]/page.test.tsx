@@ -184,6 +184,51 @@ describe('detalhe da tentativa no admin', () => {
     expect(screen.queryByRole('button', { name: 'Revogar certificado' })).not.toBeInTheDocument();
   });
 
+  describe('modal de revogação (acessibilidade)', () => {
+    async function openDialog() {
+      fetchMock.mockResolvedValue(Response.json(DETALHE));
+      await renderDetail();
+      const opener = await screen.findByRole('button', { name: 'Revogar certificado' });
+      opener.focus();
+      fireEvent.click(opener);
+      return { opener, dialog: screen.getByRole('dialog') };
+    }
+
+    it('foca o campo de motivo e deixa o resto da página inerte', async () => {
+      const { dialog } = await openDialog();
+
+      expect(within(dialog).getByLabelText('Motivo')).toHaveFocus();
+      expect(dialog).toHaveAttribute('aria-modal', 'true');
+      const app = screen.getByRole('main').closest('body > div');
+      expect(app).toHaveAttribute('inert');
+      expect(dialog.closest('[inert]')).toBeNull();
+    });
+
+    it('Tab no último elemento volta ao primeiro e Shift+Tab no primeiro vai ao último', async () => {
+      const { dialog } = await openDialog();
+      const field = within(dialog).getByLabelText('Motivo');
+      const confirm = within(dialog).getByRole('button', { name: 'Revogar certificado' });
+
+      confirm.focus();
+      fireEvent.keyDown(confirm, { key: 'Tab' });
+      expect(field).toHaveFocus();
+
+      fireEvent.keyDown(field, { key: 'Tab', shiftKey: true });
+      expect(confirm).toHaveFocus();
+    });
+
+    it('Esc fecha mesmo com o foco fora do diálogo e devolve o foco a quem abriu', async () => {
+      const { opener } = await openDialog();
+      (document.activeElement as HTMLElement).blur();
+
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(opener).toHaveFocus();
+      expect(screen.getByRole('main').closest('body > div')).not.toHaveAttribute('inert');
+    });
+  });
+
   it('ALREADY_REVOKED na revogação mostra o aviso e mantém o modal', async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json(DETALHE))
