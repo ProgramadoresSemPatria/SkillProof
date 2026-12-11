@@ -212,4 +212,65 @@ describe('T37 provisionar o desafio', () => {
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('INVALID_TRANSITION');
   });
+
+  describe('T43 refazer o desafio', () => {
+    const firstRun = () =>
+      prisma.challengeRun.create({
+        data: { attemptId, tryNumber: 1, seed: 'aaaa-1111', variant: 'a', repoOwner: 'ana', repoName: 'skillproof-ai-engineer-aaaa', repoUrl: 'https://github.com/ana/skillproof-ai-engineer-aaaa', provisionStatus: 'READY', closedAt: new Date(), finalSha: 'f'.repeat(40), stepsDone: 1 },
+      });
+
+    it('CHAL-19 depois da 1ª reprovação, o início cria a 2ª tentativa com seed e repositório novos, sem tocar na anterior', async () => {
+      await connectGithub();
+      const before = await firstRun();
+      await prisma.attempt.update({ where: { id: attemptId }, data: { challengeTries: 1, challengeScore: 40 } });
+      const gh = mockProvision();
+
+      const res = await start();
+      const second = await waitFor(async () => (await prisma.challengeRun.findFirst({ where: { attemptId, tryNumber: 2, provisionStatus: 'READY' } })) ?? false);
+
+      expect(res.status).toBe(202);
+      expect(res.body).toMatchObject({ status: 'PROVISIONING', tryNumber: 2, repo: null, closed: null, steps: expect.any(Array) });
+      expect(second.seed).not.toBe(before.seed);
+      expect(second.repoName).toBe(gh.repoName);
+      expect(second.repoName).not.toBe(before.repoName);
+      expect(second.baseSha).toBe(CONFIG_COMMIT);
+      expect(second).toMatchObject({ stepsDone: 0, currentStep: 1, closedAt: null });
+      expect(await prisma.challengeRun.findUniqueOrThrow({ where: { id: before.id } })).toMatchObject({ seed: 'aaaa-1111', repoName: 'skillproof-ai-engineer-aaaa', stepsDone: 1, finalSha: 'f'.repeat(40) });
+      expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } })).challengeTries).toBe(2);
+    });
+
+    it('CHAL-19 clicar duas vezes na refação não cria dois repositórios', async () => {
+      await connectGithub();
+      await firstRun();
+      mockProvision();
+
+      await Promise.all([start(), start()]);
+      await waitFor(async () => (await prisma.challengeRun.findFirst({ where: { attemptId, tryNumber: 2, provisionStatus: 'READY' } })) ?? false);
+
+      expect(await prisma.challengeRun.count({ where: { attemptId } })).toBe(2);
+    });
+
+    it('CHAL-19 sem a análise liberar a refação (ainda ANALYZING) ou com o desafio ainda aberto, não cria tentativa nova', async () => {
+      await connectGithub();
+      await firstRun();
+      await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'ANALYZING' } });
+      expect((await start()).body.code).toBe('INVALID_TRANSITION');
+
+      await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'CHALLENGE' } });
+      await prisma.challengeRun.updateMany({ where: { attemptId }, data: { closedAt: null } });
+      expect((await start()).body).toMatchObject({ status: 'IN_PROGRESS', tryNumber: 1 });
+      expect(await prisma.challengeRun.count({ where: { attemptId } })).toBe(1);
+    });
+
+    it('CHAL-19 a 2ª tentativa fechada não abre uma 3ª: o máximo é de duas', async () => {
+      await connectGithub();
+      await firstRun();
+      await prisma.challengeRun.create({ data: { attemptId, tryNumber: 2, seed: 'bbbb-2222', variant: 'a', provisionStatus: 'READY', closedAt: new Date() } });
+
+      const res = await start();
+
+      expect(res.body.tryNumber).toBe(2);
+      expect(await prisma.challengeRun.count({ where: { attemptId } })).toBe(2);
+    });
+  });
 });

@@ -51,7 +51,7 @@ export class ChallengeService {
     return this.prisma.challengeRun.findFirst({ where: { attemptId }, orderBy: { tryNumber: 'desc' } });
   }
 
-  /** CHAL-01..02: aceita o termo e enfileira a provisão. Idempotente enquanto o desafio já começou. */
+  /** CHAL-01..02, CHAL-19: aceita o termo e enfileira a provisão (1ª tentativa ou refação). Idempotente enquanto a tentativa já começou. */
   async start(userId: string, body: unknown) {
     if ((body as { acceptTerms?: unknown } | undefined)?.acceptTerms !== true) {
       throw new DomainError(400, 'VALIDATION_FAILED', 'Dados inválidos', { fields: [{ field: 'acceptTerms', code: 'MUST_BE_TRUE' }] });
@@ -64,16 +64,18 @@ export class ChallengeService {
     }
 
     const last = await this.lastRun(attempt.id);
-    // Refação (CHAL-19, T43): só depois de o desafio anterior fechar.
+    // CHAL-19: a refação só começa depois de o desafio anterior fechar e a análise liberar outra tentativa.
     if (last && (!last.closedAt || last.tryNumber >= MAX_STAGE_TRIES)) return this.state(userId);
-    if (last) throw unavailable(attempt);
+    const tryNumber = (last?.tryNumber ?? 0) + 1;
 
-    const seed = seedFrom(randomBytes(4));
+    // Seed nova a cada tentativa; o nome do repositório usa só o começo dela, então não pode repetir o do anterior.
+    let seed = seedFrom(randomBytes(4));
+    while (last && seed.slice(0, 4) === last.seed.slice(0, 4)) seed = seedFrom(randomBytes(4));
     const variant = pickVariant(seed, loadChallengeContent(attempt.track).variants);
     try {
       const run = await this.prisma.$transaction(async (tx) => {
-        await tx.attempt.update({ where: { id: attempt.id }, data: { challengeTries: 1 } });
-        return tx.challengeRun.create({ data: { attemptId: attempt.id, tryNumber: 1, seed, variant: variant.id, provisionStatus: 'PENDING' } });
+        await tx.attempt.update({ where: { id: attempt.id }, data: { challengeTries: tryNumber } });
+        return tx.challengeRun.create({ data: { attemptId: attempt.id, tryNumber, seed, variant: variant.id, provisionStatus: 'PENDING' } });
       });
       await this.enqueueProvision(run);
     } catch (error) {
