@@ -5,7 +5,10 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
-import { notifyError } from '@/lib/notify';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import { ConfirmDialog, type ConfirmAction } from './confirm-dialog';
+import { AttemptSummary } from './attempt-summary';
+import { AttemptTimeline } from './attempt-timeline';
 import { RevokeDialog } from './revoke-dialog';
 import { StatusBadge } from './status-badge';
 
@@ -22,6 +25,12 @@ type SignalSummary = Detail['signals']['summary'][number];
 
 const ADMIN_HREF = '/admin';
 
+/** Códigos de erro das ações do admin que têm texto próprio em `Admin.errors`. */
+const ACTION_ERROR_CODES = ['INVALID_TRANSITION', 'NOT_FOUND', 'FORBIDDEN', 'UNAUTHENTICATED'];
+
+/** A nota final segue o resultado: verde só se aprovada, vermelha se reprovada, neutra enquanto não há veredito. */
+const FINAL_TONE: Partial<Record<Detail['status'], string>> = { APPROVED: 'text-pass', FAILED: 'text-fail' };
+
 const SCORES = ['theory', 'challenge', 'defense', 'final'] as const;
 
 const actionClass =
@@ -35,6 +44,7 @@ export function AttemptDetail({ id }: { id: string }) {
   const [state, setState] = useState<LoadState>('loading');
   const [pending, setPending] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  const [confirming, setConfirming] = useState<ConfirmAction | null>(null);
   const [revokeError, setRevokeError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -60,23 +70,36 @@ export function AttemptDetail({ id }: { id: string }) {
     void load();
   }, [load]);
 
-  /** Roda uma ação do admin; em caso de sucesso recarrega, porque o estado mudou no servidor. */
-  async function run(action: () => Promise<{ response: Response }>) {
-    if (pending) {
+  /** Código do `application/problem+json` da API; só os que têm mensagem própria, o resto vira `UNKNOWN`. */
+  function errorMessage(error: unknown) {
+    const code = (error as { code?: string } | undefined)?.code;
+    return t(`errors.${code && ACTION_ERROR_CODES.includes(code) ? code : 'UNKNOWN'}`);
+  }
+
+  /** Roda a ação confirmada; sempre relê o detalhe, porque o estado real pode ser outro mesmo numa recusa (409). */
+  async function run(action: ConfirmAction) {
+    if (pending || !data) {
       return;
     }
     setPending(true);
     try {
-      const { response } = await action();
-      if (!response.ok) {
-        notifyError(t('actions.error'));
+      const { response, error } =
+        action === 'resume'
+          ? await browserApi().POST('/v1/admin/attempts/{id}/resume', { params: { path: { id } } })
+          : await browserApi().POST('/v1/admin/users/{id}/reset-cooldown', {
+              params: { path: { id: data.user.id } },
+            });
+      if (response.ok) {
+        notifySuccess(t(action === 'resume' ? 'actions.resumed' : 'actions.cooldownReset'));
+      } else {
+        notifyError(errorMessage(error));
       }
-      // Mesmo numa recusa (ex.: 409) o estado real pode ser outro; vale reler.
       await load();
     } catch {
-      notifyError(t('actions.error'));
+      notifyError(t('errors.UNKNOWN'));
     } finally {
       setPending(false);
+      setConfirming(null);
     }
   }
 
@@ -93,6 +116,11 @@ export function AttemptDetail({ id }: { id: string }) {
       });
       if (response.ok) {
         setRevoking(false);
+        await load();
+      } else if (error?.code === 'ALREADY_REVOKED') {
+        // Outro admin revogou antes: o modal não tem mais o que fazer e a tela atrás está desatualizada.
+        setRevoking(false);
+        notifyError(t('revoke.alreadyRevoked'));
         await load();
       } else {
         setRevokeError(error?.code ?? 'UNKNOWN');
@@ -176,17 +204,7 @@ export function AttemptDetail({ id }: { id: string }) {
             <button
               type="button"
               disabled={pending}
-              onClick={() =>
-                void run(async () => {
-                  const result = await browserApi().POST('/v1/admin/attempts/{id}/resume', {
-                    params: { path: { id } },
-                  });
-                  if (result.data) {
-                    setData(result.data);
-                  }
-                  return result;
-                })
-              }
+              onClick={() => setConfirming('resume')}
               className={actionClass}
             >
               {t('actions.resume')}
@@ -196,13 +214,7 @@ export function AttemptDetail({ id }: { id: string }) {
             <button
               type="button"
               disabled={pending}
-              onClick={() =>
-                void run(() =>
-                  browserApi().POST('/v1/admin/users/{id}/reset-cooldown', {
-                    params: { path: { id: data.user.id } },
-                  }),
-                )
-              }
+              onClick={() => setConfirming('resetCooldown')}
               className={actionClass}
             >
               {t('actions.resetCooldown')}
@@ -282,24 +294,40 @@ export function AttemptDetail({ id }: { id: string }) {
               </ul>
             )}
           </section>
+
+          <AttemptTimeline timeline={data.timeline} track={t(`tracks.${data.track}`)} />
         </div>
 
-        <section aria-labelledby="scores-title" className="h-fit rounded-card border border-card-border bg-card p-6">
-          <h2 id="scores-title" className="font-title text-title-3 font-bold">
-            {t('scores.title')}
-          </h2>
-          <dl className="mt-4 grid grid-cols-2 gap-3">
-            {SCORES.map((key) => (
-              <div key={key} className="rounded-option border border-card-border bg-option p-4">
-                <dt className="text-caption text-fg-muted">{t(`scores.${key}`)}</dt>
-                <dd className={`font-title text-title-2 font-bold ${key === 'final' ? 'text-pass' : ''}`}>
-                  {data.scores[key] ?? '–'}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <div className="flex flex-col gap-6">
+          <section aria-labelledby="scores-title" className="h-fit rounded-card border border-card-border bg-card p-6">
+            <h2 id="scores-title" className="font-title text-title-3 font-bold">
+              {t('scores.title')}
+            </h2>
+            <dl className="mt-4 grid grid-cols-2 gap-3">
+              {SCORES.map((key) => (
+                <div key={key} className="rounded-option border border-card-border bg-option p-4">
+                  <dt className="text-caption text-fg-muted">{t(`scores.${key}`)}</dt>
+                  <dd className={`font-title text-title-2 font-bold ${key === 'final' ? FINAL_TONE[data.status] ?? '' : ''}`}>
+                    {data.scores[key] ?? '–'}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <AttemptSummary data={data} />
+        </div>
       </div>
+
+      {confirming ? (
+        <ConfirmDialog
+          action={confirming}
+          candidate={data.user.name}
+          pending={pending}
+          onConfirm={() => void run(confirming)}
+          onCancel={() => setConfirming(null)}
+        />
+      ) : null}
 
       {revoking && data.certificate ? (
         <RevokeDialog
