@@ -472,7 +472,21 @@ paths:
       summary: Iniciar o OAuth do GitHub (GH-01)
       description: |
         Navegação do navegador, não chamada fetch. Redireciona para o GitHub pedindo os escopos
-        `public_repo` e `admin:repo_hook`, com um `state` anti-CSRF guardado em cookie.
+        `public_repo` e `admin:repo_hook`, com um `state` anti-CSRF guardado em cookie HttpOnly.
+
+        `returnTo` (opcional) escolhe a tela do web para onde o callback devolve o candidato. Só vale um
+        caminho exato da lista fechada `/dashboard`, `/tracks` ou `/attempt/challenge`, sem query, fragmento,
+        esquema, `//` nem `\`. Qualquer outro valor é ignorado (sem erro) e o callback pousa em `/dashboard`.
+        O valor aceito vai num segundo cookie HttpOnly, com o mesmo prazo do `state`, e é validado de novo
+        no callback; nunca viaja na URL do GitHub.
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          description: Caminho interno do web para o retorno do OAuth (lista fechada; ver descrição da operação)
+          schema:
+            type: string
+            enum: [/dashboard, /tracks, /attempt/challenge]
       responses:
         '302':
           description: Redireciona para `https://github.com/login/oauth/authorize?...`
@@ -488,17 +502,26 @@ paths:
       operationId: githubCallback
       summary: Retorno do OAuth do GitHub (GH-02..04)
       description: |
-        Navegação do navegador. Sempre redireciona para o web:
-        - sucesso: `<WEB_URL>/dashboard?github=connected`
-        - falha ou negado (GH-03): `<WEB_URL>/dashboard?github=error&code=GITHUB_OAUTH_FAILED`
-        - conta já vinculada a outro usuário (GH-04): `<WEB_URL>/dashboard?github=error&code=GITHUB_IN_USE`
+        Navegação do navegador. Sempre redireciona para o web, nunca responde JSON. `<RETORNO>` é o
+        `returnTo` aceito no `connect` ou `/dashboard` quando não houve:
+        - sucesso: `<WEB_URL><RETORNO>?github=connected`
+        - falha ou negado (GH-03): `<WEB_URL><RETORNO>?github=error&code=GITHUB_OAUTH_FAILED`
+        - conta já vinculada a outro usuário (GH-04): `<WEB_URL><RETORNO>?github=error&code=GITHUB_IN_USE`
+        - sessão ausente ou expirada (o access token dura 15 min): nada é vinculado e o navegador vai para
+          `<WEB_URL>/login?next=<RETORNO>?github=error&code=GITHUB_OAUTH_FAILED`, para o candidato entrar
+          de novo e ver a falha com a opção de tentar outra vez.
+
+        `state` ausente, ou diferente do cookie, conta como falha do OAuth (GH-03): redireciona com
+        `GITHUB_OAUTH_FAILED` e não vincula nada. Por isso `state` e `code` são opcionais no schema: o
+        callback não responde 400, para o navegador nunca ficar numa tela JSON. A query de retorno nunca
+        repete `state`, `code` nem token.
       parameters:
         - name: code
           in: query
           schema: { type: string }
         - name: state
           in: query
-          required: true
+          description: Anti-CSRF devolvido pelo GitHub; deve ser igual ao cookie, senão vale como falha
           schema: { type: string }
         - name: error
           in: query
@@ -510,8 +533,6 @@ paths:
           headers:
             Location:
               schema: { type: string, format: uri }
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
 
   # ---------------------------------------------------------------- me / config
   /v1/me:
