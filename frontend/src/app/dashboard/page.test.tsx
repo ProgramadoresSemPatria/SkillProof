@@ -239,6 +239,24 @@ describe('dashboard', () => {
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['CHALLENGE', '/attempt/challenge'],
+    ['ANALYZING', '/attempt/analysis'],
+    ['DEFENSE', '/attempt/defense'],
+    ['EVALUATING', '/attempt/defense'],
+  ] as const)('ATT-09 pausada a partir de %s leva para %s, e não sempre para a análise', async (pausedFrom, href) => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        ...PAUSADA,
+        activeAttempt: { ...PAUSADA.activeAttempt, pausedFrom },
+      }),
+    );
+    await renderDashboard();
+
+    const link = await screen.findByRole('link', { name: /Ver a etapa|Ver etapa|Ver/ });
+    expect(link).toHaveAttribute('href', href);
+  });
+
   it('um erro ao carregar mostra o aviso e permite tentar de novo', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('rede'));
     fetchMock.mockResolvedValueOnce(Response.json(NONE));
