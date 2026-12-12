@@ -635,7 +635,8 @@
         "confirmButton": "Confirmar e finalizar",
         "back": "Voltar"
       },
-      "actionError": "Não foi possível concluir a ação. Tente de novo."
+      "actionError": "Não foi possível concluir a ação. Tente de novo.",
+      "githubUnavailable": "O GitHub não respondeu e nada foi gasto. Tente enviar de novo em instantes."
     },
     "decision": {
       "filesTitle": "Envio recusado: {count, plural, one {# arquivo fora do escopo} other {# arquivos fora do escopo}} da etapa {step}",

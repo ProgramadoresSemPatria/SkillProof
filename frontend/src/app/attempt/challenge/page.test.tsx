@@ -361,6 +361,21 @@ describe('tela do code challenge', () => {
     );
   });
 
+  it('CHAL-21 503 ao enviar sem push avisa que o GitHub não respondeu e deixa reenviar', async () => {
+    serve(CODE_CHALLENGE, { '/steps/2/submit': () => problem(503, 'SERVICE_UNAVAILABLE') });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Enviar etapa 2/ }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'O GitHub não respondeu e nada foi gasto.',
+        expect.objectContaining({ description: 'Tente enviar de novo em instantes.' }),
+      ),
+    );
+    expect(screen.getByRole('button', { name: /Enviar etapa 2/ })).toBeEnabled();
+  });
+
   it('erro ao enviar a etapa mostra a mensagem do envio em toast', async () => {
     serve(CODE_CHALLENGE, { '/steps/2/submit': () => problem(500, 'INTERNAL') });
     await renderChallenge();

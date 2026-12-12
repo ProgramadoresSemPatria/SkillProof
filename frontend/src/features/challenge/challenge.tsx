@@ -38,7 +38,12 @@ function leaveTarget(state: ChallengeState): string | null {
 }
 
 /** Mensagem do toast de erro, por etapa da tela do desafio. */
-type ActionErrorKey = 'terms.actionError' | 'provision.actionError' | 'steps.actionError';
+type ActionErrorKey = 'terms.actionError' | 'provision.actionError' | 'steps.actionError' | 'steps.githubUnavailable';
+
+/** A API recusou a ação por um motivo que merece mensagem própria, em vez da genérica da etapa. */
+interface ActionRefused {
+  errorKey: ActionErrorKey;
+}
 
 /**
  * Carrega o estado do desafio e escolhe a tela pelo que a API devolve (CHAL-01..06, CHAL-09..13, CHAL-17, CHAL-24).
@@ -112,9 +117,13 @@ export function Challenge() {
 
   /**
    * Roda uma ação; `action` devolve o estado novo, ou `null` quando a API recusou. `errorKey` escolhe a
-   * mensagem do toast: cada etapa da tela (termo, criação do repositório, envio) tem a sua.
+   * mensagem do toast: cada etapa da tela (termo, criação do repositório, envio) tem a sua, e a ação pode
+   * trocá-la devolvendo `{ errorKey }` para um motivo específico.
    */
-  async function run(action: () => Promise<ChallengeState | null | 'reload'>, errorKey: ActionErrorKey) {
+  async function run(
+    action: () => Promise<ChallengeState | ActionRefused | null | 'reload'>,
+    errorKey: ActionErrorKey,
+  ) {
     if (pending) {
       return;
     }
@@ -123,6 +132,8 @@ export function Challenge() {
       const next = await action();
       if (next === 'reload') {
         await load(true);
+      } else if (next && 'errorKey' in next) {
+        notifyError(t(next.errorKey));
       } else if (next) {
         // A resposta da ação é mais nova que qualquer consulta que ainda esteja voando.
         latestLoad.current += 1;
@@ -153,9 +164,13 @@ export function Challenge() {
 
   const submitStep = (step: number) =>
     run(async () => {
-      const { data } = await browserApi().POST('/v1/attempts/current/challenge/steps/{n}/submit', {
+      const { data, response } = await browserApi().POST('/v1/attempts/current/challenge/steps/{n}/submit', {
         params: { path: { n: step } },
       });
+      // 503: sem push registrado e o GitHub não respondeu (CHAL-21); nada foi gasto, então reenviar é seguro.
+      if (response.status === 503) {
+        return { errorKey: 'steps.githubUnavailable' };
+      }
       // A resposta é só o envio; o estado da etapa vem da consulta.
       return data ? 'reload' : null;
     }, 'steps.actionError');
