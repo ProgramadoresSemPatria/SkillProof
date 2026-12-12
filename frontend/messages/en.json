@@ -695,10 +695,8 @@
         "timeGeneric": "Each answer has a time limit counted on the server; it does not pause if you leave the page",
         "paste": "Pasting is disabled in the answer field",
         "content": "Technical content counts. Length, fluency and typos do not",
-        "retry": "Below 60, you get one more try with new questions",
-        "lastTry": "Below 60 again, the attempt ends and a waiting period starts before a new attempt"
+        "retry": "Below 60, you get one more try with new questions"
       },
-      "secondTry": "This is your 2nd try at the defense, with new questions about the same submitted code.",
       "begin": "Start the defense",
       "deadline": {
         "label": "Time left to start",
@@ -748,8 +746,11 @@
         "tries": "Tries in this stage",
         "triesValue": "{tryNumber} of {maxTries}",
         "minimum": "Minimum score"
-      }
-    }
+      },
+      "badgeMissedStart": "Deadline missed",
+      "headlineMissedStart": "The deadline to start the defense was missed."
+    },
+    "pausedError": "The attempt is paused and your answer was not recorded. Wait for it to resume to continue."
   },
   "Certificate": {
     "loading": "Loading your certificate…",

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PausedNotice } from '@/components/paused-notice';
 import { CARD } from '@/features/challenge/styles';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
@@ -86,21 +87,6 @@ export function Defense() {
           return;
         }
         if (data) {
-          // `DefenseState` não traz a pausa (ATT-09): sem esta checagem a tela espera para sempre uma
-          // pergunta ou avaliação que o job parado não vai entregar (ver divergência no handoff).
-          if (data.status === 'IN_PROGRESS' || data.status === 'EVALUATING') {
-            const me = await browserApi()
-              .GET('/v1/me')
-              .then((result) => result.data)
-              .catch(() => undefined);
-            if (id !== latestLoad.current) {
-              return;
-            }
-            if (me?.activeAttempt?.status === 'PAUSED') {
-              router.replace(DASHBOARD_HREF);
-              return;
-            }
-          }
           setState(data);
           return;
         }
@@ -119,8 +105,12 @@ export function Defense() {
     void load();
   }, [load]);
 
+  // Pausada (ATT-09), a tela segue consultando: o admin retoma a tentativa e ela precisa continuar sozinha.
+  const paused = state?.paused ?? null;
   const waiting =
-    state?.status === 'EVALUATING' || (state?.status === 'IN_PROGRESS' && state.current === null);
+    paused !== null ||
+    state?.status === 'EVALUATING' ||
+    (state?.status === 'IN_PROGRESS' && state.current === null);
   useEffect(() => {
     if (!waiting) {
       return;
@@ -155,9 +145,17 @@ export function Defense() {
   const start = () =>
     run(async () => {
       try {
-        const { data, response } = await browserApi().POST('/v1/attempts/current/defense/start');
+        const { data, error, response } = await browserApi().POST('/v1/attempts/current/defense/start');
         if (data) {
           setState(data);
+          return true;
+        }
+        if (error?.code === 'ATTEMPT_PAUSED' || error?.code === 'INVALID_TRANSITION') {
+          // O estado mudou por baixo da tela: o servidor já tem o novo (pausa, ou etapa que já seguiu).
+          await load();
+          if (error.code === 'ATTEMPT_PAUSED') {
+            notifyError(t('pausedError'));
+          }
           return true;
         }
         if (response.status === 404 || response.status === 409) {
@@ -181,7 +179,9 @@ export function Defense() {
           return true;
         }
         if (error?.code === 'ATTEMPT_PAUSED') {
-          router.replace(DASHBOARD_HREF);
+          // A tentativa foi pausada com a pergunta aberta: a resposta não foi registrada e a tela passa a mostrar a pausa.
+          await load();
+          notifyError(t('pausedError'));
           return true;
         }
         if (response.status === 409) {
@@ -234,17 +234,22 @@ export function Defense() {
         </header>
       )}
 
+      {state.paused ? <PausedNotice frozenRemainingSeconds={state.paused.frozenRemainingSeconds} /> : null}
+
+      {/* Pausada, `start` e `answer` respondem 409: os botões ficam travados e a conversa segue visível. */}
       {state.status === 'AWAITING_START' ? (
-        <StartView state={state} pending={pending} onStart={() => void start()} />
+        <StartView state={state} pending={pending || paused !== null} onStart={() => void start()} />
       ) : state.status === 'RETRY_AVAILABLE' ? (
         // Refazer usa o mesmo `start`: a API gera perguntas novas sobre o mesmo SHA (DEF-12).
-        <RetryView state={state} pending={pending} onRedo={() => void start()} />
+        <RetryView state={state} pending={pending || paused !== null} onRedo={() => void start()} />
       ) : state.status === 'EVALUATING' ? (
-        <EvaluatingView total={state.totalQuestions} />
+        // Pausada, ninguém está avaliando: "em andamento" seria falso.
+        paused ? null : <EvaluatingView total={state.totalQuestions} />
       ) : (
         <InterviewView
           state={state}
           pending={pending}
+          paused={paused !== null}
           onAnswer={(turnIndex, text) => void answer(turnIndex, text)}
           onExpire={() => void load()}
         />
