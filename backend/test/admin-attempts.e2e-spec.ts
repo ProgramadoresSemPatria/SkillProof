@@ -101,6 +101,26 @@ describe('T57 lista de tentativas do admin', () => {
     });
   });
 
+  it('ADM-01 signalCount conta todos os sinais da tentativa e bate com signals.items.length do detalhe', async () => {
+    const { attempt } = await seedAttempt('Ana', 'AI_ENGINEER', 'DEFENSE');
+    // Vários tipos e etapas, inclusive os gerados só pela API: `signals.summary` agrupa, mas a contagem é de itens.
+    await prisma.integritySignal.createMany({
+      data: [
+        { attemptId: attempt.id, kind: 'TAB_SWITCH', stage: 'THEORY' },
+        { attemptId: attempt.id, kind: 'TAB_SWITCH', stage: 'THEORY' },
+        { attemptId: attempt.id, kind: 'PASTE_ATTEMPT', stage: 'DEFENSE' },
+        { attemptId: attempt.id, kind: 'CONCENTRATED_COMMIT', stage: 'CHALLENGE', detail: { commitSharePercent: 84 } },
+      ],
+    });
+
+    const { signalCount } = (await list()).body.items[0];
+    const detail = await request(app.getHttpServer()).get(`/v1/admin/attempts/${attempt.id}`).set('Cookie', adminCookie);
+
+    expect(signalCount).toBe(4);
+    expect(detail.body.signals.items).toHaveLength(signalCount);
+    expect(detail.body.signals.summary.length).toBeLessThan(signalCount);
+  });
+
   it('ADM-01 sem tentativas devolve página vazia com total 0', async () => {
     const res = await list();
     expect(res.status).toBe(200);
