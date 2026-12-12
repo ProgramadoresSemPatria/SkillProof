@@ -960,7 +960,24 @@ paths:
       description: |
         `lastPush.pipeline` é **só informativo** (o que o último push está passando). A decisão
         de cada etapa vem do envio (`POST .../steps/{n}/submit`), avaliado pela API do GitHub
-        (CHAL-12).
+        (CHAL-12). O backend não guarda o `workflow_run`: `pipeline` é derivado dos envios
+        (`StepSubmission`) feitos para o SHA do último push e por isso é `null` enquanto nenhuma
+        etapa foi enviada com esse SHA (ou quando o envio foi recusado por arquivos fora da lista).
+
+        **Tentativa pausada (ATT-09, ATT-10).** Com a tentativa em `PAUSED`, `paused` vem
+        preenchido (mesmo formato de `GET /v1/me` → `activeAttempt.paused`) e `pausedFrom` diz de
+        que estado ela saiu: só estados assíncronos pausam (ATT-08), então no desafio é `ANALYZING` (teto de custo da análise) ou, com a pausa vinda de etapas posteriores, `DEFENSE`/`EVALUATING`. `CHALLENGE` não é pausável pela máquina de estados; a API trata o caso de forma defensiva (sem execução: `NOT_STARTED` com `paused`). `status` **não** muda: segue o do
+        desafio (`CLOSED` quando a pausa veio da análise; `PASSED`/`FAILED` quando veio da defesa ou da avaliação), então o cliente deve
+        olhar `paused` antes de oferecer ações. Pausado, `deadlineAt` é `null` e os envios e o
+        `finish` respondem `409 ATTEMPT_PAUSED`. `paused = null` fora da pausa.
+
+        **Fim das etapas.** `currentStep` fica em `3` depois de a etapa 3 ser concluída (não existe
+        etapa 4): todas as etapas vêm `DONE` e o desafio segue `IN_PROGRESS` até o candidato
+        finalizar ou o prazo vencer. `currentStep` é `null` quando o desafio não está em andamento.
+
+        **409 `STAGE_NOT_AVAILABLE`.** Só quando ainda não existe desafio e a tentativa não está na
+        etapa do desafio (ex.: ainda na teoria); `details.status` traz o estado da tentativa. Na
+        etapa do desafio, sem execução iniciada, responde `200` com `status = NOT_STARTED`.
       responses:
         '200':
           description: Estado do desafio
@@ -983,6 +1000,8 @@ paths:
                     steps: []
                     lastPush: null
                     closed: null
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T14:32:00Z'
                 desafio-criando-repo:
                   value:
@@ -998,6 +1017,8 @@ paths:
                     steps: []
                     lastPush: null
                     closed: null
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T14:35:40Z'
                 desafio-erro-repo:
                   value:
@@ -1015,6 +1036,8 @@ paths:
                     steps: []
                     lastPush: null
                     closed: null
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T14:35:55Z'
                 code-challenge:
                   $ref: '#/components/examples/challenge-code-challenge'
@@ -1065,6 +1088,8 @@ paths:
                       - *challenge-step-3-locked
                     lastPush: *last-push-4-de-7
                     closed: null
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T14:43:20Z'
                 pipeline-nao-encontrado:
                   value:
@@ -1106,8 +1131,11 @@ paths:
                       afterDeadline: false
                       pipeline: { status: NOT_FOUND, steps: [] }
                     closed: null
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T15:00:05Z'
                 desafio-refazer:
+                  summary: 1ª reprovação; `start` cria um novo repositório (CHAL-19). A etapa 2 segue `IN_PROGRESS` mesmo com o desafio fechado
                   value:
                     status: RETRY_AVAILABLE
                     tryNumber: 1
@@ -1130,7 +1158,11 @@ paths:
                         testsTotal: null
                         lastSubmission: null
                       - *challenge-step-3-locked
-                    lastPush: null
+                    lastPush:
+                      sha: e81b04d7c6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1
+                      receivedAt: '2026-12-12T14:41:07Z'
+                      afterDeadline: false
+                      pipeline: null
                     closed:
                       reason: FINISHED
                       closedAt: '2026-12-12T15:05:00Z'
@@ -1139,6 +1171,8 @@ paths:
                       stepsDone: 1
                       testsScore: 20
                       ignoredPushes: []
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T15:10:00Z'
                 desafio-encerrado:
                   value:
@@ -1197,9 +1231,11 @@ paths:
                       testsScore: 40
                       ignoredPushes:
                         - { sha: 0b7e2c1d9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c, receivedAt: '2026-12-12T15:58:03Z' }
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T15:58:10Z'
                 desafio-reprovado:
-                  summary: 2ª reprovação no desafio; tentativa encerrada (ATT-07)
+                  summary: 2ª reprovação no desafio; tentativa encerrada (ATT-07). Depois do fechamento a etapa 2 segue `IN_PROGRESS` (`state` só depende de `stepsDone`) e `currentStep` é `null`
                   value:
                     status: FAILED
                     tryNumber: 2
@@ -1226,7 +1262,23 @@ paths:
                         testsTotal: null
                         lastSubmission: null
                       - *challenge-step-3-locked
-                    lastPush: null
+                    lastPush:
+                      sha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+                      receivedAt: '2026-12-12T16:48:12Z'
+                      afterDeadline: false
+                      pipeline:
+                        status: COMPLETED
+                        steps:
+                          - step: 1
+                            passed: 6
+                            total: 6
+                            tests:
+                              - { name: test_retrieves_top_k, passed: true }
+                              - { name: test_filters_by_threshold, passed: true }
+                              - { name: test_empty_index, passed: true }
+                              - { name: test_seed_documents, passed: true }
+                              - { name: test_ranking_order, passed: true }
+                              - { name: test_chunk_ids, passed: true }
                     closed:
                       reason: DEADLINE
                       closedAt: '2026-12-12T17:20:00Z'
@@ -1235,7 +1287,82 @@ paths:
                       stepsDone: 1
                       testsScore: 20
                       ignoredPushes: []
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T17:31:00Z'
+                desafio-etapas-concluidas:
+                  summary: As 3 etapas concluídas e o desafio ainda aberto; `currentStep` fica em 3 (não existe etapa 4)
+                  value:
+                    status: IN_PROGRESS
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: *challenge-repo
+                    variant: 7f3k
+                    deadlineAt: '2026-12-12T15:36:00Z'
+                    provisionError: null
+                    currentStep: 3
+                    steps:
+                      - *challenge-step-1-done
+                      - number: 2
+                        title: Resposta com citações
+                        instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
+                        allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+                        state: DONE
+                        acceptedSha: 8d24f31c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b
+                        testsPassed: 7
+                        testsTotal: 7
+                        lastSubmission: null
+                      - number: 3
+                        title: Recusa e nova tentativa
+                        instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
+                        allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
+                        state: DONE
+                        acceptedSha: 3c9e1f7a5b2d4e6f8a0b1c2d3e4f5a6b7c8d9e0f
+                        testsPassed: 5
+                        testsTotal: 5
+                        lastSubmission: null
+                    lastPush: null
+                    closed: null
+                    pausedFrom: null
+                    paused: null
+                    serverTime: '2026-12-12T15:30:00Z'
+                desafio-encerrado-pausado:
+                  summary: A análise do código estourou o teto de custo de IA e a tentativa foi pausada. `status` segue `CLOSED`; sem `paused` o cliente ficaria esperando a análise para sempre
+                  value:
+                    status: CLOSED
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: *challenge-repo
+                    variant: 7f3k
+                    deadlineAt: null
+                    provisionError: null
+                    currentStep: null
+                    steps:
+                      - *challenge-step-1-done
+                      - number: 2
+                        title: Resposta com citações
+                        instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
+                        allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
+                        state: IN_PROGRESS
+                        acceptedSha: null
+                        testsPassed: null
+                        testsTotal: null
+                        lastSubmission: null
+                      - *challenge-step-3-locked
+                    lastPush: null
+                    closed:
+                      reason: FINISHED
+                      closedAt: '2026-12-12T15:05:00Z'
+                      finalSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
+                      lastPushInTimeAt: '2026-12-12T14:41:07Z'
+                      stepsDone: 1
+                      testsScore: 20
+                      ignoredPushes: []
+                    pausedFrom: ANALYZING
+                    paused: { since: '2026-12-12T15:06:00Z', frozenRemainingSeconds: null }
+                    serverTime: '2026-12-12T15:20:00Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -1289,6 +1416,8 @@ paths:
                     steps: []
                     lastPush: null
                     closed: null
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T14:35:40Z'
         '400':
           $ref: '#/components/responses/ValidationFailed'
@@ -1341,6 +1470,8 @@ paths:
                     steps: []
                     lastPush: null
                     closed: null
+                    pausedFrom: null
+                    paused: null
                     serverTime: '2026-12-12T14:36:20Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
@@ -2780,7 +2911,7 @@ components:
 
     ChallengeState:
       type: object
-      required: [status, tryNumber, maxTries, githubLogin, repo, variant, deadlineAt, provisionError, currentStep, steps, lastPush, closed, serverTime]
+      required: [status, tryNumber, maxTries, githubLogin, repo, variant, deadlineAt, provisionError, currentStep, steps, lastPush, closed, pausedFrom, paused, serverTime]
       properties:
         status:
           type: string
@@ -2816,7 +2947,13 @@ components:
                   type: string
                   description: Mensagem original do GitHub
             - type: 'null'
-        currentStep: { type: [integer, 'null'], minimum: 1, maximum: 3 }
+        currentStep:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 3
+          description: |
+            Etapa em andamento, só com `status = IN_PROGRESS` (senão `null`). Fica em `3` depois
+            de a etapa 3 ser concluída: não existe etapa 4, e todas as etapas vêm `DONE`.
         steps:
           type: array
           items:
@@ -2828,6 +2965,25 @@ components:
         closed:
           oneOf:
             - $ref: '#/components/schemas/ChallengeClosed'
+            - type: 'null'
+        pausedFrom:
+          description: Estado de onde a tentativa foi pausada (`ANALYZING`, `DEFENSE` ou `EVALUATING`; ATT-08); `null` fora da pausa. O `status` do desafio sai desse estado
+          oneOf:
+            - $ref: '#/components/schemas/AttemptStatus'
+            - type: 'null'
+        paused:
+          description: |
+            Presente quando a tentativa está em `PAUSED` (ATT-09, ATT-10); mesmo formato de
+            `AttemptSummary.paused`. `status` segue o do desafio: o cliente deve checar `paused`
+            antes de mostrar Enviar, Finalizar ou o aviso de análise em andamento.
+          oneOf:
+            - type: object
+              required: [since, frozenRemainingSeconds]
+              properties:
+                since: { type: string, format: date-time }
+                frozenRemainingSeconds:
+                  type: [integer, 'null']
+                  description: Tempo que restava no prazo ativo, congelado até a retomada
             - type: 'null'
         serverTime: { type: string, format: date-time }
 
@@ -2853,6 +3009,10 @@ components:
           items: { type: string }
         state:
           type: string
+          description: |
+            Depende só de quantas etapas foram concluídas, não de o desafio ter fechado: a etapa
+            seguinte à última concluída continua `IN_PROGRESS` depois do fechamento (prazo, Finalizar,
+            reprovação), e as demais `LOCKED`. Para saber se ainda dá para enviar, use `status` do desafio.
           enum: [LOCKED, IN_PROGRESS, DONE]
         acceptedSha:
           oneOf:
@@ -2896,7 +3056,12 @@ components:
       type: object
       description: |
         Último push recebido pelo webhook. `pipeline` é **só informativo**: mostra o resultado
-        do `grade.yml` desse SHA, lido no `workflow_run`. Nunca decide uma etapa (CHAL-12).
+        do `grade.yml` desse SHA, derivado dos envios de etapa feitos com ele (o resultado de cada
+        envio vem da API do GitHub, CHAL-12). Nunca decide uma etapa. `null` enquanto nenhuma
+        etapa foi enviada com esse SHA.
+        `PENDING`: envio aguardando o pipeline, ainda sem run conhecido; `RUNNING`: run encontrado,
+        ainda em execução; `COMPLETED`: resultado lido, com os testes de cada etapa enviada;
+        `NOT_FOUND`: sem run depois do tempo de espera (CHAL-24).
       required: [sha, receivedAt, afterDeadline, pipeline]
       properties:
         sha:
@@ -3692,6 +3857,8 @@ components:
             lastSubmission: null
         lastPush: *last-push-4-de-7
         closed: null
+        pausedFrom: null
+        paused: null
         serverTime: '2026-12-12T14:57:48Z'
     challenge-envio-recusado:
       summary: Envio da etapa 2 recusado por arquivos proibidos (06-envio-recusado)
@@ -3754,6 +3921,8 @@ components:
           afterDeadline: false
           pipeline: { status: RUNNING, steps: [] }
         closed: null
+        pausedFrom: null
+        paused: null
         serverTime: '2026-12-12T14:57:48Z'
     challenge-aguardando-pipeline:
       summary: Envio da etapa 2 aguardando o grade.yml (13-estados-11)
@@ -3816,6 +3985,8 @@ components:
           afterDeadline: false
           pipeline: { status: RUNNING, steps: [] }
         closed: null
+        pausedFrom: null
+        paused: null
         serverTime: '2026-12-12T15:20:10Z'
 
     # ---------------------------------------------------------- review / defense
