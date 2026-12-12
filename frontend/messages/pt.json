@@ -616,7 +616,10 @@
         "failed": "falhou",
         "rule": "Para avançar, todos os testes da etapa precisam passar.",
         "running": "O pipeline do último push está rodando…",
-        "empty": "Faça um push no repositório para ver os testes da etapa."
+        "empty": "Faça um push no repositório para ver os testes da etapa.",
+        "queued": "O pipeline do último push está na fila…",
+        "notFound": "Não há resultado confiável do pipeline para este push. Faça um novo push e aguarde.",
+        "noStepResult": "O pipeline terminou, mas não trouxe testes desta etapa."
       },
       "waitingPipeline": "Aguardando pipeline",
       "allowed": {
@@ -636,7 +639,8 @@
         "back": "Voltar"
       },
       "actionError": "Não foi possível concluir a ação. Tente de novo.",
-      "githubUnavailable": "O GitHub não respondeu e nada foi gasto. Tente enviar de novo em instantes."
+      "githubUnavailable": "O GitHub não respondeu e nada foi gasto. Tente enviar de novo em instantes.",
+      "closing": "Encerrando o desafio…"
     },
     "decision": {
       "filesTitle": "Envio recusado: {count, plural, one {# arquivo fora do escopo} other {# arquivos fora do escopo}} da etapa {step}",
@@ -817,8 +821,8 @@
       "title": "Certificação {track} emitida pelo Skillproof.",
       "body": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado foi emitido e vale até {expires}.",
       "bodyIssuing": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado está sendo emitido.",
-    "bodyRevoked": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado foi revogado.",
-    "bodyExpired": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado venceu em {expires}.",
+      "bodyRevoked": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado foi revogado.",
+      "bodyExpired": "Nota final {score}. O mínimo é {finalMinimum}, com todas as etapas a partir de {stageMinimum}. Seu certificado venceu em {expires}.",
       "viewCertificate": "Ver certificado",
       "copyLink": "Copiar link de verificação",
       "copied": "Link copiado",
@@ -847,5 +851,11 @@
       "challenge": "Code challenge",
       "review": "Revisão de código pela IA"
     }
+  },
+  "Paused": {
+    "title": "Tentativa pausada",
+    "body": "Sua avaliação foi pausada por um problema técnico; nenhuma nota foi perdida. Enquanto durar a pausa, não é possível enviar nada.",
+    "frozen": "Tempo congelado:",
+    "notice": "A equipe do Skillproof foi avisada. O prazo volta a correr de onde parou quando a tentativa for retomada."
   }
 }

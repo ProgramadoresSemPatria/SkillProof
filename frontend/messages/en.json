@@ -616,7 +616,10 @@
         "failed": "failed",
         "rule": "To advance, every test in the step must pass.",
         "running": "The pipeline for the last push is running…",
-        "empty": "Push to the repository to see the step's tests."
+        "empty": "Push to the repository to see the step's tests.",
+        "queued": "The pipeline for the last push is queued…",
+        "notFound": "There is no reliable pipeline result for this push. Push again and wait.",
+        "noStepResult": "The pipeline finished, but did not bring tests for this step."
       },
       "waitingPipeline": "Waiting for the pipeline",
       "allowed": {
@@ -636,7 +639,8 @@
         "back": "Back"
       },
       "actionError": "Could not complete the action. Try again.",
-      "githubUnavailable": "GitHub did not respond and nothing was spent. Try submitting again in a moment."
+      "githubUnavailable": "GitHub did not respond and nothing was spent. Try submitting again in a moment.",
+      "closing": "Finishing the challenge…"
     },
     "decision": {
       "filesTitle": "Submission rejected: {count, plural, one {# file} other {# files}} outside the scope of step {step}",
@@ -817,8 +821,8 @@
       "title": "{track} certification issued by Skillproof.",
       "body": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate was issued and is valid until {expires}.",
       "bodyIssuing": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate is being issued.",
-    "bodyRevoked": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate was revoked.",
-    "bodyExpired": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate expired on {expires}.",
+      "bodyRevoked": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate was revoked.",
+      "bodyExpired": "Final score {score}. The minimum is {finalMinimum}, with every stage at {stageMinimum} or above. Your certificate expired on {expires}.",
       "viewCertificate": "View certificate",
       "copyLink": "Copy verification link",
       "copied": "Link copied",
@@ -847,5 +851,11 @@
       "challenge": "Code challenge",
       "review": "AI code review"
     }
+  },
+  "Paused": {
+    "title": "Attempt paused",
+    "body": "Your assessment was paused because of a technical problem; no score was lost. While it is paused, nothing can be submitted.",
+    "frozen": "Time frozen at:",
+    "notice": "The Skillproof team has been notified. The clock resumes from where it stopped when the attempt is resumed."
   }
 }
