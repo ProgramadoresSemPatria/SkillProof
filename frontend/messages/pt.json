@@ -99,7 +99,13 @@
       "STEP_ACCEPTED": "Etapa {step} aceita no commit {sha}",
       "CHALLENGE_CLOSED": "Code challenge encerrado",
       "DEFENSE_DONE": "Defesa técnica concluída com {score}",
-      "CERT_ISSUED": "Certificado emitido"
+      "CERT_ISSUED": "Certificado emitido",
+      "closedReason": {
+        "FINISHED": "finalizado pelo candidato",
+        "DEADLINE": "prazo esgotado"
+      },
+      "closedSteps": "{done} de {total} etapas concluídas",
+      "closedSha": "commit final {sha}"
     },
     "notFound": {
       "title": "Certificado não encontrado",
