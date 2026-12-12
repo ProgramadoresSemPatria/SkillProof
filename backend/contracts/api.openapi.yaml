@@ -960,7 +960,9 @@ paths:
       description: |
         `lastPush.pipeline` é **só informativo** (o que o último push está passando). A decisão
         de cada etapa vem do envio (`POST .../steps/{n}/submit`), avaliado pela API do GitHub
-        (CHAL-12).
+        (CHAL-12). O dado é gravado a cada `workflow_run` (lido da API do GitHub, nunca do payload do
+        webhook) e vale desde o push, antes de qualquer envio; sem esse dado (webhook apagado, run
+        ainda não visto), cai no que os envios do SHA mostram, ou `null`.
       responses:
         '200':
           description: Estado do desafio
@@ -2172,7 +2174,7 @@ paths:
       summary: Webhook do repositório do candidato (CHAL-08, CHAL-11)
       description: |
         Chamado pelo GitHub, não pelo web. Eventos `push` (grava SHA e horário do servidor) e
-        `workflow_run` (reavalia envios pendentes e atualiza `lastPush.pipeline`). A assinatura
+        `workflow_run` (reavalia envios pendentes e grava `lastPush.pipeline`, lido da API do GitHub). A assinatura
         HMAC usa o segredo próprio de cada repositório. Outros eventos são aceitos e ignorados.
       x-internal: true
       security: []
@@ -2897,6 +2899,12 @@ components:
       description: |
         Último push recebido pelo webhook. `pipeline` é **só informativo**: mostra o resultado
         do `grade.yml` desse SHA, lido no `workflow_run`. Nunca decide uma etapa (CHAL-12).
+
+        `pipeline.status`: `PENDING` (run na fila), `RUNNING` (em execução), `COMPLETED` (terminou e `steps`
+        traz os testes de cada etapa) e `NOT_FOUND` (não há resultado confiável para este SHA: sem run, ou o
+        run não é o `grade.yml` oficial, em runner hospedado, com o artefato do SHA e os testes da etapa;
+        `steps` vem vazio). Um run recusado ou fora do prazo vale `NOT_FOUND`, nunca `COMPLETED` com testes
+        reprovados, e isso não muda nenhuma nota. `null`: ainda não se sabe nada do pipeline deste SHA.
       required: [sha, receivedAt, afterDeadline, pipeline]
       properties:
         sha:
