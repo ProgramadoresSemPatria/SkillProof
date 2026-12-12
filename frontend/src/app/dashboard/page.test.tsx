@@ -253,7 +253,7 @@ describe('dashboard', () => {
     );
     await renderDashboard();
 
-    const link = await screen.findByRole('link', { name: /Ver a etapa|Ver etapa|Ver/ });
+    const link = await screen.findByRole('link', { name: 'Ver tentativa' });
     expect(link).toHaveAttribute('href', href);
   });
 
