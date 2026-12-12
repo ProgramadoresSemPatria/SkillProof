@@ -127,27 +127,50 @@ describe('tela da análise', () => {
   });
 
   it.each([
-    ['ADVANCED', '/attempt/defense'],
-    ['RETRY_AVAILABLE', '/attempt/challenge'],
-    ['ATTEMPT_FAILED', '/attempt/result'],
-  ] as const)('com a análise pronta e outcome %s segue para %s', async (outcome, href) => {
-    const passed = outcome === 'ADVANCED';
-    const state: AnalysisState = {
-      ...CONCLUIDA,
-      result: { ...CONCLUIDA.result!, testsScore: passed ? 60 : 20, challengeScore: passed ? 78 : 38, passed, outcome },
-    };
+    ['DEFENSE', null, '/attempt/defense'],
+    ['EVALUATING', null, '/attempt/defense'],
+    ['CHALLENGE', null, '/attempt/challenge'],
+    ['FAILED', null, '/attempt/result'],
+    ['APPROVED', null, '/attempt/result'],
+    ['PAUSED', 'DEFENSE', '/attempt/defense'],
+    ['PAUSED', 'EVALUATING', '/attempt/defense'],
+    ['PAUSED', 'CHALLENGE', '/attempt/challenge'],
+  ] as const)('com a tentativa em %s (pausedFrom %s) segue para %s, e não fica "pausada na análise"', async (attemptStatus, pausedFrom, href) => {
+    // `DONE` segue valendo enquanto a tentativa avança, e o `outcome` fala só do desafio.
+    const state: AnalysisState = { ...CONCLUIDA, attemptStatus, pausedFrom };
     fetchMock.mockImplementation(async () => Response.json(state));
     await renderAnalysis();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(href));
     expect(replace).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('heading', { name: 'Sua avaliação está pausada' })).not.toBeInTheDocument();
   });
 
-  it('com a análise pronta e sem resultado no corpo segue para a defesa', async () => {
-    fetchMock.mockImplementation(async () => Response.json({ ...CONCLUIDA, result: null }));
+  it('1ª reprovação do desafio (CHALLENGE, outcome RETRY_AVAILABLE) volta ao desafio para refazer', async () => {
+    const state: AnalysisState = {
+      ...CONCLUIDA,
+      attemptStatus: 'CHALLENGE',
+      result: { ...CONCLUIDA.result!, testsScore: 20, challengeScore: 38, passed: false, outcome: 'RETRY_AVAILABLE' },
+    };
+    fetchMock.mockImplementation(async () => Response.json(state));
     await renderAnalysis();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/defense'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/challenge'));
+  });
+
+  it('aprovado no desafio mas reprovado depois (outcome ADVANCED, attemptStatus FAILED) vai ao resultado', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ ...CONCLUIDA, attemptStatus: 'FAILED' }));
+    await renderAnalysis();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/result'));
+  });
+
+  it('PAUSED sem pausedFrom (dado inesperado) fica na análise em vez de redirecionar em laço', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ ...PAUSADA, pausedFrom: null }));
+    await renderAnalysis();
+
+    expect(await screen.findByRole('heading', { name: 'Sua avaliação está pausada' })).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it.each([404, 409])('volta ao dashboard quando a API responde %s', async (status) => {
