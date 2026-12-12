@@ -29,7 +29,8 @@ export interface ProvisionCapture {
 }
 
 /** O GitHub que a T37 enxerga: cria o repo, lê o template, grava a configuração e cria o webhook. */
-export function mockProvision({ webhook = 'ok' as 'ok' | 'invalid', repo = true } = {}): ProvisionCapture {
+/** `branchMisses`: quantas leituras da branch respondem 404 antes de ela existir (o GitHub demora a materializar a `main` do repo novo). */
+export function mockProvision({ webhook = 'ok' as 'ok' | 'invalid', repo = true, branchMisses = 0 } = {}): ProvisionCapture {
   const seen: ProvisionCapture = { calls: [] };
   if (repo) {
     api()
@@ -42,7 +43,10 @@ export function mockProvision({ webhook = 'ok' as 'ok' | 'invalid', repo = true 
       // Um reply com (uri, body) trava com o fetch do Node no nock 15: o corpo vem do matcher acima.
       .reply(201, () => ({ name: seen.repoName, html_url: `https://github.com/ana/${seen.repoName}`, owner: { login: 'ana' } }));
   }
-  api().get(REPO).reply(200, { default_branch: 'main' });
+  api().get(new RegExp(`${REPO.source}$`)).times(branchMisses + 1).reply(200, { default_branch: 'main' });
+  if (branchMisses > 0) {
+    api().get(new RegExp(`${REPO.source}/branches/main$`)).times(branchMisses).reply(404, { message: 'Branch not found' });
+  }
   api()
     .get(new RegExp(`${REPO.source}/branches/main$`))
     .reply(200, () => ({ commit: { sha: BASE_SHA_TEMPLATE } }));

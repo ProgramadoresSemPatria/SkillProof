@@ -201,6 +201,32 @@ describe('T37 provisionar o desafio', () => {
     expect(failed.repoName).toBeNull();
   });
 
+  it('CHAL-02 a branch do repo novo ainda não existe (404): o job é repetido e a provisão termina READY, sem pausar a tentativa', async () => {
+    await connectGithub();
+    const capture = mockProvision({ branchMisses: 2 });
+
+    await start();
+    const ready = await until('READY');
+
+    expect(ready.baseSha).toBe(CONFIG_COMMIT);
+    expect(capture.calls.filter((c) => c === 'generate')).toHaveLength(1);
+    expect(await prisma.adminAlert.count()).toBe(0);
+    expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } })).status).toBe('CHALLENGE');
+  });
+
+  it('CHAL-06 a branch nunca aparece: esgota os retries, a provisão falha com o erro, sem prazo e sem pausar a tentativa', async () => {
+    await connectGithub();
+    mockProvision({ branchMisses: 4 });
+
+    await start();
+    const failed = await until('FAILED');
+
+    expect(failed.provisionError).toBe('GITHUB_UNAVAILABLE: Branch not found');
+    expect(failed.deadlineAt).toBeNull();
+    expect(await prisma.adminAlert.count()).toBe(0);
+    expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } })).status).toBe('CHALLENGE');
+  });
+
   it('CHAL-06 "tentar de novo" só vale com a provisão falha', async () => {
     await connectGithub();
     mockProvision();

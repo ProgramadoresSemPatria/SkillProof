@@ -60,7 +60,10 @@ export class ProvisionJob implements OnApplicationBootstrap {
       await this.createAll(run, account, (s) => (step = s));
     } catch (error) {
       const github = error instanceof GithubApiError ? error : null;
-      if ((!github || retryable(step, github)) && (data.retry ?? 0) < this.config.jobsRetryDelaysSeconds.length) throw error;
+      if ((!github || retryable(step, github)) && (data.retry ?? 0) < this.config.jobsRetryDelaysSeconds.length) {
+        // O JobsService repete só o que diz `retryable`; o 404 da branch recém-criada é o caso em que o job sabe mais que o erro cru.
+        throw github && !github.retryable ? new GithubApiError(github.message, github.kind, github.status, true) : error;
+      }
       if (!github) this.logger.error(error);
       // Esgotado o retry de falha transitória, ou erro que não muda sozinho (422, 404, 401): o candidato decide tentar de novo.
       const code = github && !retryable(step, github) ? STEP_ERROR[step] : 'GITHUB_UNAVAILABLE';
