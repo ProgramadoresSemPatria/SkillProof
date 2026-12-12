@@ -227,6 +227,36 @@ describe('T37 provisionar o desafio', () => {
     expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } })).status).toBe('CHALLENGE');
   });
 
+  describe('PUBLIC_API_URL em localhost (dev sem túnel)', () => {
+    const original = process.env.PUBLIC_API_URL;
+
+    beforeAll(async () => {
+      await app.close();
+      process.env.PUBLIC_API_URL = 'http://localhost:3001';
+      app = await createApp();
+      await app.init();
+    });
+
+    afterAll(async () => {
+      await app.close();
+      process.env.PUBLIC_API_URL = original;
+      app = await createApp();
+      await app.init();
+    });
+
+    it('CHAL-04 CHAL-21 não tenta criar o webhook, que o GitHub recusaria, e a provisão termina READY', async () => {
+      await connectGithub();
+      const capture = mockProvision();
+
+      await start();
+      const ready = await until('READY');
+
+      expect(capture.calls).not.toContain('webhook');
+      expect(ready.webhookId).toBeNull();
+      expect(ready.deadlineAt).not.toBeNull();
+    });
+  });
+
   it('CHAL-06 "tentar de novo" só vale com a provisão falha', async () => {
     await connectGithub();
     mockProvision();

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
+import { isLoopbackUrl } from '../config/domain/public-url';
 import { timing } from '../config/domain/timing';
 import { GithubApiError } from '../github/github-error';
 import { GithubService } from '../github/github.service';
@@ -111,7 +112,10 @@ export class ProvisionJob implements OnApplicationBootstrap {
     }
 
     mark('WEBHOOK');
-    if (webhookId === null) {
+    if (webhookId === null && isLoopbackUrl(this.config.challenge.publicApiUrl)) {
+      // Só em dev: o GitHub recusa webhook para localhost (422). Sem ele, o envio resolve o SHA pela branch (CHAL-21).
+      this.logger.warn(`PUBLIC_API_URL (${this.config.challenge.publicApiUrl}) não é pública: webhook não criado; use um túnel para receber os pushes`);
+    } else if (webhookId === null) {
       const secret = randomBytes(32).toString('hex');
       webhookId = BigInt(await this.github.createWebhook(token, repoOwner, repoName, { url: `${this.config.challenge.publicApiUrl}/webhooks/github`, secret }));
       await this.prisma.challengeRun.update({ where: { id: run.id }, data: { webhookId, webhookSecretEnc: encryptToken(secret, tokenKey) } });
