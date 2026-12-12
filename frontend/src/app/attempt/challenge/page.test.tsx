@@ -98,6 +98,8 @@ const IN_PROGRESS_BASE: ChallengeState = {
   steps: [STEP_1_DONE, STEP_2, STEP_3_LOCKED],
   lastPush: LAST_PUSH_4_DE_7,
   closed: null,
+  pausedFrom: null,
+  paused: null,
   serverTime: '2026-12-12T14:57:48Z',
 };
 const NO_STEPS: Pick<ChallengeState, 'currentStep' | 'steps' | 'lastPush' | 'closed' | 'deadlineAt'> = {
