@@ -6,6 +6,7 @@ import { DomainError } from '../common/domain-error';
 import { ApiContract } from '../common/openapi-contract';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/config';
+import { SigningKeyService } from '../certificates/signing-key.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { attemptSummary } from './domain/attempt-summary';
 import { canStartAttempt, type Track } from './domain/eligibility';
@@ -22,6 +23,7 @@ function isActiveAttemptConflict(error: unknown): boolean {
 export class AttemptsController {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly keys: SigningKeyService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -36,7 +38,7 @@ export class AttemptsController {
 
     const userId = req.user!.sub;
     const now = new Date();
-    const state = await loadUserState(this.prisma, userId, this.config.frontendOrigin);
+    const state = await loadUserState(this.prisma, this.keys, userId, this.config.frontendOrigin);
     const eligibility = canStartAttempt(
       { hasActiveAttempt: Boolean(state.activeAttempt), cooldownUntil: state.cooldownUntil, certifiedTrack: state.certifiedTrack, certificate: state.certificate },
       now,

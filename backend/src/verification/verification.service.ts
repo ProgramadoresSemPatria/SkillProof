@@ -1,9 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { CertificatePayload } from '../certificates/domain/payload';
 import { CODE_PATTERN } from '../certificates/domain/signing';
-import { signedPayloadOf } from '../certificates/domain/signed-payload';
-import { certificateStatus } from '../certificates/domain/status';
+import { resolveCertificate } from '../certificates/domain/status';
 import { SigningKeyService } from '../certificates/signing-key.service';
 import { DomainError } from '../common/domain-error';
 import type { StoredEvaluation, StoredTurn } from '../defense/domain/defense';
@@ -23,10 +21,6 @@ export class VerificationService {
     private readonly keys: SigningKeyService,
   ) {}
 
-  private signedPayload(cert: Parameters<typeof signedPayloadOf>[0]): CertificatePayload | null {
-    return signedPayloadOf(cert, this.keys);
-  }
-
   private content(track: Parameters<typeof loadChallengeContent>[0]): ChallengeContent | null {
     try {
       return loadChallengeContent(track);
@@ -42,11 +36,9 @@ export class VerificationService {
       : null;
     if (!cert) throw new DomainError(404, 'CERTIFICATE_NOT_FOUND', 'Certificado não encontrado');
 
-    const signed = this.signedPayload(cert);
-    const valid = signed !== null;
     // Com a assinatura válida, o cabeçalho e a validade vêm do payload assinado, não das colunas (que o banco pode alterar).
-    const expiresAt = signed ? new Date(signed.expiresAt) : cert.expiresAt;
-    const status = certificateStatus({ expiresAt, revokedAt: cert.revokedAt }, valid, now);
+    const { signed, expiresAt, status } = resolveCertificate(cert, this.keys, now);
+    const valid = signed !== null;
     const { attempt } = cert;
     return {
       code: cert.code,

@@ -4,8 +4,7 @@ import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { verifyUrl } from './domain/payload';
-import { signedPayloadOf } from './domain/signed-payload';
-import { certificateStatus } from './domain/status';
+import { resolveCertificate } from './domain/status';
 import { SigningKeyService } from './signing-key.service';
 
 /** Certificado do usuário logado para a tela "Meu certificado" (CERT-01, CERT-04). */
@@ -23,11 +22,9 @@ export class MyCertificateService {
     if (!cert) throw new DomainError(404, 'CERTIFICATE_NOT_FOUND', 'Certificado não encontrado');
 
     // Mesma regra da verificação pública: o conteúdo vem do payload assinado, nunca das colunas do banco.
-    const signed = signedPayloadOf(cert, this.keys);
+    const { signed, status } = resolveCertificate(cert, this.keys, now);
     // `CertificateStatus` não tem "assinatura inválida": um certificado adulterado ou de outra chave é falha interna (500), não dado a exibir.
-    if (!signed) throw new Error(`Assinatura do certificado ${cert.code} não confere`);
-    const status = certificateStatus({ expiresAt: new Date(signed.expiresAt), revokedAt: cert.revokedAt }, true, now);
-    if (status === 'INVALID_SIGNATURE') throw new Error('Status inesperado');
+    if (!signed || status === 'INVALID_SIGNATURE') throw new Error(`Assinatura do certificado ${cert.code} não confere`);
 
     return {
       code: signed.code,

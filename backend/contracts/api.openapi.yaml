@@ -28,7 +28,8 @@ info:
     - **"current"** em `/attempts/current/...` é a tentativa ativa do usuário ou, se não houver,
       a última encerrada (para a tela de resultado).
     - **Idioma**: textos de conteúdo (questões, instruções, critérios, perguntas da IA) vêm no
-      idioma do `Accept-Language` (`pt*` → Português, senão Inglês; I18N-01, I18N-02).
+      idioma do `Accept-Language`: vale a tag de maior `q` (empate pela ordem; `q=0` é ignorado) e
+      `pt*` → Português, senão Inglês; sem o header, Inglês (I18N-01, I18N-02).
       Textos de interface e mensagens de erro são traduzidos pelo web a partir dos códigos.
 
     ## Mock
@@ -2575,7 +2576,7 @@ components:
     AcceptLanguage:
       name: Accept-Language
       in: header
-      description: '`pt*` → Português; qualquer outro → Inglês'
+      description: 'Vale a tag de maior `q` (empate pela ordem; `q=0` é ignorado): `pt*` → Português; qualquer outro, ou ausente → Inglês'
       schema: { type: string, examples: [pt-BR, en-US] }
     Page:
       name: page

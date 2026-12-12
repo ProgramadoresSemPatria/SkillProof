@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { verifyUrl } from '../certificates/domain/payload';
-import { certificateStatus } from '../certificates/domain/status';
+import { resolveCertificate } from '../certificates/domain/status';
+import { SigningKeyService } from '../certificates/signing-key.service';
 import { transition } from '../attempts/domain/attempt-state';
 import { currentAttempt } from '../attempts/user-state';
 import { DomainError } from '../common/domain-error';
@@ -29,6 +30,7 @@ export class ResultsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jobs: JobsService,
+    private readonly keys: SigningKeyService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -69,6 +71,8 @@ export class ResultsService {
       this.prisma.certificate.findUnique({ where: { attemptId: attempt.id } }),
     ]);
     const now = new Date();
+    // Status e validade pela fonte única (payload assinado + `revokedAt`), a mesma do certificado e da verificação.
+    const resolved = certificate && resolveCertificate(certificate, this.keys, now);
     const done = attempt.status === 'APPROVED' || attempt.status === 'FAILED';
     const scores: Record<StageName, number | null> = { THEORY: attempt.theoryScore, CHALLENGE: attempt.challengeScore, DEFENSE: attempt.defenseScore };
     const failedByFinal = attempt.status === 'FAILED' && attempt.finalScore !== null;
@@ -92,12 +96,12 @@ export class ResultsService {
       review: run?.review ? reviewSummary(run.review.score, storedCriteriaOf(run.review), locale) : null,
       defense: session?.evaluation ? evaluationView(session.evaluation as unknown as StoredEvaluation, locale) : null,
       cooldownUntil: attempt.status === 'FAILED' ? (user.cooldownUntil?.toISOString() ?? null) : null,
-      certificate: certificate && {
+      certificate: resolved && certificate && {
         code: certificate.code,
         track: attempt.track,
-        status: certificateStatus(certificate, true, now),
+        status: resolved.displayStatus,
         issuedAt: certificate.issuedAt.toISOString(),
-        expiresAt: certificate.expiresAt.toISOString(),
+        expiresAt: resolved.expiresAt.toISOString(),
         finalScore: attempt.finalScore,
         verifyUrl: verifyUrl(this.config.frontendOrigin, certificate.code),
       },

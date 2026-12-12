@@ -117,6 +117,15 @@ describe('T55 PDF do certificado', () => {
     expect((await download('pt', adminCookie)).status).toBe(200);
   });
 
+  it('CERT-04 admin rebaixado perde o acesso ao PDF alheio mesmo com o JWT antigo', async () => {
+    await prisma.user.update({ where: { email: 'admin@example.com' }, data: { role: 'USER' } });
+    try {
+      expect((await download('pt', adminCookie)).status).toBe(403);
+    } finally {
+      await prisma.user.update({ where: { email: 'admin@example.com' }, data: { role: 'ADMIN' } });
+    }
+  });
+
   describe('B3 status no PDF', () => {
     const textOf = async (lang: string) => pdfTextLines((await download(lang)).body as Buffer).join('\n');
     const restore = async () => {
