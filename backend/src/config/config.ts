@@ -69,7 +69,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   const cookieSecure = cookieSecureRaw === 'true';
 
-  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret, env.CERT_SIGNING_KEY);
+  const publicApiUrl = (env.PUBLIC_API_URL ?? `http://localhost:${port}`).replace(/\/+$/, '');
+  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret, env.CERT_SIGNING_KEY, publicApiUrl);
 
   // Chave AES-256-GCM do token do GitHub (GH-02): 32 bytes em base64.
   const tokenKey = Buffer.from(required(env, 'GITHUB_TOKEN_KEY'), 'base64');
@@ -106,7 +107,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     llmCostCeilingMicros: Math.round(ceilingUsd * 1_000_000),
     challenge: {
       templateOwner: env.CHALLENGE_TEMPLATE_OWNER ?? 'matheuscostabeber',
-      publicApiUrl: (env.PUBLIC_API_URL ?? `http://localhost:${port}`).replace(/\/+$/, ''),
+      publicApiUrl,
     },
     certSigning,
     jobsRetryDelaysSeconds: retryDelays,

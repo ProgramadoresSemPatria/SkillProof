@@ -201,6 +201,62 @@ describe('T37 provisionar o desafio', () => {
     expect(failed.repoName).toBeNull();
   });
 
+  it('CHAL-02 a branch do repo novo ainda não existe (404): o job é repetido e a provisão termina READY, sem pausar a tentativa', async () => {
+    await connectGithub();
+    const capture = mockProvision({ branchMisses: 2 });
+
+    await start();
+    const ready = await until('READY');
+
+    expect(ready.baseSha).toBe(CONFIG_COMMIT);
+    expect(capture.calls.filter((c) => c === 'generate')).toHaveLength(1);
+    expect(await prisma.adminAlert.count()).toBe(0);
+    expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } })).status).toBe('CHALLENGE');
+  });
+
+  it('CHAL-06 a branch nunca aparece: esgota os retries, a provisão falha com o erro, sem prazo e sem pausar a tentativa', async () => {
+    await connectGithub();
+    mockProvision({ branchMisses: 4 });
+
+    await start();
+    const failed = await until('FAILED');
+
+    expect(failed.provisionError).toBe('GITHUB_UNAVAILABLE: Branch not found');
+    expect(failed.deadlineAt).toBeNull();
+    expect(await prisma.adminAlert.count()).toBe(0);
+    expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } })).status).toBe('CHALLENGE');
+  });
+
+  describe('PUBLIC_API_URL em localhost (dev sem túnel)', () => {
+    const original = process.env.PUBLIC_API_URL;
+
+    beforeAll(async () => {
+      await app.close();
+      process.env.PUBLIC_API_URL = 'http://localhost:3001';
+      app = await createApp();
+      await app.init();
+    });
+
+    afterAll(async () => {
+      await app.close();
+      process.env.PUBLIC_API_URL = original;
+      app = await createApp();
+      await app.init();
+    });
+
+    it('CHAL-04 CHAL-21 não tenta criar o webhook, que o GitHub recusaria, e a provisão termina READY', async () => {
+      await connectGithub();
+      const capture = mockProvision();
+
+      await start();
+      const ready = await until('READY');
+
+      expect(capture.calls).not.toContain('webhook');
+      expect(ready.webhookId).toBeNull();
+      expect(ready.deadlineAt).not.toBeNull();
+    });
+  });
+
   it('CHAL-06 "tentar de novo" só vale com a provisão falha', async () => {
     await connectGithub();
     mockProvision();
