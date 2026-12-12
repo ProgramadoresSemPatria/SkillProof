@@ -851,6 +851,10 @@
       "defense": "Defesa técnica por critério",
       "challenge": "Code challenge",
       "review": "Revisão de código pela IA"
+    },
+    "corrupted": {
+      "title": "Não foi possível montar o seu resultado.",
+      "body": "Um dado da sua avaliação está em formato inválido. Tentar de novo não resolve: fale com a equipe do Skillproof para corrigirmos."
     }
   },
   "Paused": {

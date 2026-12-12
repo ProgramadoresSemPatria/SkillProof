@@ -851,6 +851,10 @@
       "defense": "Technical defense by criterion",
       "challenge": "Code challenge",
       "review": "AI code review"
+    },
+    "corrupted": {
+      "title": "We could not build your result.",
+      "body": "A piece of your assessment data is in an invalid format. Trying again will not fix it: contact the Skillproof team so we can correct it."
     }
   },
   "Paused": {
