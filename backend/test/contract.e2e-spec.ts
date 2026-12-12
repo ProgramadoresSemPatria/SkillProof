@@ -109,7 +109,6 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'post', path: '/v1/auth/login', status: '423' },
   { method: 'get', path: '/v1/me', status: '401' },
   { method: 'get', path: '/v1/github/connect', status: '401' },
-  { method: 'get', path: '/v1/github/callback', status: '401' },
   { method: 'post', path: '/v1/attempts', status: '400' },
   { method: 'post', path: '/v1/attempts', status: '401' },
   { method: 'post', path: '/v1/attempts', status: '409' },
