@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { loadChallengeContent } from '../review/challenge-content';
 import { decodeProvisionError, fillSteps, pickVariant, seedFrom } from './domain/provision';
 import { PASS_MARK, POINTS_PER_STEP } from '../results/domain/scores';
+import { pipelineOf } from './domain/pipeline';
 import { challengeStatus, stepState, submissionView } from './domain/step-submission';
 import { timing } from '../config/domain/timing';
 import { GithubService } from '../github/github.service';
@@ -206,8 +207,10 @@ export class ChallengeService {
       provisionError: decodeProvisionError(run.provisionError),
       currentStep: status === 'IN_PROGRESS' ? run.currentStep : null,
       steps,
-      // shortcut: `pipeline` (só informativo) não é gravado; a decisão da etapa vem do envio. Guardar o workflow_run se o web pedir.
-      lastPush: lastPush ? { sha: lastPush.sha, receivedAt: lastPush.receivedAt.toISOString(), afterDeadline: lastPush.afterDeadline, pipeline: null } : null,
+      // `pipeline` só informa: vem dos envios do SHA do último push, nunca decide etapa (CHAL-12). O `workflow_run` não é gravado.
+      lastPush: lastPush
+        ? { sha: lastPush.sha, receivedAt: lastPush.receivedAt.toISOString(), afterDeadline: lastPush.afterDeadline, pipeline: pipelineOf(submissions.filter((s) => s.sha === lastPush.sha)) }
+        : null,
       closed: run.closedAt
         ? {
             reason: (closing?.data as { reason?: string } | null)?.reason ?? 'DEADLINE',

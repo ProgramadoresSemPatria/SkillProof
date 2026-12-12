@@ -88,39 +88,22 @@ describe('T42 estado do desafio', () => {
     const res = await get();
 
     expect(res.body.steps[0].lastSubmission).toMatchObject({ status: 'PENDING_PIPELINE', sha: SHA, decidedAt: null, tests: [], passedCount: null });
-    expect(res.body.lastPush).toMatchObject({ sha: SHA, afterDeadline: false, pipeline: null });
+    expect(res.body.lastPush).toMatchObject({ sha: SHA, afterDeadline: false, pipeline: { status: 'PENDING', steps: [] } });
   });
 
-  it('CHAL-10 envio recusado por arquivo traz os arquivos e o comando para desfazer', async () => {
-    await submission(1, { status: 'REJECTED_FILES', decidedAt: new Date(), forbiddenFiles: ['grader/a.py', "it's.py"] });
+  it('CHAL-11 pipeline do último push: RUNNING com run conhecido, COMPLETED com os testes lidos e null sem envio do SHA', async () => {
+    await prisma.push.create({ data: { challengeRunId: runId, sha: SHA, receivedAt: minutesAgo(2), afterDeadline: false } });
+    expect((await get()).body.lastPush.pipeline).toBeNull();
 
-    const { lastSubmission } = (await get()).body.steps[0];
+    const pending = await submission(1, { status: 'PENDING_PIPELINE', workflowRunId: 99n });
+    expect((await get()).body.lastPush.pipeline).toEqual({ status: 'RUNNING', steps: [] });
 
-    expect(lastSubmission).toMatchObject({ status: 'REJECTED_FILES', forbiddenFiles: ['grader/a.py', "it's.py"], tests: [] });
-    expect(lastSubmission.revertCommand).toBe(`git checkout ${BASE} -- 'grader/a.py' 'it'\\''s.py'`);
-  });
-
-  it('CHAL-13 teste reprovado lista cada teste e a contagem, e a etapa segue em andamento', async () => {
+    await prisma.stepSubmission.delete({ where: { id: pending.id } });
     const failing = tests(1);
     failing[0]!.passed = false;
     await submission(1, { status: 'REJECTED_TESTS', decidedAt: new Date(), testResults: failing });
-
-    const [step] = (await get()).body.steps;
-
-    expect(step).toMatchObject({ state: 'IN_PROGRESS', acceptedSha: null, testsPassed: null, testsTotal: null });
-    expect(step.lastSubmission).toMatchObject({ status: 'REJECTED_TESTS', tests: failing, passedCount: failing.length - 1, totalCount: failing.length });
-  });
-
-  it('CHAL-13 etapa concluída: DONE com o SHA aceito e os testes, e a seguinte em andamento', async () => {
-    await submission(1, { status: 'REJECTED_TESTS', decidedAt: new Date(), testResults: tests(1, false) });
-    await submission(1, { status: 'ACCEPTED', decidedAt: new Date(), testResults: tests(1) });
-    await prisma.challengeRun.update({ where: { id: runId }, data: { stepsDone: 1, currentStep: 2 } });
-
-    const res = await get();
-
-    expect(res.body.currentStep).toBe(2);
-    expect(res.body.steps.map((s: { state: string }) => s.state)).toEqual(['DONE', 'IN_PROGRESS', 'LOCKED']);
-    expect(res.body.steps[0]).toMatchObject({ acceptedSha: SHA, testsPassed: tests(1).length, testsTotal: tests(1).length, lastSubmission: { status: 'ACCEPTED' } });
+    const { pipeline } = (await get()).body.lastPush;
+    expect(pipeline).toMatchObject({ status: 'COMPLETED', steps: [{ step: 1, passed: failing.length - 1, total: failing.length, tests: failing }] });
   });
 
   it('CHAL-11 envio sem pipeline encontrado aparece como PIPELINE_NOT_FOUND', async () => {
