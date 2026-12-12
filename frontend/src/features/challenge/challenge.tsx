@@ -3,8 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useGithubReturn } from '@/hooks/use-github-return';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import type { GithubReturn } from '@/lib/github';
 import { notifyError } from '@/lib/notify';
 import { ClosedView } from './closed-view';
 import { CHALLENGE_POLL_MS } from './poll';
@@ -21,6 +23,10 @@ const RESULT_HREF = '/attempt/result';
 
 /** Repositório em criação, análise em andamento ou envio esperando o pipeline: o servidor muda, o web só acompanha. */
 function isTransient(state: ChallengeState): boolean {
+  // Tentativa pausada (ATT-09, ATT-10): nada muda sozinho até o admin retomar, e `CLOSED` pausado não termina a análise.
+  if (state.paused) {
+    return false;
+  }
   if (state.status === 'PROVISIONING' || state.status === 'CLOSED') {
     return true;
   }
@@ -40,8 +46,11 @@ function leaveTarget(state: ChallengeState): string | null {
 /** Mensagem do toast de erro, por etapa da tela do desafio. */
 type ActionErrorKey = 'terms.actionError' | 'provision.actionError' | 'steps.actionError' | 'steps.githubUnavailable';
 
-/** 409 de quem agiu sobre um estado velho (etapa que já não é a atual, desafio que já mudou): recarregar corrige. */
-const STALE_STATE_CODES = new Set(['STEP_NOT_CURRENT', 'INVALID_TRANSITION']);
+/**
+ * 409 de quem agiu sobre um estado velho (etapa que já não é a atual, desafio que já mudou, tentativa que foi
+ * pausada): recarregar corrige, e a tela mostra o estado novo.
+ */
+const STALE_STATE_CODES = new Set(['STEP_NOT_CURRENT', 'INVALID_TRANSITION', 'ATTEMPT_PAUSED']);
 
 function problemCode(error: unknown): string | undefined {
   return (error as { code?: string } | undefined)?.code;
@@ -61,8 +70,9 @@ interface ActionRefused {
  * Carrega o estado do desafio e escolhe a tela pelo que a API devolve (CHAL-01..06, CHAL-09..13, CHAL-17, CHAL-24).
  * Nota, prazo e decisão de cada etapa são do servidor: o web só mostra e pede as ações.
  */
-export function Challenge() {
+export function Challenge({ github }: { github?: GithubReturn }) {
   const t = useTranslations('Challenge');
+  useGithubReturn(github);
   const router = useRouter();
   const [state, setState] = useState<ChallengeState | null>(null);
   const [failed, setFailed] = useState(false);
@@ -73,6 +83,9 @@ export function Challenge() {
   const latestLoad = useRef(0);
   // Cada rodada de consulta em segundo plano, com ou sem erro, agenda a próxima.
   const [polls, setPolls] = useState(0);
+  // `finish` só enfileira o encerramento (202) e pode devolver o desafio ainda `IN_PROGRESS`: guarda a tentativa
+  // finalizada para seguir consultando até o servidor encerrar. Atrelado a `tryNumber`, não vaza para a refação.
+  const [finishedTry, setFinishedTry] = useState<number | null>(null);
 
   /** Lê o estado; em segundo plano, a falha de rede é ignorada e o estado anterior fica. */
   const load = useCallback(
@@ -111,7 +124,9 @@ export function Challenge() {
     void load();
   }, [load]);
 
-  const transient = state ? isTransient(state) : false;
+  const closing =
+    state !== null && state.status === 'IN_PROGRESS' && !state.paused && finishedTry === state.tryNumber;
+  const transient = state ? isTransient(state) || closing : false;
   useEffect(() => {
     if (!transient) {
       return;
@@ -192,6 +207,9 @@ export function Challenge() {
   const finish = () =>
     run(async () => {
       const { data, error, response } = await browserApi().POST('/v1/attempts/current/challenge/finish');
+      if (data) {
+        setFinishedTry(data.tryNumber);
+      }
       return data ?? (isStaleState(response, error) ? 'reload' : null);
     }, 'steps.actionError');
 
@@ -231,6 +249,7 @@ export function Challenge() {
         <StepsView
           state={state}
           pending={pending}
+          closing={closing}
           onSubmit={(step) => void submitStep(step)}
           onFinish={() => void finish()}
           onExpire={() => void load(true)}
