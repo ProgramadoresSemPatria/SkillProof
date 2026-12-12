@@ -251,7 +251,10 @@ export class TheoryService {
     const where = { id: session.attemptId, status: 'THEORY' as const };
     if (score >= PASS_MARK) {
       const next = transition({ status: 'THEORY' }, 'THEORY_PASSED');
-      if (next.ok) await tx.attempt.updateMany({ where, data: { status: next.state.status, theoryScore: score } });
+      if (!next.ok) return;
+      const { count } = await tx.attempt.updateMany({ where, data: { status: next.state.status, theoryScore: score } });
+      // VER-09: só a aprovação vira evento; só `score` é público (verification/domain/evidence.ts).
+      if (count === 1) await tx.timelineEvent.create({ data: { attemptId: session.attemptId, kind: 'THEORY_DONE', at: now, data: { score } } });
       return;
     }
     const failure = registerStageFailure('THEORY', session.tryNumber, timing(this.config.demoMode), now);
