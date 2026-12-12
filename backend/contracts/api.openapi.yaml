@@ -268,6 +268,7 @@ x-fixtures:
       - { kind: STEP_ACCEPTED, at: '2026-12-12T14:52:00Z', data: { step: 1, sha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6 } }
       - { kind: STEP_ACCEPTED, at: '2026-12-12T15:19:00Z', data: { step: 2, sha: 8d24f31c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b } }
       - { kind: STEP_ACCEPTED, at: '2026-12-12T15:33:00Z', data: { step: 3, sha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f } }
+      - { kind: CHALLENGE_CLOSED, at: '2026-12-12T15:34:00Z', data: { reason: FINISHED, finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f, stepsDone: 3 } }
       - { kind: DEFENSE_DONE, at: '2026-12-12T15:41:00Z', data: { score: 86 } }
       - { kind: CERT_ISSUED, at: '2026-12-12T15:44:00Z', data: null }
 
@@ -3405,7 +3406,12 @@ components:
         at: { type: string, format: date-time }
         data:
           type: [object, 'null']
-          description: 'Dados do evento, só os campos permitidos de cada tipo: `score`, `step`, `sha`, `track`'
+          description: |
+            Dados do evento. Na verificação pública (VER-11) saem só estes campos, e só com valor simples:
+            `ATTEMPT_STARTED` e `CERT_ISSUED` → `track`; `THEORY_DONE` e `DEFENSE_DONE` → `score`;
+            `STEP_ACCEPTED` → `step`, `sha`; `CHALLENGE_CLOSED` → `reason` (`FINISHED` ou `DEADLINE`), `finalSha`,
+            `stepsDone`; `REPO_CREATED` → nenhum (`data: null`, o repositório está em `challenge.repoUrl`).
+            Nunca vão questões da teoria nem sinais de integridade. No detalhe do admin o `data` vem completo.
           additionalProperties: true
 
     # ---------------------------------------------------------- admin
