@@ -1507,7 +1507,8 @@ paths:
       summary: Estado da defesa, conversa e pergunta atual (DEF-01, DEF-03..06, DEF-13)
       description: |
         Aplica os vencimentos antes de responder (DEF-02, DEF-06). Enquanto a IA gera a próxima
-        pergunta, `current` é `null` e `generatingQuestion` é `true`.
+        pergunta, `current` é `null` e `generatingQuestion` é `true`. Com a tentativa em `PAUSED`
+        (ATT-09, ATT-10), `current.deadlineAt` vem `null`, como os demais prazos da etapa.
       responses:
         '200':
           description: Estado da defesa
@@ -1533,6 +1534,26 @@ paths:
                     serverTime: '2026-12-12T15:35:20Z'
                 defesa:
                   $ref: '#/components/examples/defense-defesa'
+                defesa-pausada-respondendo:
+                  summary: Tentativa pausada com uma pergunta aberta (ATT-10); o prazo vem `null`, o tempo congelado está em `GET /v1/me`
+                  value:
+                    status: IN_PROGRESS
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current:
+                      index: 3
+                      question: Seu retriever descarta trechos com score abaixo de 0,72. O que acontece com perguntas muito curtas, como “reembolso?”, e como você calibraria esse valor?
+                      anchor: { path: src/retriever.py, startLine: 40, endLine: 43 }
+                      deadlineAt: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: null
+                    serverTime: '2026-12-12T15:41:00Z'
                 avaliando-defesa:
                   value:
                     status: EVALUATING
@@ -3086,9 +3107,13 @@ components:
         anchor:
           $ref: '#/components/schemas/CodeAnchor'
         deadlineAt:
-          type: string
+          type: [string, 'null']
           format: date-time
-          description: 4 min por resposta (DEF-05)
+          description: |
+            Prazo desta resposta (DEF-05): 4 min no modo normal e 60 s no demo (`GET /v1/config` →
+            `timing.defenseAnswerSeconds`). `null` com a tentativa em `PAUSED` (ATT-10): o prazo fica
+            congelado e o tempo que restava está em `GET /v1/me` → `activeAttempt.paused.frozenRemainingSeconds`.
+            A pergunta continua em `current`, só sem relógio; a resposta é recusada com `409 ATTEMPT_PAUSED`.
 
     DefenseTurn:
       type: object
