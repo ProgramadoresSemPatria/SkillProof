@@ -213,7 +213,10 @@ describe('T40 pipeline em andamento e não encontrado', () => {
 
       // O payload jura que terminou com 100 pontos; o GitHub diz que ainda roda.
       const res = await webhook('workflow_run', { action: 'in_progress', score: 100, pipeline: { status: 'COMPLETED', steps: [] }, workflow_run: { head_sha: SHA, conclusion: 'success', status: 'completed' } });
-      const saved = await waitFor(async () => (await stored()).pipeline && (await stored()));
+      const saved = await waitFor(async () => {
+        const push = await stored();
+        return push.pipeline ? push : null;
+      });
 
       expect(res.status).toBe(202);
       expect(saved.pipeline).toEqual({ status: 'RUNNING', steps: [] });

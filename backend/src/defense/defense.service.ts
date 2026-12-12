@@ -386,7 +386,11 @@ export class DefenseService {
         answeredAt,
         expired,
       })),
-      current: open && session.answerDeadlineAt ? { index: open.index, question: open.question, anchor: open.anchor, deadlineAt: session.answerDeadlineAt.toISOString() } : null,
+      // ATT-10: pausada, o prazo fica congelado e vem `null` (o tempo que restava está em `GET /v1/me`); a pergunta continua visível.
+      current:
+        open && session.answerDeadlineAt
+          ? { index: open.index, question: open.question, anchor: open.anchor, deadlineAt: attempt.status === 'PAUSED' ? null : session.answerDeadlineAt.toISOString() }
+          : null,
       generatingQuestion: status === 'IN_PROGRESS' && !open,
       rubric: DEFENSE_RUBRIC.map(({ id, label, weight }) => ({ id, label: label[locale], weight })),
       result,

@@ -203,4 +203,22 @@ describe('T50 conduzir a defesa', () => {
 
     expect((await waitQuestion(1)).current.question).toBe('Pergunta 1 sobre o código?');
   });
+
+  it('ATT-10 com a tentativa pausada a pergunta segue visível e o prazo vem null; ao retomar volta o prazo', async () => {
+    await begin();
+    nockAi().post('/v1/defense/question').reply(200, questionResponse(1));
+    await start();
+    const open = await waitQuestion(1);
+    expect(typeof open.current.deadlineAt).toBe('string');
+
+    await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'PAUSED', pausedFrom: 'DEFENSE' } });
+    const paused = await get();
+
+    expect(paused.status).toBe(200);
+    expect(paused.body).toMatchObject({ status: 'IN_PROGRESS', current: { index: 1, question: 'Pergunta 1 sobre o código?', deadlineAt: null } });
+    expect((await answer(1)).body).toMatchObject({ code: 'ATTEMPT_PAUSED' });
+
+    await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'DEFENSE', pausedFrom: null } });
+    expect(typeof (await get()).body.current.deadlineAt).toBe('string');
+  });
 });
