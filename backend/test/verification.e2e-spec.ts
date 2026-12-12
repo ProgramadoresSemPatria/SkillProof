@@ -239,6 +239,20 @@ describe('T56 verificação pública', () => {
     expect(res.body).toMatchObject({ code, status: 'VALID', name: 'Ana Ribeiro', finalScore: 83, signature: { valid: true }, evidence: null });
   });
 
+  it.each([
+    ['avaliação da defesa', () => prisma.defenseSession.updateMany({ where: { attemptId }, data: { evaluation: { score: 'x' } } })],
+    ['turnos da defesa', () => prisma.defenseSession.updateMany({ where: { attemptId }, data: { turns: { nao: 'lista' } } })],
+    ['critérios do code review', () => prisma.codeReview.updateMany({ where: { challengeRun: { attemptId } }, data: { criteria: { items: 'x' } } })],
+    ['respostas da teoria', () => prisma.theorySession.updateMany({ where: { attemptId }, data: { answers: { nao: 'lista' } } })],
+  ])('VER-13 %s em formato inválido não derruba a verificação: cabeçalho com evidence null', async (_name, corrupt) => {
+    await corrupt();
+
+    const res = await verify();
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ code, status: 'VALID', signature: { valid: true }, evidence: null });
+  });
+
   it('VER-10 da teoria mostra só a nota e a contagem, nunca as questões', async () => {
     const res = await verify();
 
