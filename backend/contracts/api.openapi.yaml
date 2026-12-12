@@ -1940,7 +1940,9 @@ paths:
       description: |
         Sem login. A cada acesso a API recalcula o hash do payload e confere a assinatura.
         Nunca devolve questões da teoria (VER-10) nem sinais de integridade (VER-11).
-        Tudo vem do banco: a resposta não muda se o repositório for apagado (VER-13).
+        Tudo vem do banco: a resposta não muda se o repositório for apagado (VER-13). Se algum JSON
+        gravado das evidências (teoria, revisão, defesa) está em formato inválido, a página não cai: devolve
+        o cabeçalho com `evidence: null` e o erro vai para o log do servidor, só com ids.
       security: []
       parameters:
         - $ref: '#/components/parameters/CertificateCode'
@@ -2438,6 +2440,7 @@ components:
 
     ErrorCode:
       type: string
+      description: '`DATA_CORRUPTED` (500): dado gravado pela API em formato inválido; não é falha passageira, então o web não deve oferecer "tentar de novo"'
       enum:
         - VALIDATION_FAILED
         - PASSWORD_TOO_SHORT
@@ -2463,6 +2466,7 @@ components:
         - TURN_INDEX_MISMATCH
         - CERTIFICATE_NOT_FOUND
         - ALREADY_REVOKED
+        - DATA_CORRUPTED
         - INVALID_WEBHOOK_SIGNATURE
         - SERVICE_UNAVAILABLE
 
