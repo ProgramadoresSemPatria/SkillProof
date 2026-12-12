@@ -966,8 +966,8 @@ paths:
 
         **Tentativa pausada (ATT-09, ATT-10).** Com a tentativa em `PAUSED`, `paused` vem
         preenchido (mesmo formato de `GET /v1/me` → `activeAttempt.paused`) e `pausedFrom` diz de
-        que estado ela saiu (`CHALLENGE` ou `ANALYZING`). `status` **não** muda: segue o do
-        desafio (`IN_PROGRESS`, ou `CLOSED` quando a pausa veio da análise), então o cliente deve
+        que estado ela saiu: só estados assíncronos pausam (ATT-08), então no desafio é `ANALYZING` (teto de custo da análise) ou, com a pausa vinda de etapas posteriores, `DEFENSE`/`EVALUATING`. `CHALLENGE` não é pausável pela máquina de estados; a API trata o caso de forma defensiva (sem execução: `NOT_STARTED` com `paused`). `status` **não** muda: segue o do
+        desafio (`CLOSED` quando a pausa veio da análise; `PASSED`/`FAILED` quando veio da defesa ou da avaliação), então o cliente deve
         olhar `paused` antes de oferecer ações. Pausado, `deadlineAt` é `null` e os envios e o
         `finish` respondem `409 ATTEMPT_PAUSED`. `paused = null` fora da pausa.
 
@@ -1327,35 +1327,6 @@ paths:
                     pausedFrom: null
                     paused: null
                     serverTime: '2026-12-12T15:30:00Z'
-                desafio-pausado:
-                  summary: Tentativa pausada durante o desafio (ATT-09, ATT-10). `status` segue `IN_PROGRESS`; o cliente checa `paused`. Prazo `null`, envios e finalizar respondem 409 `ATTEMPT_PAUSED`
-                  value:
-                    status: IN_PROGRESS
-                    tryNumber: 1
-                    maxTries: 2
-                    githubLogin: anaribeiro
-                    repo: *challenge-repo
-                    variant: 7f3k
-                    deadlineAt: null
-                    provisionError: null
-                    currentStep: 2
-                    steps:
-                      - *challenge-step-1-done
-                      - number: 2
-                        title: Resposta com citações
-                        instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
-                        allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
-                        state: IN_PROGRESS
-                        acceptedSha: null
-                        testsPassed: null
-                        testsTotal: null
-                        lastSubmission: null
-                      - *challenge-step-3-locked
-                    lastPush: null
-                    closed: null
-                    pausedFrom: CHALLENGE
-                    paused: { since: '2026-12-12T14:50:00Z', frozenRemainingSeconds: 2760 }
-                    serverTime: '2026-12-12T14:58:00Z'
                 desafio-encerrado-pausado:
                   summary: A análise do código estourou o teto de custo de IA e a tentativa foi pausada. `status` segue `CLOSED`; sem `paused` o cliente ficaria esperando a análise para sempre
                   value:
@@ -2996,7 +2967,7 @@ components:
             - $ref: '#/components/schemas/ChallengeClosed'
             - type: 'null'
         pausedFrom:
-          description: Estado de onde a tentativa foi pausada (`CHALLENGE` ou `ANALYZING`); `null` fora da pausa
+          description: Estado de onde a tentativa foi pausada (`ANALYZING`, `DEFENSE` ou `EVALUATING`; ATT-08); `null` fora da pausa. O `status` do desafio sai desse estado
           oneOf:
             - $ref: '#/components/schemas/AttemptStatus'
             - type: 'null'
