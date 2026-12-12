@@ -38,7 +38,24 @@ function leaveTarget(state: ChallengeState): string | null {
 }
 
 /** Mensagem do toast de erro, por etapa da tela do desafio. */
-type ActionErrorKey = 'terms.actionError' | 'provision.actionError' | 'steps.actionError';
+type ActionErrorKey = 'terms.actionError' | 'provision.actionError' | 'steps.actionError' | 'steps.githubUnavailable';
+
+/** 409 de quem agiu sobre um estado velho (etapa que já não é a atual, desafio que já mudou): recarregar corrige. */
+const STALE_STATE_CODES = new Set(['STEP_NOT_CURRENT', 'INVALID_TRANSITION']);
+
+function problemCode(error: unknown): string | undefined {
+  return (error as { code?: string } | undefined)?.code;
+}
+
+function isStaleState(response: Response, error: unknown): boolean {
+  const code = problemCode(error);
+  return response.status === 409 && code !== undefined && STALE_STATE_CODES.has(code);
+}
+
+/** A API recusou a ação por um motivo que merece mensagem própria, em vez da genérica da etapa. */
+interface ActionRefused {
+  errorKey: ActionErrorKey;
+}
 
 /**
  * Carrega o estado do desafio e escolhe a tela pelo que a API devolve (CHAL-01..06, CHAL-09..13, CHAL-17, CHAL-24).
@@ -65,11 +82,13 @@ export function Challenge() {
         setFailed(false);
       }
       try {
-        const { data, response } = await browserApi().GET('/v1/attempts/current/challenge');
+        const { data, error, response } = await browserApi().GET('/v1/attempts/current/challenge');
         if (id !== latestLoad.current) {
           return;
         }
-        if (response.status === 404) {
+        // 404: sem tentativa ativa. 409 `STAGE_NOT_AVAILABLE`: a tentativa ainda não chegou ao desafio. Nos dois
+        // casos o dashboard leva a pessoa à etapa em que ela está.
+        if (response.status === 404 || (response.status === 409 && problemCode(error) === 'STAGE_NOT_AVAILABLE')) {
           router.replace(DASHBOARD_HREF);
           return;
         }
@@ -112,9 +131,13 @@ export function Challenge() {
 
   /**
    * Roda uma ação; `action` devolve o estado novo, ou `null` quando a API recusou. `errorKey` escolhe a
-   * mensagem do toast: cada etapa da tela (termo, criação do repositório, envio) tem a sua.
+   * mensagem do toast: cada etapa da tela (termo, criação do repositório, envio) tem a sua, e a ação pode
+   * trocá-la devolvendo `{ errorKey }` para um motivo específico.
    */
-  async function run(action: () => Promise<ChallengeState | null | 'reload'>, errorKey: ActionErrorKey) {
+  async function run(
+    action: () => Promise<ChallengeState | ActionRefused | null | 'reload'>,
+    errorKey: ActionErrorKey,
+  ) {
     if (pending) {
       return;
     }
@@ -123,6 +146,8 @@ export function Challenge() {
       const next = await action();
       if (next === 'reload') {
         await load(true);
+      } else if (next && 'errorKey' in next) {
+        notifyError(t(next.errorKey));
       } else if (next) {
         // A resposta da ação é mais nova que qualquer consulta que ainda esteja voando.
         latestLoad.current += 1;
@@ -139,31 +164,35 @@ export function Challenge() {
 
   const start = () =>
     run(async () => {
-      const { data } = await browserApi().POST('/v1/attempts/current/challenge/start', {
+      const { data, error, response } = await browserApi().POST('/v1/attempts/current/challenge/start', {
         body: { acceptTerms: true },
       });
-      return data ?? null;
+      return data ?? (isStaleState(response, error) ? 'reload' : null);
     }, 'terms.actionError');
 
   const retryProvision = () =>
     run(async () => {
-      const { data } = await browserApi().POST('/v1/attempts/current/challenge/retry-provision');
-      return data ?? null;
+      const { data, error, response } = await browserApi().POST('/v1/attempts/current/challenge/retry-provision');
+      return data ?? (isStaleState(response, error) ? 'reload' : null);
     }, 'provision.actionError');
 
   const submitStep = (step: number) =>
     run(async () => {
-      const { data } = await browserApi().POST('/v1/attempts/current/challenge/steps/{n}/submit', {
+      const { data, error, response } = await browserApi().POST('/v1/attempts/current/challenge/steps/{n}/submit', {
         params: { path: { n: step } },
       });
+      // 503: sem push registrado e o GitHub não respondeu (CHAL-21); nada foi gasto, então reenviar é seguro.
+      if (response.status === 503) {
+        return { errorKey: 'steps.githubUnavailable' };
+      }
       // A resposta é só o envio; o estado da etapa vem da consulta.
-      return data ? 'reload' : null;
+      return data || isStaleState(response, error) ? 'reload' : null;
     }, 'steps.actionError');
 
   const finish = () =>
     run(async () => {
-      const { data } = await browserApi().POST('/v1/attempts/current/challenge/finish');
-      return data ?? null;
+      const { data, error, response } = await browserApi().POST('/v1/attempts/current/challenge/finish');
+      return data ?? (isStaleState(response, error) ? 'reload' : null);
     }, 'steps.actionError');
 
   if (failed) {

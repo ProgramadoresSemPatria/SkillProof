@@ -635,7 +635,8 @@
         "confirmButton": "Confirm and finish",
         "back": "Back"
       },
-      "actionError": "Could not complete the action. Try again."
+      "actionError": "Could not complete the action. Try again.",
+      "githubUnavailable": "GitHub did not respond and nothing was spent. Try submitting again in a moment."
     },
     "decision": {
       "filesTitle": "Submission rejected: {count, plural, one {# file} other {# files}} outside the scope of step {step}",

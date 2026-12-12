@@ -361,6 +361,52 @@ describe('tela do code challenge', () => {
     );
   });
 
+  it('CHAL-21 503 ao enviar sem push avisa que o GitHub não respondeu e deixa reenviar', async () => {
+    serve(CODE_CHALLENGE, { '/steps/2/submit': () => problem(503, 'SERVICE_UNAVAILABLE') });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Enviar etapa 2/ }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'O GitHub não respondeu e nada foi gasto.',
+        expect.objectContaining({ description: 'Tente enviar de novo em instantes.' }),
+      ),
+    );
+    expect(screen.getByRole('button', { name: /Enviar etapa 2/ })).toBeEnabled();
+  });
+
+  it('com as 3 etapas aceitas some o "Enviar etapa" e sobra o "Finalizar desafio"', async () => {
+    serve({
+      ...CODE_CHALLENGE,
+      currentStep: 3,
+      steps: [STEP_1_DONE, { ...STEP_1_DONE, number: 2 }, { ...STEP_1_DONE, number: 3 }],
+    });
+    await renderChallenge();
+
+    expect(await screen.findByRole('button', { name: 'Finalizar desafio' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Enviar etapa/ })).not.toBeInTheDocument();
+  });
+
+  it('409 STEP_NOT_CURRENT ao enviar recarrega o estado em vez de mostrar erro', async () => {
+    const server = serve(CODE_CHALLENGE, { '/steps/2/submit': () => problem(409, 'STEP_NOT_CURRENT') });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Enviar etapa 2/ }));
+    server.set(AGUARDANDO_PIPELINE);
+
+    expect(await screen.findByText('Aguardando pipeline')).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('409 STAGE_NOT_AVAILABLE (tentativa ainda na teoria) volta ao dashboard, sem tela de erro', async () => {
+    fetchMock.mockResolvedValue(problem(409, 'STAGE_NOT_AVAILABLE'));
+    await renderChallenge();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('erro ao enviar a etapa mostra a mensagem do envio em toast', async () => {
     serve(CODE_CHALLENGE, { '/steps/2/submit': () => problem(500, 'INTERNAL') });
     await renderChallenge();

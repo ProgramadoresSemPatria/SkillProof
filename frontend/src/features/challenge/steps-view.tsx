@@ -315,14 +315,17 @@ export function StepsView({ state, pending, onSubmit, onFinish, onExpire }: Step
 
           {/* Em computador as ações ficam coladas no fim da janela, para o botão de enviar não sair da tela. */}
           <div className="flex flex-col gap-4 lg:sticky lg:bottom-0 lg:z-10 lg:-mb-8 lg:bg-canvas lg:pt-2 lg:pb-8">
-            <button
-              type="button"
-              onClick={() => onSubmit(current.number)}
-              disabled={pending || waitingPipeline || confirming}
-              className={PRIMARY_BUTTON}
-            >
-              {t('submit', { step: current.number })}
-            </button>
+            {/* Com a última etapa aceita não há o que enviar: sobra "Finalizar" (o servidor responderia 409). */}
+            {current.state === 'DONE' ? null : (
+              <button
+                type="button"
+                onClick={() => onSubmit(current.number)}
+                disabled={pending || waitingPipeline || confirming}
+                className={PRIMARY_BUTTON}
+              >
+                {t('submit', { step: current.number })}
+              </button>
+            )}
 
             {confirming ? (
               <div className="rounded-card border border-warn-border bg-warn-bg p-5">
