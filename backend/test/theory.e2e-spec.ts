@@ -178,6 +178,32 @@ describe('T32 T33 fluxo e vencimento da teoria', () => {
     expect((await start()).status).toBe(409);
   });
 
+  it('VER-09 aprovar a teoria grava um THEORY_DONE com a nota, na mesma transição para CHALLENGE', async () => {
+    await start();
+    await answerAll(9);
+
+    const events = await prisma.timelineEvent.findMany({ where: { attemptId, kind: 'THEORY_DONE' } });
+
+    expect(events).toHaveLength(1);
+    expect(events[0]?.data).toEqual({ score: 60 });
+    // Ler de novo e tentar reiniciar não repetem o evento.
+    await read();
+    await start();
+    expect(await prisma.timelineEvent.count({ where: { attemptId, kind: 'THEORY_DONE' } })).toBe(1);
+  });
+
+  it('VER-09 reprovar a teoria, com refação ou falha final, não grava THEORY_DONE', async () => {
+    await start();
+    await expireCurrent(15 * 180_000 + 1_000);
+    await read();
+    await start();
+    await expireCurrent(15 * 180_000 + 1_000);
+    await read();
+
+    expect(await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } })).toMatchObject({ status: 'FAILED' });
+    expect(await prisma.timelineEvent.count({ where: { attemptId, kind: 'THEORY_DONE' } })).toBe(0);
+  });
+
   it('THEO-01 trilha com menos de 40 questões ativas responde 503 SERVICE_UNAVAILABLE sem vazar detalhes e sem criar sessão', async () => {
     await prisma.question.deleteMany({ where: { id: { gt: 'fs-039' } } });
     const res = await start();
