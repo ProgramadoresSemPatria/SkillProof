@@ -3,8 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useGithubReturn } from '@/hooks/use-github-return';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import type { GithubReturn } from '@/lib/github';
 import { notifyError } from '@/lib/notify';
 import { ClosedView } from './closed-view';
 import { CHALLENGE_POLL_MS } from './poll';
@@ -68,8 +70,9 @@ interface ActionRefused {
  * Carrega o estado do desafio e escolhe a tela pelo que a API devolve (CHAL-01..06, CHAL-09..13, CHAL-17, CHAL-24).
  * Nota, prazo e decisão de cada etapa são do servidor: o web só mostra e pede as ações.
  */
-export function Challenge() {
+export function Challenge({ github }: { github?: GithubReturn }) {
   const t = useTranslations('Challenge');
+  useGithubReturn(github);
   const router = useRouter();
   const [state, setState] = useState<ChallengeState | null>(null);
   const [failed, setFailed] = useState(false);

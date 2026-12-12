@@ -277,10 +277,11 @@ function calls(method: string) {
     .map((request) => new URL(request.url).pathname.replace('/api/v1/attempts/current/challenge', '') || '/');
 }
 
-async function renderChallenge() {
+async function renderChallenge(search: { github?: string; code?: string } = {}) {
+  const page = await ChallengePage({ searchParams: Promise.resolve(search) });
   render(
     <NextIntlClientProvider locale="pt" messages={await getMessages('pt')}>
-      <ChallengePage />
+      {page}
     </NextIntlClientProvider>,
   );
 }
@@ -294,6 +295,8 @@ describe('tela do code challenge', () => {
     fetchMock.mockReset();
     replace.mockReset();
     vi.mocked(toast.error).mockClear();
+    vi.mocked(toast.success).mockClear();
+    window.history.replaceState(null, '', '/');
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -303,8 +306,31 @@ describe('tela do code challenge', () => {
     await renderChallenge();
 
     const connect = await screen.findByRole('link', { name: 'Conectar GitHub' });
-    expect(connect).toHaveAttribute('href', '/api/v1/github/connect');
+    expect(connect).toHaveAttribute('href', '/api/v1/github/connect?returnTo=%2Fattempt%2Fchallenge');
     expect(screen.queryByRole('button', { name: /Iniciar desafio/ })).not.toBeInTheDocument();
+  });
+
+  it('GH-02 o retorno ?github=connected mostra o aviso e limpa a query', async () => {
+    window.history.replaceState(null, '', '/attempt/challenge?github=connected');
+    serve(DESAFIO_TERMO);
+    await renderChallenge({ github: 'connected' });
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('GitHub conectado.', expect.anything()));
+    expect(window.location.search).toBe('');
+    expect(window.location.pathname).toBe('/attempt/challenge');
+  });
+
+  it.each([
+    ['GITHUB_OAUTH_FAILED', 'Não foi possível conectar ao GitHub'],
+    ['GITHUB_IN_USE', 'Esta conta do GitHub já está em uso.'],
+  ])('GH-03 o retorno ?github=error&code=%s mostra o aviso e deixa conectar de novo', async (code, message) => {
+    window.history.replaceState(null, '', `/attempt/challenge?github=error&code=${code}`);
+    serve({ ...DESAFIO_TERMO, githubLogin: null });
+    await renderChallenge({ github: 'error', code });
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(message), expect.anything()));
+    expect(window.location.search).toBe('');
+    expect(await screen.findByRole('link', { name: 'Conectar GitHub' })).toBeInTheDocument();
   });
 
   it('CHAL-02 o termo precisa ser aceito e "Iniciar desafio" envia acceptTerms', async () => {
