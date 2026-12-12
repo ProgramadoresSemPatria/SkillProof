@@ -1,12 +1,9 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
+import { localeOf } from '../common/domain/locale';
 import { JwtAuthGuard } from '../auth/guards';
 import { ApiContract } from '../common/openapi-contract';
-import type { Locale } from '../review/domain/review';
 import { ChallengeService } from './challenge.service';
-
-// I18N-01/02: português quando o Accept-Language começa com `pt`, senão inglês.
-const locale = (req: Request): Locale => (req.headers['accept-language']?.toLowerCase().startsWith('pt') ? 'pt' : 'en');
 
 @Controller('attempts/current/challenge')
 @UseGuards(JwtAuthGuard)
@@ -16,7 +13,7 @@ export class ChallengeController {
   @Get()
   @ApiContract('/v1/attempts/current/challenge', 'get')
   state(@Req() req: Request) {
-    return this.challenge.state(req.user!.sub, locale(req));
+    return this.challenge.state(req.user!.sub, localeOf(req));
   }
 
   @Post('start')
@@ -44,6 +41,6 @@ export class ChallengeController {
   @HttpCode(202)
   @ApiContract('/v1/attempts/current/challenge/finish', 'post')
   finish(@Req() req: Request) {
-    return this.challenge.finish(req.user!.sub, locale(req));
+    return this.challenge.finish(req.user!.sub, localeOf(req));
   }
 }

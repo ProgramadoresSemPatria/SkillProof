@@ -1,12 +1,12 @@
 import { Controller, Get, Header, Inject, Param, Req, StreamableFile, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
+import { localeOf } from '../common/domain/locale';
 import { JwtAuthGuard } from '../auth/guards';
 import { DomainError } from '../common/domain-error';
 import { ApiContract } from '../common/openapi-contract';
 import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { PrismaService } from '../prisma/prisma.service';
-import type { Locale } from '../review/domain/review';
 import { verifyUrl } from './domain/payload';
 import { signedPayloadOf } from './domain/signed-payload';
 import { CODE_PATTERN } from './domain/signing';
@@ -14,8 +14,6 @@ import { certificateStatus } from './domain/status';
 import { MyCertificateService } from './my-certificate.service';
 import { PdfService } from './pdf.service';
 import { SigningKeyService } from './signing-key.service';
-
-const locale = (req: Request): Locale => (req.headers['accept-language']?.toLowerCase().startsWith('pt') ? 'pt' : 'en');
 
 @Controller('certificates')
 @UseGuards(JwtAuthGuard)
@@ -53,7 +51,7 @@ export class CertificatesController {
     const status = certificateStatus({ expiresAt: new Date(signed.expiresAt), revokedAt: certificate.revokedAt }, true, new Date());
     if (status === 'INVALID_SIGNATURE') throw new Error('Status inesperado');
 
-    const pdf = await this.pdf.render(signed, locale(req), verifyUrl(this.config.frontendOrigin, code), status);
+    const pdf = await this.pdf.render(signed, localeOf(req), verifyUrl(this.config.frontendOrigin, code), status);
     return new StreamableFile(pdf, { type: 'application/pdf', disposition: `attachment; filename="skillproof-${code}.pdf"` });
   }
 }
