@@ -10,11 +10,12 @@ import { ChallengeService } from './challenge.service';
 import { EvaluateStepJob } from './evaluate-step.job';
 import { PipelineTimeoutJob } from './pipeline-timeout.job';
 import { ProvisionJob } from './provision.job';
+import { RecordPipelineJob } from './record-pipeline.job';
 
 @Module({
   imports: [AuthModule, JobsModule, GithubModule, IntegrityModule, ReviewModule],
   controllers: [ChallengeController],
-  providers: [ChallengeService, ProvisionJob, EvaluateStepJob, PipelineTimeoutJob, CloseJob],
+  providers: [ChallengeService, ProvisionJob, EvaluateStepJob, PipelineTimeoutJob, RecordPipelineJob, CloseJob],
   exports: [ChallengeService],
 })
 export class ChallengeModule {}

@@ -4,9 +4,10 @@ import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { decryptToken } from '../github/token-crypto';
 import { JobsService } from '../jobs/jobs.service';
-import { CHALLENGE_EVALUATE_STEP_QUEUE } from '../jobs/queues';
+import { CHALLENGE_EVALUATE_STEP_QUEUE, CHALLENGE_RECORD_PIPELINE_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
 import type { EvaluateStepJobData } from '../challenge/evaluate-step.job';
+import type { RecordPipelineJobData } from '../challenge/record-pipeline.job';
 import { defaultBranchSha, repoOf, verifySignature, type PushPayload } from './domain/push';
 
 const invalidSignature = () => new DomainError(401, 'INVALID_WEBHOOK_SIGNATURE', 'Assinatura do webhook inválida');
@@ -44,12 +45,17 @@ export class GithubWebhookService {
   }
 
   /**
-   * CHAL-11: o pipeline terminou. O payload só avisa que vale reavaliar; o resultado vem da API do GitHub (CHAL-12),
-   * nunca daqui. Reavalia os envios ainda em espera (ou sem run há mais de 10 min) daquele SHA.
+   * CHAL-11: o run do pipeline mudou. O payload só avisa que vale olhar; o resultado vem da API do GitHub (CHAL-12),
+   * nunca daqui. Pede a gravação do `lastPush.pipeline` (informativo) a cada mudança e, quando o run termina,
+   * reavalia os envios ainda em espera (ou sem run há mais de 10 min) daquele SHA.
    */
   private async reevaluate(challengeRunId: string, attemptId: string, payload: WorkflowRunPayload): Promise<void> {
     const sha = payload.workflow_run?.head_sha;
-    if (payload.action !== 'completed' || typeof sha !== 'string') return;
+    if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha)) return;
+    if (payload.action === 'requested' || payload.action === 'in_progress' || payload.action === 'completed') {
+      await this.jobs.send<RecordPipelineJobData>(CHALLENGE_RECORD_PIPELINE_QUEUE, { attemptId, challengeRunId, sha });
+    }
+    if (payload.action !== 'completed') return;
     const waiting = await this.prisma.stepSubmission.findMany({ where: { challengeRunId, sha, status: { in: ['PENDING_PIPELINE', 'PIPELINE_NOT_FOUND'] } } });
     for (const submission of waiting) {
       await this.jobs.send<EvaluateStepJobData>(CHALLENGE_EVALUATE_STEP_QUEUE, { attemptId, submissionId: submission.id });

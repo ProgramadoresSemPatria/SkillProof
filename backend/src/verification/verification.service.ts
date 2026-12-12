@@ -4,9 +4,9 @@ import { CODE_PATTERN } from '../certificates/domain/signing';
 import { resolveCertificate } from '../certificates/domain/status';
 import { SigningKeyService } from '../certificates/signing-key.service';
 import { DomainError } from '../common/domain-error';
-import type { StoredEvaluation, StoredTurn } from '../defense/domain/defense';
+import { isStoredEvaluation, isStoredTurns } from '../defense/domain/defense';
 import { PrismaService } from '../prisma/prisma.service';
-import type { Locale, StoredReviewCriteria } from '../review/domain/review';
+import { type Locale, isStoredReviewCriteria } from '../review/domain/review';
 import { type ChallengeContent, loadChallengeContent } from '../review/challenge-content';
 import { buildEvidence } from './domain/evidence';
 
@@ -81,15 +81,25 @@ export class VerificationService {
       this.logger.error({ event: 'verification_evidence_incomplete', attemptId, missing });
       return null;
     }
+    // JSON gravado em formato inválido (registro corrompido): mesmo tratamento do dado incompleto, a página não cai e o log leva só ids.
+    const theoryAnswers = theory.answers;
+    const theoryValid = Array.isArray(theoryAnswers) && theoryAnswers.every((a) => typeof (a as { correct?: unknown } | null)?.correct === 'boolean') && Array.isArray(theory.questions);
+    const { criteria } = run.review;
+    const { evaluation, turns } = defense;
+    if (!theoryValid || !isStoredReviewCriteria(criteria) || !isStoredEvaluation(evaluation) || !isStoredTurns(turns)) {
+      const corrupted = [!theoryValid && 'theorySession', !isStoredReviewCriteria(criteria) && 'codeReview', !isStoredEvaluation(evaluation) && 'defenseEvaluation', !isStoredTurns(turns) && 'defenseTurns'].filter(Boolean);
+      this.logger.error({ event: 'verification_evidence_corrupted', attemptId, corrupted });
+      return null;
+    }
     const content = this.content(track);
     return buildEvidence(
       {
         scores: { theory: attempt.theoryScore, challenge: attempt.challengeScore, defense: attempt.defenseScore },
-        theory: { answers: theory.answers as Array<{ correct: boolean }>, totalQuestions: (theory.questions as unknown[]).length },
-        run: { repoUrl: run.repoUrl, finalSha: run.finalSha, review: { score: run.review.score, criteria: run.review.criteria as unknown as StoredReviewCriteria } },
+        theory: { answers: theoryAnswers as Array<{ correct: boolean }>, totalQuestions: (theory.questions as unknown[]).length },
+        run: { repoUrl: run.repoUrl, finalSha: run.finalSha, review: { score: run.review.score, criteria } },
         steps: (content?.steps.map(({ number, title }) => ({ number, title })) ?? [1, 2, 3].map((number) => ({ number, title: null }))),
         submissions: run.submissions,
-        defense: { evaluation: defense.evaluation as unknown as StoredEvaluation, turns: defense.turns as unknown as StoredTurn[] },
+        defense: { evaluation, turns },
         timeline,
       },
       locale,

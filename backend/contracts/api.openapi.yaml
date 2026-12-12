@@ -269,6 +269,7 @@ x-fixtures:
       - { kind: STEP_ACCEPTED, at: '2026-12-12T14:52:00Z', data: { step: 1, sha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6 } }
       - { kind: STEP_ACCEPTED, at: '2026-12-12T15:19:00Z', data: { step: 2, sha: 8d24f31c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b } }
       - { kind: STEP_ACCEPTED, at: '2026-12-12T15:33:00Z', data: { step: 3, sha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f } }
+      - { kind: CHALLENGE_CLOSED, at: '2026-12-12T15:34:00Z', data: { reason: FINISHED, finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f, stepsDone: 3 } }
       - { kind: DEFENSE_DONE, at: '2026-12-12T15:41:00Z', data: { score: 86 } }
       - { kind: CERT_ISSUED, at: '2026-12-12T15:44:00Z', data: null }
 
@@ -982,9 +983,9 @@ paths:
       description: |
         `lastPush.pipeline` é **só informativo** (o que o último push está passando). A decisão
         de cada etapa vem do envio (`POST .../steps/{n}/submit`), avaliado pela API do GitHub
-        (CHAL-12). O backend não guarda o `workflow_run`: `pipeline` é derivado dos envios
-        (`StepSubmission`) feitos para o SHA do último push e por isso é `null` enquanto nenhuma
-        etapa foi enviada com esse SHA (ou quando o envio foi recusado por arquivos fora da lista).
+        (CHAL-12). O dado é gravado a cada `workflow_run` (lido da API do GitHub, nunca do payload do
+        webhook) e vale desde o push, antes de qualquer envio; sem esse dado (webhook apagado, run
+        ainda não visto), cai no que os envios do SHA mostram, ou `null`.
 
         **Tentativa pausada (ATT-09, ATT-10).** Com a tentativa em `PAUSED`, `paused` vem
         preenchido (mesmo formato de `GET /v1/me` → `activeAttempt.paused`) e `pausedFrom` diz de
@@ -1712,6 +1713,8 @@ paths:
         mostrando as respostas já dadas durante a pausa e não precisar de uma segunda chamada (`GET /v1/me`) a cada
         polling. As ações (`start`, `answer`) continuam recusando com `409 ATTEMPT_PAUSED`. Se a pausa veio de antes
         da defesa (`pausedFrom = ANALYZING`), ainda não há sessão e a resposta é `409 STAGE_NOT_AVAILABLE`.
+        Pausada, `current.deadlineAt` vem `null`, como os demais prazos da etapa: o tempo congelado está em
+        `paused.frozenRemainingSeconds`.
 
         **Tentativas e resultado.** `tryNumber` conta as tentativas da defesa **já usadas**, e não a numeração da
         sessão em curso: `0` em `AWAITING_START` (a 1ª ainda não começou) e `1` em `RETRY_AVAILABLE` (a 1ª foi usada;
@@ -1747,6 +1750,28 @@ paths:
                     serverTime: '2026-12-12T15:35:20Z'
                 defesa:
                   $ref: '#/components/examples/defense-defesa'
+                defesa-pausada-respondendo:
+                  summary: Tentativa pausada com uma pergunta aberta (ATT-10); o prazo vem `null` e o tempo congelado está em `paused.frozenRemainingSeconds`
+                  value:
+                    status: IN_PROGRESS
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current:
+                      index: 3
+                      question: Seu retriever descarta trechos com score abaixo de 0,72. O que acontece com perguntas muito curtas, como “reembolso?”, e como você calibraria esse valor?
+                      anchor: { path: src/retriever.py, startLine: 40, endLine: 43 }
+                      deadlineAt: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: null
+                    missedStartDeadline: false
+                    paused: { since: '2026-12-12T15:41:00Z', frozenRemainingSeconds: 180, pausedFrom: DEFENSE }
+                    serverTime: '2026-12-12T15:41:00Z'
                 avaliando-defesa:
                   value:
                     status: EVALUATING
@@ -2232,7 +2257,9 @@ paths:
       description: |
         Sem login. A cada acesso a API recalcula o hash do payload e confere a assinatura.
         Nunca devolve questões da teoria (VER-10) nem sinais de integridade (VER-11).
-        Tudo vem do banco: a resposta não muda se o repositório for apagado (VER-13).
+        Tudo vem do banco: a resposta não muda se o repositório for apagado (VER-13). Se algum JSON
+        gravado das evidências (teoria, revisão, defesa) está em formato inválido, a página não cai: devolve
+        o cabeçalho com `evidence: null` e o erro vai para o log do servidor, só com ids.
       security: []
       parameters:
         - $ref: '#/components/parameters/CertificateCode'
@@ -2340,7 +2367,7 @@ paths:
                     pageSize: 20
                     total: 128
                     items:
-                      - { id: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f, user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com }, track: AI_ENGINEER, status: APPROVED, finalScore: 83, signalCount: 3, updatedAt: '2026-12-12T15:44:00Z' }
+                      - { id: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f, user: { id: 0f1e2d3c-4b5a-4968-8776-655443322110, name: Ana Ribeiro, email: ana@example.com }, track: AI_ENGINEER, status: APPROVED, finalScore: 83, signalCount: 6, updatedAt: '2026-12-12T15:44:00Z' }
                       - { id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d, user: { id: 1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b, name: Bruno Lima, email: bruno@example.com }, track: FULL_STACK, status: CHALLENGE, finalScore: null, signalCount: 0, updatedAt: '2026-12-12T15:30:00Z' }
                       - { id: 2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e, user: { id: 2f3e4d5c-6b7a-4089-9bac-1d2e3f4a5b6c, name: Carla Souza, email: carla@example.com }, track: DATA_ENGINEER, status: PAUSED, finalScore: null, signalCount: 1, updatedAt: '2026-12-12T15:36:00Z' }
                       - { id: 3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f, user: { id: 3f4e5d6c-7b8a-4190-8cbd-2e3f4a5b6c7d, name: Diego Alves, email: diego@example.com }, track: AI_ENGINEER, status: FAILED, finalScore: 65, signalCount: 0, updatedAt: '2026-12-12T14:02:00Z' }
@@ -2488,7 +2515,7 @@ paths:
       summary: Webhook do repositório do candidato (CHAL-08, CHAL-11)
       description: |
         Chamado pelo GitHub, não pelo web. Eventos `push` (grava SHA e horário do servidor) e
-        `workflow_run` (reavalia envios pendentes e atualiza `lastPush.pipeline`). A assinatura
+        `workflow_run` (reavalia envios pendentes e grava `lastPush.pipeline`, lido da API do GitHub). A assinatura
         HMAC usa o segredo próprio de cada repositório. Outros eventos são aceitos e ignorados.
       x-internal: true
       security: []
@@ -3243,12 +3270,13 @@ components:
       type: object
       description: |
         Último push recebido pelo webhook. `pipeline` é **só informativo**: mostra o resultado
-        do `grade.yml` desse SHA, derivado dos envios de etapa feitos com ele (o resultado de cada
-        envio vem da API do GitHub, CHAL-12). Nunca decide uma etapa. `null` enquanto nenhuma
-        etapa foi enviada com esse SHA.
-        `PENDING`: envio aguardando o pipeline, ainda sem run conhecido; `RUNNING`: run encontrado,
-        ainda em execução; `COMPLETED`: resultado lido, com os testes de cada etapa enviada;
-        `NOT_FOUND`: sem run depois do tempo de espera (CHAL-24).
+        do `grade.yml` desse SHA, lido no `workflow_run`. Nunca decide uma etapa (CHAL-12).
+
+        `pipeline.status`: `PENDING` (run na fila), `RUNNING` (em execução), `COMPLETED` (terminou e `steps`
+        traz os testes de cada etapa) e `NOT_FOUND` (não há resultado confiável para este SHA: sem run, ou o
+        run não é o `grade.yml` oficial, em runner hospedado, com o artefato do SHA e os testes da etapa;
+        `steps` vem vazio). Um run recusado ou fora do prazo vale `NOT_FOUND`, nunca `COMPLETED` com testes
+        reprovados, e isso não muda nenhuma nota. `null`: ainda não se sabe nada do pipeline deste SHA.
       required: [sha, receivedAt, afterDeadline, pipeline]
       properties:
         sha:
@@ -3478,9 +3506,13 @@ components:
         anchor:
           $ref: '#/components/schemas/CodeAnchor'
         deadlineAt:
-          type: string
+          type: [string, 'null']
           format: date-time
-          description: 4 min por resposta (DEF-05)
+          description: |
+            Prazo desta resposta (DEF-05): 4 min no modo normal e 60 s no demo (`GET /v1/config` →
+            `timing.defenseAnswerSeconds`). `null` com a tentativa em `PAUSED` (ATT-10): o prazo fica
+            congelado e o tempo que restava está em `GET /v1/me` → `activeAttempt.paused.frozenRemainingSeconds`.
+            A pergunta continua em `current`, só sem relógio; a resposta é recusada com `409 ATTEMPT_PAUSED`.
 
     DefenseTurn:
       type: object
@@ -3782,7 +3814,12 @@ components:
         at: { type: string, format: date-time }
         data:
           type: [object, 'null']
-          description: 'Dados do evento, só os campos permitidos de cada tipo: `score`, `step`, `sha`, `track`'
+          description: |
+            Dados do evento. Na verificação pública (VER-11) saem só estes campos, e só com valor simples:
+            `ATTEMPT_STARTED` e `CERT_ISSUED` → `track`; `THEORY_DONE` e `DEFENSE_DONE` → `score`;
+            `STEP_ACCEPTED` → `step`, `sha`; `CHALLENGE_CLOSED` → `reason` (`FINISHED` ou `DEADLINE`), `finalSha`,
+            `stepsDone`; `REPO_CREATED` → nenhum (`data: null`, o repositório está em `challenge.repoUrl`).
+            Nunca vão questões da teoria nem sinais de integridade. No detalhe do admin o `data` vem completo.
           additionalProperties: true
 
     # ---------------------------------------------------------- admin
@@ -3816,7 +3853,14 @@ components:
               status:
                 $ref: '#/components/schemas/AttemptStatus'
               finalScore: { type: [integer, 'null'] }
-              signalCount: { type: integer }
+              signalCount:
+                type: integer
+                minimum: 0
+                description: |
+                  Total de sinais de integridade registrados na tentativa, de todos os tipos e etapas (inclusive
+                  os gerados só pela API, como `CONCENTRATED_COMMIT`). É igual a `signals.items.length` do detalhe
+                  (`GET /v1/admin/attempts/{id}`) e não ao número de grupos de `signals.summary`. O filtro
+                  `hasSignals` separa `signalCount > 0` de `signalCount = 0`.
               updatedAt: { type: string, format: date-time }
         page: { type: integer }
         pageSize: { type: integer }
@@ -4236,7 +4280,7 @@ components:
 
     # ---------------------------------------------------------- review / defense
     defense-defesa:
-      summary: Pergunta 3 de 6 com trecho citado e timer (07-defesa)
+      summary: Pergunta 3 de 6 com trecho citado e timer, no modo normal (4 min por resposta; no demo seriam 60 s) (07-defesa)
       value:
         status: IN_PROGRESS
         tryNumber: 1

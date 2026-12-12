@@ -177,6 +177,26 @@ describe('T56 verificação pública', () => {
     ]);
   });
 
+  it('VER-09 e VER-11 THEORY_DONE, REPO_CREATED e CHALLENGE_CLOSED saem com o mínimo e sem questões nem sinais de integridade', async () => {
+    const sensitive = { questionIds: ['q-secreta-1'], tabSwitches: 4, integrity: { kind: 'TAB_SWITCH' } };
+    await prisma.timelineEvent.createMany({
+      data: [
+        { attemptId, kind: 'THEORY_DONE', at: new Date(Date.now() - 3 * HOUR), data: { score: 87, ...sensitive } },
+        { attemptId, kind: 'REPO_CREATED', at: new Date(Date.now() - 2 * HOUR), data: { repoUrl: 'https://github.com/ana/repo-secreto', ...sensitive } },
+        { attemptId, kind: 'CHALLENGE_CLOSED', at: new Date(Date.now() - HOUR), data: { reason: 'FINISHED', finalSha: FINAL_SHA, stepsDone: 3, ...sensitive } },
+      ],
+    });
+
+    const res = await verify();
+
+    const byKind = (kind: string) => res.body.evidence.timeline.find((e: { kind: string }) => e.kind === kind).data;
+    expect(byKind('THEORY_DONE')).toEqual({ score: 87 });
+    expect(byKind('REPO_CREATED')).toBeNull();
+    expect(byKind('CHALLENGE_CLOSED')).toEqual({ reason: 'FINISHED', finalSha: FINAL_SHA, stepsDone: 3 });
+    const timeline = JSON.stringify(res.body.evidence.timeline).toLowerCase();
+    for (const leak of ['questionids', 'q-secreta', 'tabswitches', 'integrity', 'repo-secreto']) expect(timeline).not.toContain(leak);
+  });
+
   it('VER-09 mostra a linha do tempo com horários do servidor, em ordem, incluindo a emissão', async () => {
     const { timeline } = (await verify()).body.evidence;
 
@@ -217,6 +237,20 @@ describe('T56 verificação pública', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ code, status: 'VALID', name: 'Ana Ribeiro', finalScore: 83, signature: { valid: true }, evidence: null });
+  });
+
+  it.each([
+    ['avaliação da defesa', () => prisma.defenseSession.updateMany({ where: { attemptId }, data: { evaluation: { score: 'x' } } })],
+    ['turnos da defesa', () => prisma.defenseSession.updateMany({ where: { attemptId }, data: { turns: { nao: 'lista' } } })],
+    ['critérios do code review', () => prisma.codeReview.updateMany({ where: { challengeRun: { attemptId } }, data: { criteria: { items: 'x' } } })],
+    ['respostas da teoria', () => prisma.theorySession.updateMany({ where: { attemptId }, data: { answers: { nao: 'lista' } } })],
+  ])('VER-13 %s em formato inválido não derruba a verificação: cabeçalho com evidence null', async (_name, corrupt) => {
+    await corrupt();
+
+    const res = await verify();
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ code, status: 'VALID', signature: { valid: true }, evidence: null });
   });
 
   it('VER-10 da teoria mostra só a nota e a contagem, nunca as questões', async () => {

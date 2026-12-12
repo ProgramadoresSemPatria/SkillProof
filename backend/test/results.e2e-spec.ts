@@ -99,6 +99,17 @@ describe('T53 resultado final', () => {
     expect(res.body).toMatchObject({ status: 'FAILED', failureReason: 'FINAL_BELOW_MINIMUM', failedStage: null, finalScore: 63, cooldownUntil: cooldown.toISOString() });
   });
 
+  it('avaliação da defesa gravada em formato inválido responde 500 DATA_CORRUPTED, sem vazar o conteúdo', async () => {
+    const { session } = await evaluated();
+    await prisma.defenseSession.update({ where: { id: session.id }, data: { evaluation: { score: 'x', segredo: 'conteudo-gravado' } } });
+
+    const res = await result();
+
+    expect(res.status).toBe(500);
+    expect(res.body.code).toBe('DATA_CORRUPTED');
+    expect(JSON.stringify(res.body)).not.toContain('conteudo-gravado');
+  });
+
   it('RES-04 mostra a nota de cada etapa, a nota final e as notas por critério', async () => {
     await evaluated();
     await finalize();

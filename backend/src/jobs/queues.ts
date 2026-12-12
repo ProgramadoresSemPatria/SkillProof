@@ -11,3 +11,4 @@ export const CHALLENGE_EVALUATE_STEP_QUEUE = 'challenge.evaluate-step';
 export const CHALLENGE_PIPELINE_TIMEOUT_QUEUE = 'challenge.pipeline-timeout';
 export const CHALLENGE_CLOSE_QUEUE = 'challenge.close';
 export const DEADLINE_CHALLENGE_QUEUE = 'deadline.challenge';
+export const CHALLENGE_RECORD_PIPELINE_QUEUE = 'challenge.record-pipeline';
