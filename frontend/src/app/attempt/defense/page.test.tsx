@@ -38,6 +38,8 @@ const BASE: DefenseState = {
   generatingQuestion: false,
   rubric: RUBRICA,
   result: null,
+  missedStartDeadline: false,
+  paused: null,
   serverTime: '2026-12-12T15:35:20Z',
 };
 const TURNS: DefenseState['turns'] = [

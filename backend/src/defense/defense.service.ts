@@ -6,6 +6,7 @@ import { unwrapAi } from '../ai-client/call';
 import type { AiClient, AiSchemas } from '../ai-client/client';
 import { LlmBudgetService } from '../ai-client/llm-budget.service';
 import { transition } from '../attempts/domain/attempt-state';
+import { pausedInfo } from '../attempts/domain/attempt-summary';
 import { MAX_STAGE_TRIES, registerStageFailure } from '../attempts/domain/stage-tries';
 import { currentAttempt } from '../attempts/user-state';
 import { DomainError } from '../common/domain-error';
@@ -369,6 +370,8 @@ export class DefenseService {
       scored?.finishedAt && scored.score !== null
         ? { score: scored.score, passed: scored.score >= 60, outcome: outcomeOf(scored.score, scored.tryNumber) }
         : null;
+    // DEF-02: a tentativa encerrada sem ter começado (janela de 24 h vencida) não tem avaliação, logo não tem nota.
+    const missedStartDeadline = Boolean(scored?.finishedAt && !scored.startedAt);
 
     return {
       status,
@@ -390,6 +393,8 @@ export class DefenseService {
       generatingQuestion: status === 'IN_PROGRESS' && !open,
       rubric: DEFENSE_RUBRIC.map(({ id, label, weight }) => ({ id, label: label[locale], weight })),
       result,
+      missedStartDeadline,
+      paused: attempt.status === 'PAUSED' ? { ...pausedInfo(attempt), pausedFrom: attempt.pausedFrom } : null,
       serverTime: now.toISOString(),
     };
   }

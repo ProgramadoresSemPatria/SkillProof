@@ -1576,6 +1576,27 @@ paths:
       tags: [analysis]
       operationId: getAnalysis
       summary: Andamento e resultado da revisão do código (REV-01..06)
+      description: |
+        Descreve a **análise**, não a tentativa: `status` diz se a revisão está rodando (`RUNNING`), pausada
+        (`PAUSED`) ou decidida (`DONE`). O estado da tentativa vem em `attemptStatus` e `pausedFrom`, para o web
+        saber para onde ir.
+
+        - `RUNNING`: `attemptStatus = ANALYZING`.
+        - `PAUSED`: só quando a pausa veio da própria análise (`attemptStatus = PAUSED` e
+          `pausedFrom = ANALYZING`, REV-06, ATT-10). Uma pausa que veio de outra etapa não pausa a análise.
+        - `DONE`: a revisão da **última tentativa do desafio fechada** está decidida e `result` traz as notas. Segue
+          `DONE` enquanto a tentativa avança: `attemptStatus` pode ser `DEFENSE`, `EVALUATING`, `APPROVED`, `FAILED`
+          ou `PAUSED` (com `pausedFrom` de outra etapa). `result.outcome` fala só da etapa do desafio
+          (`ADVANCED` continua assim mesmo que a tentativa reprove depois, na defesa ou no resultado final).
+        - Depois que o desafio volta para `CHALLENGE` (nota abaixo de 60 na 1ª tentativa, ATT-06), a rota segue
+          respondendo `DONE` com o resultado da tentativa que acabou de ser reprovada (`outcome = RETRY_AVAILABLE`) e
+          `attemptStatus = CHALLENGE`, até a nova tentativa fechar: aí passa a `RUNNING` com o `finalSha` novo.
+        - `startedAt` é o instante em que o desafio foi fechado, e é quando a análise começa (o fechamento enfileira a
+          análise, REV-01). Não muda quando a análise termina.
+
+        `409 STAGE_NOT_AVAILABLE` enquanto nenhuma tentativa do desafio foi fechada. Se a revisão gravada está em
+        formato inválido, a rota responde `500 DATA_CORRUPTED` (e registra o erro no servidor, sem o conteúdo): é dado
+        corrompido, não indisponibilidade, e tentar de novo não resolve.
       responses:
         '200':
           description: Estado da análise
@@ -1587,12 +1608,17 @@ paths:
                 analisando-codigo:
                   value:
                     status: RUNNING
+                    attemptStatus: ANALYZING
+                    pausedFrom: null
                     finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
                     startedAt: '2026-12-12T15:34:00Z'
                     result: null
                 analise-concluida:
+                  summary: Nota do desafio 60 ou mais; a tentativa segue para a defesa (REV-04). Segue assim durante a defesa
                   value:
                     status: DONE
+                    attemptStatus: DEFENSE
+                    pausedFrom: null
                     finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
                     startedAt: '2026-12-12T15:34:00Z'
                     result:
@@ -1603,9 +1629,11 @@ paths:
                       outcome: ADVANCED
                       review: *review-summary
                 analise-reprovada:
-                  summary: Nota do desafio abaixo de 60; o candidato pode refazer (ATT-06)
+                  summary: Nota do desafio abaixo de 60; a tentativa voltou para o desafio e o candidato pode refazer (ATT-06)
                   value:
                     status: DONE
+                    attemptStatus: CHALLENGE
+                    pausedFrom: null
                     finalSha: 51c0e9a4b1f2d3c4e5f6a7b8c9d0e1f2a3b4c5d6
                     startedAt: '2026-12-12T15:34:00Z'
                     result:
@@ -1616,11 +1644,29 @@ paths:
                       outcome: RETRY_AVAILABLE
                       review: *review-summary
                 analise-pausada:
+                  summary: A pausa veio da própria análise (REV-06)
                   value:
                     status: PAUSED
+                    attemptStatus: PAUSED
+                    pausedFrom: ANALYZING
                     finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
                     startedAt: '2026-12-12T15:34:00Z'
                     result: null
+                analise-concluida-defesa-pausada:
+                  summary: Análise decidida; a pausa veio da defesa, então `status` segue `DONE`
+                  value:
+                    status: DONE
+                    attemptStatus: PAUSED
+                    pausedFrom: DEFENSE
+                    finalSha: a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f
+                    startedAt: '2026-12-12T15:34:00Z'
+                    result:
+                      testsScore: 60
+                      reviewScore: 18
+                      challengeScore: 78
+                      passed: true
+                      outcome: ADVANCED
+                      review: *review-summary
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -1637,6 +1683,21 @@ paths:
       description: |
         Aplica os vencimentos antes de responder (DEF-02, DEF-06). Enquanto a IA gera a próxima
         pergunta, `current` é `null` e `generatingQuestion` é `true`.
+
+        **Pausa (ATT-09, ATT-10).** Com a tentativa em `PAUSED` a rota segue respondendo `200` com a conversa e o
+        `status` da sessão, e `paused` traz `since`, o tempo congelado e `pausedFrom` (`DEFENSE` ou `EVALUATING`);
+        fora da pausa, `paused` é `null`. Foi escolhido um campo, e não um `409 ATTEMPT_PAUSED`, para o web continuar
+        mostrando as respostas já dadas durante a pausa e não precisar de uma segunda chamada (`GET /v1/me`) a cada
+        polling. As ações (`start`, `answer`) continuam recusando com `409 ATTEMPT_PAUSED`. Se a pausa veio de antes
+        da defesa (`pausedFrom = ANALYZING`), ainda não há sessão e a resposta é `409 STAGE_NOT_AVAILABLE`.
+
+        **Tentativas e resultado.** `tryNumber` conta as tentativas da defesa **já usadas**, e não a numeração da
+        sessão em curso: `0` em `AWAITING_START` (a 1ª ainda não começou) e `1` em `RETRY_AVAILABLE` (a 1ª foi usada;
+        a 2ª só conta quando o candidato clica em iniciar, e a defesa fica em `RETRY_AVAILABLE` até esse clique).
+        `result` é o da última tentativa encerrada: em `RETRY_AVAILABLE` traz a nota da 1ª. Vem `null` quando não
+        há nota para mostrar, e hoje isso acontece em dois casos que `missedStartDeadline` separa:
+        antes de qualquer tentativa encerrada (`missedStartDeadline = false`) e quando a tentativa encerrada foi perdida
+        por prazo, sem ter começado (`missedStartDeadline = true`, DEF-02, sem avaliação e sem nota).
       responses:
         '200':
           description: Estado da defesa
@@ -1659,6 +1720,8 @@ paths:
                     generatingQuestion: false
                     rubric: *defense-rubric
                     result: null
+                    missedStartDeadline: false
+                    paused: null
                     serverTime: '2026-12-12T15:35:20Z'
                 defesa:
                   $ref: '#/components/examples/defense-defesa'
@@ -1676,6 +1739,8 @@ paths:
                     generatingQuestion: false
                     rubric: *defense-rubric
                     result: null
+                    missedStartDeadline: false
+                    paused: null
                     serverTime: '2026-12-12T15:41:30Z'
                 defesa-concluida:
                   value:
@@ -1691,6 +1756,8 @@ paths:
                     generatingQuestion: false
                     rubric: *defense-rubric
                     result: { score: 86, passed: true, outcome: ADVANCED }
+                    missedStartDeadline: false
+                    paused: null
                     serverTime: '2026-12-12T15:42:00Z'
                 defesa-refazer:
                   summary: 1ª defesa abaixo de 60; nova janela para iniciar (ATT-06, DEF-14)
@@ -1707,7 +1774,63 @@ paths:
                     generatingQuestion: false
                     rubric: *defense-rubric
                     result: { score: 52, passed: false, outcome: RETRY_AVAILABLE }
+                    missedStartDeadline: false
+                    paused: null
                     serverTime: '2026-12-12T15:42:30Z'
+                defesa-prazo-perdido:
+                  summary: A janela de 24 h da 1ª defesa venceu sem iniciar; nova janela, sem nota (DEF-02, DEF-14)
+                  value:
+                    status: RETRY_AVAILABLE
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-13T15:35:10Z'
+                    startDeadlineAt: '2026-12-14T15:35:10Z'
+                    startedAt: null
+                    totalQuestions: 6
+                    turns: []
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: null
+                    missedStartDeadline: true
+                    paused: null
+                    serverTime: '2026-12-13T15:36:00Z'
+                defesa-reprovada-por-prazo:
+                  summary: A janela da 2ª defesa também venceu sem iniciar; tentativa encerrada, sem nota (DEF-02, ATT-07)
+                  value:
+                    status: FAILED
+                    tryNumber: 2
+                    maxTries: 2
+                    unlockedAt: '2026-12-13T15:35:10Z'
+                    startDeadlineAt: '2026-12-14T15:35:10Z'
+                    startedAt: null
+                    totalQuestions: 6
+                    turns: []
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: null
+                    missedStartDeadline: true
+                    paused: null
+                    serverTime: '2026-12-14T15:36:00Z'
+                defesa-pausada:
+                  summary: Tentativa pausada durante a avaliação (REV-06, ATT-10); `status` segue o da sessão
+                  value:
+                    status: EVALUATING
+                    tryNumber: 1
+                    maxTries: 2
+                    unlockedAt: '2026-12-12T15:35:10Z'
+                    startDeadlineAt: '2026-12-13T15:35:10Z'
+                    startedAt: '2026-12-12T15:36:00Z'
+                    totalQuestions: 6
+                    turns: *defense-turns-6
+                    current: null
+                    generatingQuestion: false
+                    rubric: *defense-rubric
+                    result: null
+                    missedStartDeadline: false
+                    paused: { since: '2026-12-12T15:42:00Z', frozenRemainingSeconds: null, pausedFrom: EVALUATING }
+                    serverTime: '2026-12-12T15:50:00Z'
                 defesa-reprovada:
                   summary: 2ª defesa abaixo de 60; tentativa encerrada (ATT-07)
                   value:
@@ -1723,6 +1846,8 @@ paths:
                     generatingQuestion: false
                     rubric: *defense-rubric
                     result: { score: 48, passed: false, outcome: ATTEMPT_FAILED }
+                    missedStartDeadline: false
+                    paused: null
                     serverTime: '2026-12-12T16:17:00Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
@@ -1762,6 +1887,8 @@ paths:
                     generatingQuestion: true
                     rubric: *defense-rubric
                     result: null
+                    missedStartDeadline: false
+                    paused: null
                     serverTime: '2026-12-12T15:36:00Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
@@ -1812,6 +1939,8 @@ paths:
                     generatingQuestion: false
                     rubric: *defense-rubric
                     result: null
+                    missedStartDeadline: false
+                    paused: null
                     serverTime: '2026-12-12T15:41:25Z'
         '400':
           $ref: '#/components/responses/ValidationFailed'
@@ -1840,7 +1969,15 @@ paths:
       tags: [results]
       operationId: getResult
       summary: Resultado consolidado (RES-01..04)
-      description: Para a tentativa ativa ou a última encerrada. `status = PENDING` enquanto não há resultado.
+      description: |
+        Para a tentativa ativa ou a última encerrada. `status = PENDING` enquanto a tentativa não terminou (`APPROVED`
+        ou `FAILED`), em **qualquer** etapa: teoria, desafio, análise, defesa, avaliação ou pausa. `PENDING` sozinho não
+        diz "calculando": `attemptStatus` (e `pausedFrom`, em `PAUSED`) diz onde a tentativa está, e o web decide
+        entre mostrar "calculando" (só em `EVALUATING`, quando o resultado final está sendo calculado, RES-01) e levar
+        o candidato para a etapa em curso. Os campos de notas trazem o que já existe, com `null` no resto.
+
+        Se a revisão do código gravada está em formato inválido, a rota responde `500 DATA_CORRUPTED` (e registra o
+        erro no servidor, sem o conteúdo): é dado corrompido, não indisponibilidade, e tentar de novo não resolve.
       responses:
         '200':
           description: Resultado
@@ -1854,6 +1991,8 @@ paths:
                     attemptId: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f
                     track: AI_ENGINEER
                     status: APPROVED
+                    attemptStatus: APPROVED
+                    pausedFrom: null
                     failureReason: null
                     failedStage: null
                     stages:
@@ -1866,11 +2005,33 @@ paths:
                     defense: *defense-evaluation
                     cooldownUntil: null
                     certificate: *certificate-summary
+                resultado-em-andamento:
+                  summary: Tentativa ainda na defesa; não há resultado (`PENDING`), e `attemptStatus` diz onde ela está
+                  value:
+                    attemptId: 7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f
+                    track: AI_ENGINEER
+                    status: PENDING
+                    attemptStatus: DEFENSE
+                    pausedFrom: null
+                    failureReason: null
+                    failedStage: null
+                    stages:
+                      - { stage: THEORY, score: 87, weight: 0.2, points: 17.4 }
+                      - { stage: CHALLENGE, score: 78, weight: 0.4, points: 31.2 }
+                      - { stage: DEFENSE, score: null, weight: 0.4, points: null }
+                    finalScore: null
+                    thresholds: { stageMinimum: 60, finalMinimum: 70 }
+                    review: *review-summary
+                    defense: null
+                    cooldownUntil: null
+                    certificate: null
                 resultado-reprovado:
                   value:
                     attemptId: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
                     track: AI_ENGINEER
                     status: FAILED
+                    attemptStatus: FAILED
+                    pausedFrom: null
                     failureReason: FINAL_BELOW_MINIMUM
                     failedStage: null
                     stages:
@@ -1888,6 +2049,8 @@ paths:
                     attemptId: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
                     track: FULL_STACK
                     status: FAILED
+                    attemptStatus: FAILED
+                    pausedFrom: null
                     failureReason: STAGE_FAILED_TWICE
                     failedStage: THEORY
                     stages:
@@ -2545,6 +2708,7 @@ components:
 
     ErrorCode:
       type: string
+      description: '`DATA_CORRUPTED` (500): dado gravado pela API em formato inválido; não é falha passageira, então o web não deve oferecer "tentar de novo"'
       enum:
         - VALIDATION_FAILED
         - PASSWORD_TOO_SHORT
@@ -2570,6 +2734,7 @@ components:
         - TURN_INDEX_MISMATCH
         - CERTIFICATE_NOT_FOUND
         - ALREADY_REVOKED
+        - DATA_CORRUPTED
         - INVALID_WEBHOOK_SIGNATURE
         - SERVICE_UNAVAILABLE
 
@@ -3122,17 +3287,32 @@ components:
     # ---------------------------------------------------------- analysis
     AnalysisState:
       type: object
-      required: [status, finalSha, startedAt, result]
+      description: Estado da análise da última tentativa do desafio fechada (veja `GET /v1/attempts/current/analysis`)
+      required: [status, attemptStatus, pausedFrom, finalSha, startedAt, result]
       properties:
         status:
           type: string
+          description: |
+            Estado da análise, não da tentativa. `DONE` vale enquanto a tentativa avança além da análise;
+            `PAUSED` só quando a pausa veio da própria análise.
           enum: [RUNNING, DONE, PAUSED]
+        attemptStatus:
+          $ref: '#/components/schemas/AttemptStatus'
+        pausedFrom:
+          description: Etapa de onde a tentativa foi pausada; `null` fora de `PAUSED`
+          oneOf:
+            - $ref: '#/components/schemas/AttemptStatus'
+            - type: 'null'
         finalSha:
           oneOf:
             - $ref: '#/components/schemas/Sha'
             - type: 'null'
-        startedAt: { type: string, format: date-time }
+        startedAt:
+          type: string
+          format: date-time
+          description: Quando o desafio foi fechado e a análise começou
         result:
+          description: Notas do desafio; `null` enquanto `status` não é `DONE`
           oneOf:
             - type: object
               required: [testsScore, reviewScore, challengeScore, passed, outcome, review]
@@ -3186,12 +3366,19 @@ components:
 
     DefenseState:
       type: object
-      required: [status, tryNumber, maxTries, unlockedAt, startDeadlineAt, startedAt, totalQuestions, turns, current, generatingQuestion, rubric, result, serverTime]
+      required: [status, tryNumber, maxTries, unlockedAt, startDeadlineAt, startedAt, totalQuestions, turns, current, generatingQuestion, rubric, result, missedStartDeadline, paused, serverTime]
       properties:
         status:
           type: string
+          description: Estado da sessão de defesa; não muda com a pausa da tentativa (veja `paused`)
           enum: [AWAITING_START, IN_PROGRESS, EVALUATING, PASSED, RETRY_AVAILABLE, FAILED]
-        tryNumber: { type: integer, minimum: 0, maximum: 2 }
+        tryNumber:
+          type: integer
+          minimum: 0
+          maximum: 2
+          description: |
+            Tentativas da defesa **já usadas** (não a numeração da sessão em curso): `0` em `AWAITING_START`, `1`
+            em `RETRY_AVAILABLE`, `1` ou `2` depois de iniciada. A 2ª tentativa só conta quando o candidato a inicia.
         maxTries: { type: integer, const: 2 }
         unlockedAt: { type: string, format: date-time }
         startDeadlineAt:
@@ -3223,6 +3410,9 @@ components:
               label: { type: string }
               weight: { type: number }
         result:
+          description: |
+            Nota da última tentativa **encerrada** (em `RETRY_AVAILABLE`, a da 1ª). `null` quando não há nota para
+            mostrar: ainda não houve tentativa encerrada, ou ela foi perdida por prazo (`missedStartDeadline`).
           oneOf:
             - type: object
               required: [score, passed, outcome]
@@ -3232,7 +3422,30 @@ components:
                 outcome:
                   $ref: '#/components/schemas/StageOutcome'
             - type: 'null'
+        missedStartDeadline:
+          type: boolean
+          description: |
+            `true` quando a última tentativa encerrada acabou porque a janela de 24 h para iniciar venceu (DEF-02):
+            não houve avaliação, então `result` é `null`. Em `RETRY_AVAILABLE` fala da 1ª tentativa; em `FAILED`, da
+            2ª. É `false` quando `result` tem nota e antes de qualquer tentativa encerrada.
+        paused:
+          description: Presente quando a tentativa está em `PAUSED` (ATT-09, ATT-10); `null` fora da pausa
+          oneOf:
+            - $ref: '#/components/schemas/PausedInfo'
+            - type: 'null'
         serverTime: { type: string, format: date-time }
+
+    PausedInfo:
+      type: object
+      description: Pausa da tentativa (ATT-09, ATT-10), no mesmo formato de `AttemptSummary.paused` mais a etapa de origem
+      required: [since, frozenRemainingSeconds, pausedFrom]
+      properties:
+        since: { type: string, format: date-time }
+        frozenRemainingSeconds:
+          type: [integer, 'null']
+          description: Tempo que restava no prazo ativo, congelado até a retomada
+        pausedFrom:
+          $ref: '#/components/schemas/AttemptStatus'
 
     DefenseQuestion:
       type: object
@@ -3301,14 +3514,24 @@ components:
     # ---------------------------------------------------------- results
     ResultState:
       type: object
-      required: [attemptId, track, status, failureReason, failedStage, stages, finalScore, thresholds, review, defense, cooldownUntil, certificate]
+      required: [attemptId, track, status, attemptStatus, pausedFrom, failureReason, failedStage, stages, finalScore, thresholds, review, defense, cooldownUntil, certificate]
       properties:
         attemptId: { type: string, format: uuid }
         track:
           $ref: '#/components/schemas/Track'
         status:
           type: string
+          description: |
+            `PENDING` enquanto a tentativa não terminou, em qualquer etapa (veja `attemptStatus`);
+            `APPROVED` ou `FAILED` quando terminou (e então igual a `attemptStatus`).
           enum: [PENDING, APPROVED, FAILED]
+        attemptStatus:
+          $ref: '#/components/schemas/AttemptStatus'
+        pausedFrom:
+          description: Etapa de onde a tentativa foi pausada; `null` fora de `PAUSED`
+          oneOf:
+            - $ref: '#/components/schemas/AttemptStatus'
+            - type: 'null'
         failureReason:
           type: [string, 'null']
           description: |
@@ -4025,6 +4248,8 @@ components:
         generatingQuestion: false
         rubric: *defense-rubric
         result: null
+        missedStartDeadline: false
+        paused: null
         serverTime: '2026-12-12T15:40:00Z'
     # ---------------------------------------------------------- certificates / verification
     verification-valido:

@@ -12,7 +12,8 @@ import { type StoredEvaluation, evaluationView } from '../defense/domain/defense
 import { type AttemptJob, JobsService } from '../jobs/jobs.service';
 import { CERTIFICATES_ISSUE_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
-import { type Locale, type StoredReviewCriteria, reviewSummary } from '../review/domain/review';
+import { type Locale, reviewSummary } from '../review/domain/review';
+import { storedCriteriaOf } from '../review/stored-review';
 import { APPROVAL_MARK, PASS_MARK, finalScore } from './domain/scores';
 
 export type FinalizeJobData = AttemptJob;
@@ -76,6 +77,8 @@ export class ResultsService {
       attemptId: attempt.id,
       track: attempt.track,
       status: done ? attempt.status : 'PENDING',
+      attemptStatus: attempt.status,
+      pausedFrom: attempt.pausedFrom,
       failureReason: attempt.status === 'FAILED' ? (failedByFinal ? 'FINAL_BELOW_MINIMUM' : 'STAGE_FAILED_TWICE') : null,
       failedStage: attempt.status === 'FAILED' && !failedByFinal ? failedStage(scores) : null,
       stages: (Object.keys(WEIGHTS) as StageName[]).map((stage) => ({
@@ -86,7 +89,7 @@ export class ResultsService {
       })),
       finalScore: attempt.finalScore,
       thresholds: { stageMinimum: PASS_MARK, finalMinimum: APPROVAL_MARK },
-      review: run?.review ? reviewSummary(run.review.score, run.review.criteria as unknown as StoredReviewCriteria, locale) : null,
+      review: run?.review ? reviewSummary(run.review.score, storedCriteriaOf(run.review), locale) : null,
       defense: session?.evaluation ? evaluationView(session.evaluation as unknown as StoredEvaluation, locale) : null,
       cooldownUntil: attempt.status === 'FAILED' ? (user.cooldownUntil?.toISOString() ?? null) : null,
       certificate: certificate && {
