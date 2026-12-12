@@ -19,7 +19,7 @@ describe('T58 detalhe da tentativa no admin', () => {
     await prisma.challengeRun.deleteMany();
     await prisma.refreshToken.deleteMany();
     await prisma.attempt.deleteMany();
-    await prisma.user.deleteMany(all ? {} : { where: { role: { not: 'ADMIN' } } });
+    await prisma.user.deleteMany({ where: all ? {} : { role: { not: 'ADMIN' } } });
   }
 
   const cookiesOf = (res: request.Response) => (res.get('Set-Cookie') ?? []).map((c) => c.split(';')[0]).join('; ');

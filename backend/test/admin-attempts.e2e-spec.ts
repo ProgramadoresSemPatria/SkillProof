@@ -16,7 +16,7 @@ describe('T57 lista de tentativas do admin', () => {
     await prisma.refreshToken.deleteMany();
     await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
-    await prisma.user.deleteMany(all ? {} : { where: { role: { not: 'ADMIN' } } });
+    await prisma.user.deleteMany({ where: all ? {} : { role: { not: 'ADMIN' } } });
   }
 
   async function sessionOf(email: string, role: 'USER' | 'ADMIN') {
