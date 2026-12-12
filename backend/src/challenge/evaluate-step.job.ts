@@ -107,6 +107,7 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
           testResults: outcome.tests ? json(outcome.tests) : undefined,
           workflowRunId: workflowRunId ?? undefined,
           runCreatedAt: runCreatedAt ?? undefined,
+          runRejection: verdict.status === 'REJECTED_RUN' ? verdict.reason : verdict.status === 'IGNORED_LATE' ? 'IGNORED_LATE' : undefined,
           decidedAt: outcome.status === 'PENDING_PIPELINE' ? null : now,
         },
       });

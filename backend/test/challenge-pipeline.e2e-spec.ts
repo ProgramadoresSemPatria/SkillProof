@@ -5,6 +5,7 @@ import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EvaluateStepJob } from '../src/challenge/evaluate-step.job';
+import { RecordPipelineJob } from '../src/challenge/record-pipeline.job';
 import { createApp } from '../src/create-app';
 import { timing } from '../src/config/domain/timing';
 import { encryptToken } from '../src/github/token-crypto';
@@ -29,6 +30,7 @@ describe('T40 pipeline em andamento e não encontrado', () => {
   let attemptId: string;
   let runId: string;
   let evaluator: EvaluateStepJob;
+  let recorder: RecordPipelineJob;
 
   beforeAll(async () => {
     nock.disableNetConnect();
@@ -36,6 +38,7 @@ describe('T40 pipeline em andamento e não encontrado', () => {
     app = await createApp();
     await app.init();
     evaluator = app.get(EvaluateStepJob);
+    recorder = app.get(RecordPipelineJob);
   });
 
   beforeEach(async () => {
@@ -174,5 +177,107 @@ describe('T40 pipeline em andamento e não encontrado', () => {
 
     const [job] = await prisma.$queryRaw<{ start_after: Date }[]>`select start_after from pgboss.job where name = 'challenge.pipeline-timeout' and data->>'submissionId' = ${res.body.id}`;
     expect(Math.abs(job!.start_after.getTime() - (pushAt.getTime() + PIPELINE_TIMEOUT_MS))).toBeLessThan(2_000);
+  });
+
+  describe('lastPush.pipeline gravado pelo workflow_run', () => {
+    const allSteps = loadChallengeContent('AI_ENGINEER').steps.map((step) => ({ step: step.number, tests: step.tests.map((name) => ({ name, passed: true })) }));
+    const full = { run: { status: 'completed', conclusion: 'success', createdAt: new Date().toISOString() }, results: { sha: SHA, steps: allSteps } };
+    const addPush = (sha = SHA) => prisma.push.create({ data: { challengeRunId: runId, sha, afterDeadline: false } });
+    const stored = () => prisma.push.findFirstOrThrow({ where: { challengeRunId: runId, sha: SHA } });
+    const lastPush = async () => (await request(app.getHttpServer()).get('/v1/attempts/current/challenge').set('Cookie', cookie)).body.lastPush;
+    const record = async (mock: Parameters<typeof mockEvaluation>[2]) => {
+      mockEvaluation(BASE, SHA, mock);
+      await recorder.record(runId, SHA);
+    };
+
+    it('o painel aparece com o push, antes de qualquer envio de etapa: em execução e depois concluído com os testes', async () => {
+      await addPush();
+      expect((await lastPush()).pipeline).toBeNull();
+
+      await record({ run: { status: 'in_progress', conclusion: null, createdAt: new Date().toISOString() } });
+      expect((await lastPush()).pipeline).toEqual({ status: 'RUNNING', steps: [] });
+
+      await record(full);
+      const { pipeline } = await lastPush();
+      expect(pipeline.status).toBe('COMPLETED');
+      expect(pipeline.steps).toHaveLength(allSteps.length);
+      expect(pipeline.steps[0]).toMatchObject({ step: 1, passed: allSteps[0]!.tests.length, total: allSteps[0]!.tests.length });
+      // Só informa: nenhuma etapa foi decidida, nenhum envio criado.
+      expect(await prisma.stepSubmission.count()).toBe(0);
+      expect(await prisma.challengeRun.findUniqueOrThrow({ where: { id: runId } })).toMatchObject({ stepsDone: 0, currentStep: 1 });
+    });
+
+    it('o webhook enfileira a gravação e o payload nunca vira dado: o que vale é a API do GitHub', async () => {
+      await addPush();
+      mockEvaluation(BASE, SHA, { run: { status: 'in_progress', conclusion: null, createdAt: new Date().toISOString() } });
+
+      // O payload jura que terminou com 100 pontos; o GitHub diz que ainda roda.
+      const res = await webhook('workflow_run', { action: 'in_progress', score: 100, pipeline: { status: 'COMPLETED', steps: [] }, workflow_run: { head_sha: SHA, conclusion: 'success', status: 'completed' } });
+      const saved = await waitFor(async () => (await stored()).pipeline && (await stored()));
+
+      expect(res.status).toBe(202);
+      expect(saved.pipeline).toEqual({ status: 'RUNNING', steps: [] });
+    });
+
+    it('webhook repetido grava o mesmo resultado, sem criar registros novos', async () => {
+      await addPush();
+      await record(full);
+      const first = await stored();
+      await record(full);
+
+      const again = await stored();
+      expect(again.pipeline).toEqual(first.pipeline);
+      expect(await prisma.push.count({ where: { challengeRunId: runId } })).toBe(1);
+    });
+
+    it('leitura mais antiga que chega depois não sobrescreve a mais nova', async () => {
+      await addPush();
+      await record(full);
+      const completed = await stored();
+      // Simula um job lento: já leu o GitHub antes da leitura gravada, quando o run ainda rodava.
+      await prisma.push.update({ where: { id: completed.id }, data: { pipelineCheckedAt: new Date(Date.now() + 60_000) } });
+
+      await record({ run: { status: 'in_progress', conclusion: null, createdAt: new Date().toISOString() } });
+
+      expect((await stored()).pipeline).toEqual(completed.pipeline);
+    });
+
+    it('run que não é o grade.yml oficial vira NOT_FOUND, não COMPLETED com testes reprovados, e a nota não muda', async () => {
+      await addPush();
+
+      await record({ ...full, run: { ...full.run, path: '.github/workflows/falso.yml' } });
+
+      expect((await lastPush()).pipeline).toEqual({ status: 'NOT_FOUND', steps: [] });
+      expect(await prisma.challengeRun.findUniqueOrThrow({ where: { id: runId } })).toMatchObject({ stepsDone: 0, currentStep: 1 });
+    });
+
+    it('artefato com testes inventados ou de outro SHA vira NOT_FOUND', async () => {
+      await addPush();
+
+      await record({ ...full, results: { sha: SHA, steps: [{ step: 1, tests: [{ name: 'inventado', passed: true }] }] } });
+      expect((await stored()).pipeline).toEqual({ status: 'NOT_FOUND', steps: [] });
+
+      await record({ ...full, results: { ...full.results, sha: '9'.repeat(40) } });
+      expect((await stored()).pipeline).toEqual({ status: 'NOT_FOUND', steps: [] });
+    });
+
+    it('falha do GitHub não apaga o dado anterior nem pausa a tentativa', async () => {
+      await addPush();
+      await record(full);
+      const before = (await stored()).pipeline;
+      nock('https://api.github.com').get(/grade\.yml\/runs/).query(true).reply(500, { message: 'boom' });
+
+      await recorder.record(runId, SHA);
+
+      expect((await stored()).pipeline).toEqual(before);
+      expect((await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } })).status).toBe('CHALLENGE');
+    });
+
+    it('envio com run recusado não mostra testes reprovados no pipeline derivado', async () => {
+      await addPush();
+      await prisma.stepSubmission.create({ data: { challengeRunId: runId, step: 1, sha: SHA, status: 'REJECTED_TESTS', testResults: [{ name: 'a', passed: false }], runRejection: 'WRONG_WORKFLOW', decidedAt: new Date() } });
+
+      expect((await lastPush()).pipeline).toEqual({ status: 'NOT_FOUND', steps: [] });
+    });
   });
 });
