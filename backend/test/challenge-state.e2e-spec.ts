@@ -89,6 +89,7 @@ describe('T42 estado do desafio', () => {
 
     expect(res.body.steps[0].lastSubmission).toMatchObject({ status: 'PENDING_PIPELINE', sha: SHA, decidedAt: null, tests: [], passedCount: null });
     expect(res.body.lastPush).toMatchObject({ sha: SHA, afterDeadline: false, pipeline: { status: 'PENDING', steps: [] } });
+    expect(res.body).toMatchObject({ pausedFrom: null, paused: null });
   });
 
   it('CHAL-11 pipeline do último push: RUNNING com run conhecido, COMPLETED com os testes lidos e null sem envio do SHA', async () => {
@@ -104,6 +105,90 @@ describe('T42 estado do desafio', () => {
     await submission(1, { status: 'REJECTED_TESTS', decidedAt: new Date(), testResults: failing });
     const { pipeline } = (await get()).body.lastPush;
     expect(pipeline).toMatchObject({ status: 'COMPLETED', steps: [{ step: 1, passed: failing.length - 1, total: failing.length, tests: failing }] });
+  });
+
+  it('ATT-10 pausada durante o desafio: status segue IN_PROGRESS, com paused, pausedFrom e prazo null', async () => {
+    await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'PAUSED', pausedFrom: 'CHALLENGE', frozenDeadlines: [{ name: 'CHALLENGE', remainingMs: 2_760_000 }] } });
+
+    const res = await get();
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'IN_PROGRESS', deadlineAt: null, pausedFrom: 'CHALLENGE', paused: { frozenRemainingSeconds: 2760 } });
+    expect(res.body.paused.since).toBeTruthy();
+  });
+
+  it('ATT-10 pausada na análise (teto de custo): segue CLOSED, mas com paused para o cliente parar de esperar', async () => {
+    await prisma.challengeRun.update({ where: { id: runId }, data: { closedAt: new Date(), finalSha: SHA } });
+    await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'PAUSED', pausedFrom: 'ANALYZING' } });
+
+    expect((await get()).body).toMatchObject({ status: 'CLOSED', pausedFrom: 'ANALYZING', paused: { frozenRemainingSeconds: null } });
+  });
+
+  it('ATT-10 pausada depois da análise: o status do desafio vem do estado de origem, não de CLOSED', async () => {
+    await prisma.challengeRun.update({ where: { id: runId }, data: { closedAt: new Date() } });
+    await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'PAUSED', pausedFrom: 'DEFENSE', challengeScore: 72 } });
+
+    expect((await get()).body).toMatchObject({ status: 'PASSED', pausedFrom: 'DEFENSE', paused: {} });
+  });
+
+  it('ATT-10 pausada na etapa do desafio sem execução: NOT_STARTED com paused; pausada na teoria: 409', async () => {
+    await prisma.challengeRun.delete({ where: { id: runId } });
+    await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'PAUSED', pausedFrom: 'CHALLENGE' } });
+    expect((await get()).body).toMatchObject({ status: 'NOT_STARTED', pausedFrom: 'CHALLENGE', paused: {} });
+
+    await prisma.attempt.update({ where: { id: attemptId }, data: { pausedFrom: 'THEORY' } });
+    expect((await get()).body).toMatchObject({ code: 'STAGE_NOT_AVAILABLE', details: { status: 'PAUSED' } });
+  });
+
+  it('CHAL-14 as 3 etapas concluídas: currentStep fica em 3, com todas DONE e o desafio ainda IN_PROGRESS', async () => {
+    await prisma.challengeRun.update({ where: { id: runId }, data: { stepsDone: 3, currentStep: 3 } });
+
+    const res = await get();
+
+    expect(res.body).toMatchObject({ status: 'IN_PROGRESS', currentStep: 3 });
+    expect(res.body.steps.map((s: { state: string }) => s.state)).toEqual(['DONE', 'DONE', 'DONE']);
+  });
+
+  it('CHAL-17 fechado com etapa pendente: a etapa seguinte à última concluída segue IN_PROGRESS e currentStep é null', async () => {
+    await prisma.challengeRun.update({ where: { id: runId }, data: { closedAt: new Date(), stepsDone: 1, currentStep: 2 } });
+    await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'FAILED', challengeScore: 20 } });
+
+    const res = await get();
+
+    expect(res.body).toMatchObject({ status: 'FAILED', currentStep: null });
+    expect(res.body.steps.map((s: { state: string }) => s.state)).toEqual(['DONE', 'IN_PROGRESS', 'LOCKED']);
+  });
+
+  it('CHAL-10 envio recusado por arquivo traz os arquivos e o comando para desfazer', async () => {
+    await submission(1, { status: 'REJECTED_FILES', decidedAt: new Date(), forbiddenFiles: ['grader/a.py', "it's.py"] });
+
+    const { lastSubmission } = (await get()).body.steps[0];
+
+    expect(lastSubmission).toMatchObject({ status: 'REJECTED_FILES', forbiddenFiles: ['grader/a.py', "it's.py"], tests: [] });
+    expect(lastSubmission.revertCommand).toBe(`git checkout ${BASE} -- 'grader/a.py' 'it'\\''s.py'`);
+  });
+
+  it('CHAL-13 teste reprovado lista cada teste e a contagem, e a etapa segue em andamento', async () => {
+    const failing = tests(1);
+    failing[0]!.passed = false;
+    await submission(1, { status: 'REJECTED_TESTS', decidedAt: new Date(), testResults: failing });
+
+    const [step] = (await get()).body.steps;
+
+    expect(step).toMatchObject({ state: 'IN_PROGRESS', acceptedSha: null, testsPassed: null, testsTotal: null });
+    expect(step.lastSubmission).toMatchObject({ status: 'REJECTED_TESTS', tests: failing, passedCount: failing.length - 1, totalCount: failing.length });
+  });
+
+  it('CHAL-13 etapa concluída: DONE com o SHA aceito e os testes, e a seguinte em andamento', async () => {
+    await submission(1, { status: 'REJECTED_TESTS', decidedAt: new Date(), testResults: tests(1, false) });
+    await submission(1, { status: 'ACCEPTED', decidedAt: new Date(), testResults: tests(1) });
+    await prisma.challengeRun.update({ where: { id: runId }, data: { stepsDone: 1, currentStep: 2 } });
+
+    const res = await get();
+
+    expect(res.body.currentStep).toBe(2);
+    expect(res.body.steps.map((s: { state: string }) => s.state)).toEqual(['DONE', 'IN_PROGRESS', 'LOCKED']);
+    expect(res.body.steps[0]).toMatchObject({ acceptedSha: SHA, testsPassed: tests(1).length, testsTotal: tests(1).length, lastSubmission: { status: 'ACCEPTED' } });
   });
 
   it('CHAL-11 envio sem pipeline encontrado aparece como PIPELINE_NOT_FOUND', async () => {
