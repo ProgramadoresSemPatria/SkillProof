@@ -1,7 +1,7 @@
 import { Controller, Get, Header, Inject, Param, Req, StreamableFile, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { localeOf } from '../common/domain/locale';
-import { JwtAuthGuard } from '../auth/guards';
+import { JwtAuthGuard, isAdminNow } from '../auth/guards';
 import { DomainError } from '../common/domain-error';
 import { ApiContract } from '../common/openapi-contract';
 import type { AppConfig } from '../config/config';
@@ -42,7 +42,8 @@ export class CertificatesController {
       ? await this.prisma.certificate.findUnique({ where: { code }, include: { attempt: { select: { userId: true } } } })
       : null;
     if (!certificate) throw new DomainError(404, 'CERTIFICATE_NOT_FOUND', 'Certificado não encontrado');
-    if (certificate.attempt.userId !== req.user!.sub && req.user!.role !== 'ADMIN') throw new DomainError(403, 'FORBIDDEN', 'Acesso restrito ao dono do certificado');
+    // Admin pela role de agora (banco), não pela do JWT, que sobrevive ao rebaixamento por até 15 min.
+    if (certificate.attempt.userId !== req.user!.sub && !(await isAdminNow(this.prisma, req.user!.sub))) throw new DomainError(403, 'FORBIDDEN', 'Acesso restrito ao dono do certificado');
 
     // Mesma regra da verificação pública: o PDF sai do payload assinado, nunca das colunas nem de um payload adulterado.
     const { signed, status } = resolveCertificate(certificate, this.keys, new Date());

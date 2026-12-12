@@ -9,13 +9,14 @@ describe('T57 lista de tentativas do admin', () => {
   const prisma = new PrismaClient();
   let adminCookie: string;
 
-  async function clean() {
+  // O admin do teste sobrevive à limpeza entre os testes: o AdminGuard confere a role no banco, então o usuário do token precisa existir.
+  async function clean(all = false) {
     await prisma.integritySignal.deleteMany();
     await prisma.adminAlert.deleteMany();
     await prisma.refreshToken.deleteMany();
     await prisma.timelineEvent.deleteMany();
     await prisma.attempt.deleteMany();
-    await prisma.user.deleteMany();
+    await prisma.user.deleteMany(all ? {} : { where: { role: { not: 'ADMIN' } } });
   }
 
   async function sessionOf(email: string, role: 'USER' | 'ADMIN') {
@@ -55,16 +56,16 @@ describe('T57 lista de tentativas do admin', () => {
   beforeAll(async () => {
     app = await createApp();
     await app.init();
-    await clean();
+    await clean(true);
     // Um login só: o limite de tentativas de login por IP barra um login por teste. O access token
     // não depende da linha do usuário, então vale mesmo depois da limpeza do beforeEach.
     adminCookie = await sessionOf('admin@example.com', 'ADMIN');
   });
 
-  beforeEach(clean);
+  beforeEach(() => clean());
 
   afterAll(async () => {
-    await clean();
+    await clean(true);
     await app.close();
     await prisma.$disconnect();
   });
