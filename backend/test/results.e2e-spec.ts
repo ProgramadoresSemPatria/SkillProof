@@ -187,6 +187,34 @@ describe('T53 resultado final', () => {
     expect(res.body).toMatchObject({ status: 'PENDING', finalScore: null, failureReason: null, cooldownUntil: null, defense: null, review: { score: 18 } });
   });
 
+  it('RES-04 PENDING traz o estado real da tentativa para o web decidir entre calcular e redirecionar', async () => {
+    await seedDefense(prisma, userId);
+    expect((await result()).body).toMatchObject({ status: 'PENDING', attemptStatus: 'DEFENSE', pausedFrom: null });
+
+    await prisma.attempt.updateMany({ where: { userId }, data: { status: 'EVALUATING' } });
+    expect((await result()).body).toMatchObject({ status: 'PENDING', attemptStatus: 'EVALUATING' });
+
+    await prisma.attempt.updateMany({ where: { userId }, data: { status: 'PAUSED', pausedFrom: 'EVALUATING' } });
+    expect((await result()).body).toMatchObject({ status: 'PENDING', attemptStatus: 'PAUSED', pausedFrom: 'EVALUATING' });
+  });
+
+  it('RES-04 tentativa sem revisão nem defesa (ainda na teoria) segue PENDING com o estado dela', async () => {
+    await prisma.attempt.create({ data: { userId, track: 'AI_ENGINEER', status: 'THEORY' } });
+
+    expect((await result()).body).toMatchObject({ status: 'PENDING', attemptStatus: 'THEORY', review: null, defense: null, finalScore: null });
+  });
+
+  it('RES-04 revisão gravada fora do formato é dado corrompido: 500 DATA_CORRUPTED, sem expor o conteúdo', async () => {
+    await seedDefense(prisma, userId);
+    await prisma.codeReview.updateMany({ data: { criteria: [{ segredo: 'conteudo-do-candidato' }] } });
+
+    const res = await result();
+
+    expect(res.status).toBe(500);
+    expect(res.body).toMatchObject({ status: 500, code: 'DATA_CORRUPTED' });
+    expect(JSON.stringify(res.body)).not.toContain('conteudo-do-candidato');
+  });
+
   it('INT-03 sinais de integridade não alteram notas nem o resultado', async () => {
     await evaluated();
     await prisma.attempt.update({ where: { id: attemptId }, data: { hasIntegritySignals: true } });

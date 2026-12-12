@@ -17,11 +17,13 @@ type AnalysisState = Schemas['AnalysisState'];
 
 // Espelham os exemplos de `GET /v1/attempts/current/analysis` em backend/contracts/api.openapi.yaml.
 const SHA = 'a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f';
-const ANALISANDO: AnalysisState = { status: 'RUNNING', finalSha: SHA, startedAt: '2026-12-12T15:34:00Z', result: null };
-const PAUSADA: AnalysisState = { ...ANALISANDO, status: 'PAUSED' };
+const ANALISANDO: AnalysisState = { status: 'RUNNING', attemptStatus: 'ANALYZING', pausedFrom: null, finalSha: SHA, startedAt: '2026-12-12T15:34:00Z', result: null };
+const PAUSADA: AnalysisState = { ...ANALISANDO, status: 'PAUSED', attemptStatus: 'PAUSED', pausedFrom: 'ANALYZING' };
 const CONCLUIDA: AnalysisState = {
   ...ANALISANDO,
   status: 'DONE',
+  attemptStatus: 'DEFENSE',
+  pausedFrom: null,
   result: {
     testsScore: 60,
     reviewScore: 18,
