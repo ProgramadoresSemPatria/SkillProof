@@ -177,6 +177,26 @@ describe('T56 verificação pública', () => {
     ]);
   });
 
+  it('VER-09 e VER-11 THEORY_DONE, REPO_CREATED e CHALLENGE_CLOSED saem com o mínimo e sem questões nem sinais de integridade', async () => {
+    const sensitive = { questionIds: ['q-secreta-1'], tabSwitches: 4, integrity: { kind: 'TAB_SWITCH' } };
+    await prisma.timelineEvent.createMany({
+      data: [
+        { attemptId, kind: 'THEORY_DONE', at: new Date(Date.now() - 3 * HOUR), data: { score: 87, ...sensitive } },
+        { attemptId, kind: 'REPO_CREATED', at: new Date(Date.now() - 2 * HOUR), data: { repoUrl: 'https://github.com/ana/repo-secreto', ...sensitive } },
+        { attemptId, kind: 'CHALLENGE_CLOSED', at: new Date(Date.now() - HOUR), data: { reason: 'FINISHED', finalSha: FINAL_SHA, stepsDone: 3, ...sensitive } },
+      ],
+    });
+
+    const res = await verify();
+
+    const byKind = (kind: string) => res.body.evidence.timeline.find((e: { kind: string }) => e.kind === kind).data;
+    expect(byKind('THEORY_DONE')).toEqual({ score: 87 });
+    expect(byKind('REPO_CREATED')).toBeNull();
+    expect(byKind('CHALLENGE_CLOSED')).toEqual({ reason: 'FINISHED', finalSha: FINAL_SHA, stepsDone: 3 });
+    const timeline = JSON.stringify(res.body.evidence.timeline).toLowerCase();
+    for (const leak of ['questionids', 'q-secreta', 'tabswitches', 'integrity', 'repo-secreto']) expect(timeline).not.toContain(leak);
+  });
+
   it('VER-09 mostra a linha do tempo com horários do servidor, em ordem, incluindo a emissão', async () => {
     const { timeline } = (await verify()).body.evidence;
 
