@@ -12,7 +12,8 @@ const REVEAL_ZONE = 90; // px do topo da janela: o mouse aqui chama a barra de v
  * some depois de IDLE_MS sem movimento, rolagem ou tecla, e volta quando o ponteiro passa pela faixa onde ela ficaria.
  */
 export function HideOnScroll({ className, children }: { className?: string; children: ReactNode }) {
-  const [hidden, setHidden] = useState(false);
+  // Por que está escondida: a ociosidade sobe devagar e some aos poucos; a rolagem, mais rápido, para não ficar para trás do conteúdo.
+  const [hidden, setHidden] = useState<false | 'scroll' | 'idle'>(false);
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -22,7 +23,7 @@ export function HideOnScroll({ className, children }: { className?: string; chil
       frame = 0;
       const y = window.scrollY;
       if (y < TOP_ZONE) setHidden(false);
-      else if (Math.abs(y - last) >= MIN_DELTA) setHidden(y > last);
+      else if (Math.abs(y - last) >= MIN_DELTA) setHidden(y > last ? 'scroll' : false);
       // `last` só anda quando houve movimento claro, para vários passos pequenos na mesma direção somarem.
       if (y < TOP_ZONE || Math.abs(y - last) >= MIN_DELTA) last = y;
     };
@@ -40,7 +41,7 @@ export function HideOnScroll({ className, children }: { className?: string; chil
       timer = window.setTimeout(() => {
         // Ponteiro na faixa da barra ou foco dentro dela: ainda está em uso, espera mais um ciclo.
         if (pointerY <= REVEAL_ZONE || ref.current?.contains(document.activeElement)) arm();
-        else setHidden(true);
+        else setHidden('idle');
       }, IDLE_MS);
     };
     const onActivity = (event: Event) => {
@@ -67,12 +68,14 @@ export function HideOnScroll({ className, children }: { className?: string; chil
     // `inert` tira a barra escondida do foco do teclado e do ponteiro.
     <header
       ref={ref}
-      inert={hidden}
+      inert={hidden !== false}
       className={`${className ?? ''} will-change-transform motion-reduce:transition-none ${
         // Saída lenta e que desacelera ao chegar; a entrada é um pouco mais curta, para a barra estar ali quando a pessoa a procura.
-        hidden
-          ? '-translate-y-[calc(100%+1rem)] opacity-0 transition-[transform,opacity] duration-[750ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
-          : 'transition-[transform,opacity] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+        hidden === 'idle'
+          ? '-translate-y-[calc(100%+1.5rem)] opacity-0 [transition:transform_1400ms_cubic-bezier(0.45,0,0.15,1),opacity_1100ms_ease-in-out]'
+          : hidden
+            ? '-translate-y-[calc(100%+1rem)] opacity-0 transition-[transform,opacity] duration-[750ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
+            : 'transition-[transform,opacity] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
       }`}
     >
       {children}
