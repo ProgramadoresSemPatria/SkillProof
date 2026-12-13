@@ -585,7 +585,8 @@
     "github": {
       "connected": "GitHub connected.",
       "error": "We couldn't connect to GitHub. Try again from the track selection.",
-      "errorInUse": "This GitHub account is already in use."
+      "errorInUse": "This GitHub account is already in use.",
+      "opensInNewTab": "Opens in a new tab."
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",

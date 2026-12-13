@@ -585,7 +585,8 @@
     "github": {
       "connected": "GitHub conectado.",
       "error": "Não foi possível conectar ao GitHub. Tente de novo na escolha da trilha.",
-      "errorInUse": "Esta conta do GitHub já está em uso."
+      "errorInUse": "Esta conta do GitHub já está em uso.",
+      "opensInNewTab": "Abre em uma nova aba."
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",

@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { DemoModeBadge } from '@/components/demo-badge';
+import { GithubTabBridge } from '@/components/github-tab-bridge';
 import { Toaster } from '@/components/toaster';
 import './globals.css';
 
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <NextIntlClientProvider>
           {children}
           <DemoModeBadge />
+          <GithubTabBridge />
           <Toaster />
         </NextIntlClientProvider>
       </body>
