@@ -1,0 +1,28 @@
+# Abre a issue do desafio (arquivo protegido): a etapa 1 e como acompanhar o resultado.
+# Só orientação: a nota vem do run do grade.yml e do artefato, lidos pela plataforma.
+name: start
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  start:
+    name: abrir a issue do desafio
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Um erro aqui não pode reprovar o run: a issue é só um guia.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            await require('./.github/scripts/guide.js').start({ github, context })
