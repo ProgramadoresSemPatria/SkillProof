@@ -53,6 +53,18 @@ export class GithubOAuthService {
     return 'connected';
   }
 
+  /** Revoga o token na conta do candidato. 404 e 422 dizem que ele já não vale (revogado por ele): conta como feito. */
+  async revokeToken(token: string): Promise<void> {
+    const { clientId, clientSecret } = this.config.github;
+    const res = await fetch(`https://api.github.com/applications/${clientId}/token`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/vnd.github+json', Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`, 'User-Agent': 'SkillProof' },
+      body: JSON.stringify({ access_token: token }),
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    });
+    if (!res.ok && res.status !== 404 && res.status !== 422) throw new Error(`GitHub recusou revogar o token: ${res.status}`);
+  }
+
   private async fetchGithubUser(code: string): Promise<{ id: number; login: string; token: string } | null> {
     try {
       const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
