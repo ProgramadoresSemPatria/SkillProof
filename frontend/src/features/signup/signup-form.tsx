@@ -70,7 +70,7 @@ function validateRequired(values: Record<Field, string>, t: Translate): FieldErr
 }
 
 const INPUT_CLASS =
-  'h-11 w-full rounded-control border bg-canvas px-4 text-small text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-purple';
+  'h-11 w-full rounded-full border bg-fg/5 px-5 text-small text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-purple';
 
 /** Formulário de cadastro (AUTH-01..03). A API valida o conteúdo; o web só confere os obrigatórios e mostra a resposta. Ao criar a conta, leva ao login. */
 export function SignupForm({ next }: { next: string }) {
@@ -161,7 +161,7 @@ export function SignupForm({ next }: { next: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="h-12 rounded-control bg-purple px-4 text-small font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        className="h-12 rounded-full bg-purple px-4 shadow-[0_6px_24px_-8px_var(--color-purple)] text-small font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? t('submitting') : t('submit')}
       </button>
