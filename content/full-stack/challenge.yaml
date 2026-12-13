@@ -49,6 +49,9 @@ steps:
     title:
       pt: Criar e listar com validação
       en: Create and list with validation
+    objective:
+      pt: Ao final desta etapa, a API aceita só reservas válidas, dentro do slot, da duração máxima e do horário de funcionamento, e informa o campo com problema.
+      en: By the end of this step, the API accepts only valid reservations, within the slot grid, the maximum duration and the opening hours, and reports the offending field.
     instructions:
       pt: |
         `POST /reservations` com `{"roomId", "guest", "start", "end"}` cria a reserva e responde
@@ -101,6 +104,9 @@ steps:
     title:
       pt: Conflito de horário
       en: Time conflict
+    objective:
+      pt: Ao final desta etapa, a API, que já cria e lista reservas válidas, também recusa a reserva que encosta em outra da mesma sala, respeitando o intervalo entre reservas, sem gravar nada.
+      en: By the end of this step, the API, which already creates and lists valid reservations, also rejects a reservation that runs into another one in the same room, honoring the gap between reservations, without storing anything.
     instructions:
       pt: |
         Em `src/conflicts.ts`, encontre a reserva da mesma sala que conflita com a nova, e use em
@@ -132,6 +138,9 @@ steps:
     title:
       pt: Cancelamento e idempotência
       en: Cancellation and idempotency
+    objective:
+      pt: Ao final desta etapa, a API cancela uma reserva liberando o horário e repete um pedido de criação com a mesma Idempotency-Key sem criar outra reserva.
+      en: By the end of this step, the API cancels a reservation and frees the slot, and replays a create request with the same Idempotency-Key without creating another reservation.
     instructions:
       pt: |
         - `DELETE /reservations/:id` responde `204` e libera o horário. Um id que não existe (ou já
