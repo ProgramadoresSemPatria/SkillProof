@@ -31,6 +31,9 @@ COPY --from=build /repo/backend/dist dist
 COPY --from=build /repo/backend/package.json package.json
 COPY backend/assets assets
 COPY backend/contracts contracts
+# challenge.yaml e rubric.yaml: a API lê as etapas e o enunciado em runtime (o .dockerignore deixa o questions.yaml de fora).
+COPY content content
+ENV CONTENT_DIR=/app/content
 USER node
 EXPOSE 3001
 CMD ["node", "dist/main.js"]

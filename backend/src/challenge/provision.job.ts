@@ -10,7 +10,7 @@ import { decryptToken, encryptToken } from '../github/token-crypto';
 import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
-import { loadChallengeContent } from '../review/challenge-content';
+import { loadRunContent } from '../review/challenge-content';
 import { scheduleChallengeDeadline } from './challenge-deadlines';
 import type { ProvisionJobData } from './challenge.service';
 import { buildConfig, encodeProvisionError, fillSteps, repoNameFor, type ProvisionErrorCode } from './domain/provision';
@@ -80,7 +80,7 @@ export class ProvisionJob implements OnApplicationBootstrap {
   ) {
     const { tokenKey } = this.config.github;
     const token = decryptToken(account.tokenEncrypted, tokenKey);
-    const content = loadChallengeContent(run.attempt.track);
+    const content = loadRunContent(run.attempt.track, run.repoName, this.config.demoMode);
     const variant = content.variants.find((v) => v.id === run.variant);
     if (!variant) throw new Error(`Variante ${run.variant} não existe em content/${content.dir}`);
     let { repoOwner, repoName, repoUrl, baseSha, webhookId } = run;

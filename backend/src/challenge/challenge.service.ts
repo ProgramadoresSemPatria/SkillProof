@@ -10,7 +10,7 @@ import { APP_CONFIG } from '../config/config.module';
 import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_CLOSE_QUEUE, CHALLENGE_EVALUATE_STEP_QUEUE, CHALLENGE_PIPELINE_TIMEOUT_QUEUE, CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
-import { loadChallengeContent } from '../review/challenge-content';
+import { loadChallengeContent, loadRunContent, statementFor } from '../review/challenge-content';
 import { decodeProvisionError, fillSteps, pickVariant, seedFrom } from './domain/provision';
 import { PASS_MARK, POINTS_PER_STEP } from '../results/domain/scores';
 import { isPipelineView, pipelineOf } from './domain/pipeline';
@@ -73,7 +73,7 @@ export class ChallengeService {
     // Seed nova a cada tentativa; o nome do repositório usa só o começo dela, então não pode repetir o do anterior.
     let seed = seedFrom(randomBytes(4));
     while (last && seed.slice(0, 4) === last.seed.slice(0, 4)) seed = seedFrom(randomBytes(4));
-    const variant = pickVariant(seed, loadChallengeContent(attempt.track).variants);
+    const variant = pickVariant(seed, loadChallengeContent(attempt.track, this.config.demoMode).variants);
     try {
       const run = await this.prisma.$transaction(async (tx) => {
         await tx.attempt.update({ where: { id: attempt.id }, data: { challengeTries: tryNumber } });
@@ -167,7 +167,7 @@ export class ChallengeService {
     if (!run) {
       // Antes da etapa do desafio (ainda na teoria) não há o que mostrar; pausada na etapa do desafio, vale como não iniciado.
       if (effectiveStatus !== 'CHALLENGE') throw new DomainError(409, 'STAGE_NOT_AVAILABLE', 'Etapa ainda não liberada', { status: attempt.status });
-      return { ...base, status: 'NOT_STARTED', tryNumber: 0, repo: null, variant: null, deadlineAt: null, provisionError: null, currentStep: null, steps: [], lastPush: null, closed: null };
+      return { ...base, status: 'NOT_STARTED', tryNumber: 0, repo: null, variant: null, deadlineAt: null, provisionError: null, currentStep: null, statement: statementFor(loadChallengeContent(attempt.track, this.config.demoMode), locale), steps: [], lastPush: null, closed: null };
     }
     if (attempt.status === 'CHALLENGE' && !run.closedAt && run.deadlineAt && run.deadlineAt <= now) {
       // O web consulta o estado a cada poucos segundos: um fechamento por janela de 30 s, não um por consulta.
@@ -180,7 +180,7 @@ export class ChallengeService {
       run.closedAt ? this.prisma.timelineEvent.findFirst({ where: { attemptId: attempt.id, kind: 'CHALLENGE_CLOSED', at: run.closedAt } }) : null,
     ]);
     const status = challengeStatus({ ...run, attemptStatus: effectiveStatus, challengeScore: attempt.challengeScore }, PASS_MARK);
-    const content = loadChallengeContent(attempt.track);
+    const content = loadRunContent(attempt.track, run.repoName, this.config.demoMode);
     const variant = pickVariant(run.seed, content.variants);
     const steps = content.steps.map((step) => {
       const own = submissions.filter((s) => s.step === step.number);
@@ -190,6 +190,7 @@ export class ChallengeService {
       return {
         number: step.number,
         title: step.title[locale],
+        objective: step.objective[locale],
         instructions: fillSteps(step.instructions[locale], variant, run.seed),
         allowedFiles: step.allowedFiles,
         state: stepState(step.number, run.stepsDone),
@@ -210,6 +211,7 @@ export class ChallengeService {
       deadlineAt: paused ? null : (run.deadlineAt?.toISOString() ?? null),
       provisionError: decodeProvisionError(run.provisionError),
       currentStep: status === 'IN_PROGRESS' ? run.currentStep : null,
+      statement: statementFor(content, locale),
       steps,
       // `pipeline` só informa, nunca decide etapa (CHAL-12): prefere o que o `workflow_run` gravou (lido da API do GitHub) e, sem isso, deriva dos envios do SHA.
       lastPush: lastPush

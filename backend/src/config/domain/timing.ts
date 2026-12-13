@@ -1,3 +1,5 @@
+import { THEORY_QUESTION_COUNT } from '../../theory/domain/theory';
+
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
@@ -5,6 +7,7 @@ const DAY = 24 * HOUR;
 
 export interface Timing {
   pipelineTimeoutMs: number;
+  theoryQuestions: number;
   theoryQuestionMs: number;
   challengeMs: number;
   defenseStartMs: number;
@@ -15,6 +18,7 @@ export interface Timing {
 
 const NORMAL: Timing = {
   pipelineTimeoutMs: 10 * MINUTE,
+  theoryQuestions: THEORY_QUESTION_COUNT,
   theoryQuestionMs: 3 * MINUTE,
   challengeMs: HOUR,
   defenseStartMs: DAY,
@@ -23,12 +27,16 @@ const NORMAL: Timing = {
   graceMs: 3 * DAY,
 };
 
+// shortcut: "sem limite" é 1 ano, não Infinity: os prazos viram Date no banco e atraso de job; troque por um prazo nulo se um dia valer mais que isso.
+const UNLIMITED = 365 * DAY;
+
 const DEMO: Timing = {
-  pipelineTimeoutMs: NORMAL.pipelineTimeoutMs,
-  theoryQuestionMs: 20 * SECOND,
-  challengeMs: 5 * MINUTE,
-  defenseStartMs: NORMAL.defenseStartMs,
-  defenseAnswerMs: 60 * SECOND,
+  pipelineTimeoutMs: NORMAL.pipelineTimeoutMs, // espera do GitHub Actions, não é limite do candidato
+  theoryQuestions: 5,
+  theoryQuestionMs: UNLIMITED,
+  challengeMs: UNLIMITED,
+  defenseStartMs: UNLIMITED,
+  defenseAnswerMs: UNLIMITED,
   defenseQuestions: 3,
   graceMs: 0,
 };

@@ -328,8 +328,11 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Acceptance Criteria**:
 
-1. WHERE `DEMO_MODE=true` the system SHALL usar 20 segundos por questão, 5 minutos de desafio, 60 segundos por resposta da defesa, 3 perguntas na defesa e carência zero (DEMO-01)
+1. WHERE `DEMO_MODE=true` the system SHALL não limitar o tempo da teoria, do desafio e da defesa (na prática, 1 ano), usar 3 perguntas na defesa e carência zero (DEMO-01)
 2. WHERE `DEMO_MODE=true` the system SHALL mostrar um selo "Modo demo" em todas as telas (DEMO-02)
+3. WHERE `DEMO_MODE=true` the system SHALL sortear 5 questões na teoria, em vez de 15 (DEMO-03)
+4. WHERE `DEMO_MODE=true` the system SHALL usar, em qualquer trilha, o desafio fácil de `content/demo` no repositório criado de `skillproof-template-demo`, e esse repositório SHALL seguir o modelo do GitHub Skills (README que leva à issue, botão do Codespaces, textos das etapas em `.github/steps/` e um workflow de validação por etapa) e abrir uma issue com a etapa 1 e comentar nela o resultado dos testes e a próxima etapa, só como orientação, sem influir na nota (DEMO-04)
+5. WHERE `DEMO_MODE=true` the system SHALL manter a revisão do código e a defesa feitas pelo serviço de IA, como no modo normal (DEMO-05)
 
 **Independent Test**: Subir com `DEMO_MODE=true` e completar a jornada em menos de 15 minutos.
 
@@ -549,6 +552,9 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | INT-04 | P1: Integridade | Design | Pending |
 | DEMO-01 | P1: Modo demo | Design | Pending |
 | DEMO-02 | P1: Modo demo | Design | Pending |
+| DEMO-03 | P1: Modo demo | Design | Pending |
+| DEMO-04 | P1: Modo demo | Design | Pending |
+| DEMO-05 | P1: Modo demo | Design | Pending |
 | ADM-01 | P2: Admin | - | Pending |
 | ADM-02 | P2: Admin | - | Pending |
 | ADM-03 | P2: Admin | - | Pending |

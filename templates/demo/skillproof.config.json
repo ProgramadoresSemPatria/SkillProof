@@ -1,0 +1,11 @@
+{
+  "seed": "local",
+  "variant": "local",
+  "slug": { "separator": "-" },
+  "stats": { "decimals": 2 },
+  "steps": [
+    { "number": 1, "title": "Soma", "allowedFiles": ["src/add.py", "tests/test_mine_*.py"] },
+    { "number": 2, "title": "Slug", "allowedFiles": ["src/slug.py", "tests/test_mine_*.py"] },
+    { "number": 3, "title": "Estatísticas", "allowedFiles": ["src/stats.py", "tests/test_mine_*.py"] }
+  ]
+}

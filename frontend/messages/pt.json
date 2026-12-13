@@ -596,7 +596,8 @@
     "github": {
       "connected": "GitHub conectado.",
       "error": "Não foi possível conectar ao GitHub. Tente de novo na escolha da trilha.",
-      "errorInUse": "Esta conta do GitHub já está em uso."
+      "errorInUse": "Esta conta do GitHub já está em uso.",
+      "opensInNewTab": "Abre em uma nova aba."
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",
@@ -911,6 +912,8 @@
     "steps": {
       "eyebrow": "Code challenge",
       "title": "Etapa {current} de {total}",
+      "projectLabel": "Sobre o desafio",
+      "objectiveLabel": "Objetivo da etapa",
       "timeLabel": "Tempo restante",
       "variant": "Variante {variant}",
       "openRepo": "Abrir no GitHub",

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { GithubConnectLink } from '@/components/github-connect-link';
 import type { Schemas } from '@/lib/api/client';
 import { githubConnectHref } from '@/lib/github';
 import { CARD, PRIMARY_BUTTON } from './styles';
@@ -78,9 +79,9 @@ export function TermsView({ state, pending, onStart }: TermsViewProps) {
           ) : (
             <>
               <p className="text-small text-fg-muted">{t('githubRequired')}</p>
-              <a href={GITHUB_CONNECT_HREF} className={PRIMARY_BUTTON}>
+              <GithubConnectLink href={GITHUB_CONNECT_HREF} className={PRIMARY_BUTTON}>
                 {t('connectGithub')}
-              </a>
+              </GithubConnectLink>
             </>
           )}
           <div className="border-t border-line pt-4 text-caption text-fg-subtle">

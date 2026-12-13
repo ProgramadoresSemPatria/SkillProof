@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { GithubConnectLink } from '@/components/github-connect-link';
 import { useGithubReturn } from '@/hooks/use-github-return';
 import { useMe } from '@/hooks/use-me';
 import { browserApi } from '@/lib/api/browser';
@@ -132,12 +133,12 @@ export function Tracks({ github }: { github?: GithubReturn }) {
             {t('github.title')}
           </h2>
           <p className="mt-1 text-small text-fg-muted">{t('github.body')}</p>
-          <a
+          <GithubConnectLink
             href={GITHUB_CONNECT_HREF}
             className="mt-3 inline-flex h-10 items-center rounded-control border border-card-border bg-canvas px-4 text-small font-bold transition-colors hover:bg-option"
           >
             {t('github.connect')}
-          </a>
+          </GithubConnectLink>
         </section>
       )}
 

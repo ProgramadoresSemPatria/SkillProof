@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { formatCountdown, useCountdown } from '@/features/dashboard/use-countdown';
+import { MarkdownText } from '@/components/markdown-text';
 import { PausedNotice } from '@/components/paused-notice';
 import type { Schemas } from '@/lib/api/client';
 import { CHALLENGE_POLL_MS } from './poll';
@@ -276,6 +277,18 @@ export function StepsView({ state, pending, closing, onSubmit, onFinish, onExpir
 
       {state.paused ? <PausedNotice frozenRemainingSeconds={state.paused.frozenRemainingSeconds} /> : null}
 
+      {/* Texto de apoio: uma API antiga, sem `statement`, não pode derrubar a tela. */}
+      {state.statement ? (
+        <details open className={CARD}>
+          <summary className="cursor-pointer text-caption font-bold tracking-wide text-fg-subtle uppercase">
+            {t('projectLabel')}
+          </summary>
+          <div className="mt-3">
+            <MarkdownText>{state.statement}</MarkdownText>
+          </div>
+        </details>
+      ) : null}
+
       <ol className="grid gap-4 md:grid-cols-3">
         {state.steps.map((step) => (
           <StepCard key={step.number} step={step} state={state} />
@@ -285,7 +298,11 @@ export function StepsView({ state, pending, closing, onSubmit, onFinish, onExpir
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <section className={`${CARD} flex min-w-0 flex-col gap-5`}>
           <h2 className="font-title text-title-3 font-bold">{current.title}</h2>
-          <p className="text-small leading-relaxed text-fg-muted">{current.instructions}</p>
+          <div className="rounded-control border border-card-border bg-option p-4">
+            <p className="text-caption font-bold tracking-wide text-fg-subtle uppercase">{t('objectiveLabel')}</p>
+            <p className="mt-1 text-small leading-relaxed text-fg">{current.objective}</p>
+          </div>
+          <MarkdownText>{current.instructions}</MarkdownText>
 
           {submission && submission.status !== 'ACCEPTED' ? <Decision submission={submission} /> : null}
           {waitingPipeline ? (

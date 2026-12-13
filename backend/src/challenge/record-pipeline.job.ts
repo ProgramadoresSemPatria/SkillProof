@@ -9,7 +9,7 @@ import type { AttemptJob } from '../jobs/jobs.service';
 import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_RECORD_PIPELINE_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
-import { loadChallengeContent } from '../review/challenge-content';
+import { loadRunContent } from '../review/challenge-content';
 import { pipelineFromGithub, type PipelineView } from './domain/pipeline';
 
 export interface RecordPipelineJobData extends AttemptJob {
@@ -51,7 +51,7 @@ export class RecordPipelineJob implements OnApplicationBootstrap {
     const readAt = new Date();
     const token = decryptToken(account.tokenEncrypted, this.config.github.tokenKey);
     const { repoOwner: owner, repoName: repo } = run;
-    const content = loadChallengeContent(run.attempt.track);
+    const content = loadRunContent(run.attempt.track, run.repoName, this.config.demoMode);
     let view: PipelineView;
     try {
       const ghRun = await this.github.findGradeRun(token, owner, repo, sha);

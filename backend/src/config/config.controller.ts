@@ -1,7 +1,6 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiContract } from '../common/openapi-contract';
 import { APPROVAL_MARK, MAX_STEPS, PASS_MARK } from '../results/domain/scores';
-import { THEORY_QUESTION_COUNT } from '../theory/domain/theory';
 import type { AppConfig } from './config';
 import { APP_CONFIG } from './config.module';
 import { timing } from './domain/timing';
@@ -14,11 +13,11 @@ export function publicConfig(demoMode: boolean) {
   return {
     demoMode,
     timing: {
-      theoryQuestionCount: THEORY_QUESTION_COUNT,
+      theoryQuestionCount: t.theoryQuestions,
       theoryQuestionSeconds: seconds(t.theoryQuestionMs),
       challengeSteps: MAX_STEPS,
       challengeSeconds: seconds(t.challengeMs),
-      defenseStartWindowSeconds: seconds(t.defenseStartMs), // DEF-01: 24 h nos dois modos
+      defenseStartWindowSeconds: seconds(t.defenseStartMs), // DEF-01: 24 h; sem limite (1 ano) no demo
       defenseQuestionCount: t.defenseQuestions,
       defenseAnswerSeconds: seconds(t.defenseAnswerMs),
       cooldownSeconds: seconds(t.graceMs),

@@ -596,7 +596,8 @@
     "github": {
       "connected": "GitHub connected.",
       "error": "We couldn't connect to GitHub. Try again from the track selection.",
-      "errorInUse": "This GitHub account is already in use."
+      "errorInUse": "This GitHub account is already in use.",
+      "opensInNewTab": "Opens in a new tab."
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",
@@ -911,6 +912,8 @@
     "steps": {
       "eyebrow": "Code challenge",
       "title": "Step {current} of {total}",
+      "projectLabel": "About the challenge",
+      "objectiveLabel": "Step goal",
       "timeLabel": "Time left",
       "variant": "Variant {variant}",
       "openRepo": "Open on GitHub",

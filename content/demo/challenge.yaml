@@ -1,0 +1,117 @@
+# Code challenge do modo demo (DEMO-04): o mesmo para qualquer trilha, bem mais fácil que o das trilhas.
+# Só vale com DEMO_MODE=true. O repositório nasce de templates/demo (skillproof-template-demo).
+# A seed da tentativa escolhe uma variante; a API grava os valores dela em skillproof.config.json
+# e troca os marcadores {{...}} do STEPS.md e das instruções abaixo (CHAL-03).
+# Limites das variantes: templates/demo/skillproof.config.schema.json
+# (separator "-" ou "_", decimals 1 a 3).
+template: templates/demo
+
+statement:
+  pt: |
+    Construa uma pequena API de utilidades, em 3 etapas:
+    1. Soma: somar dois números.
+    2. Slug: transformar um texto em um slug (minúsculas, espaços trocados por um separador).
+    3. Estatísticas: calcular o mínimo, o máximo e a média de uma lista de números.
+    Os valores da variante (o separador do slug e as casas decimais da média) estão em
+    skillproof.config.json.
+  en: |
+    Build a small utilities API, in 3 steps:
+    1. Sum: add two numbers.
+    2. Slug: turn a text into a slug (lowercase, spaces replaced by a separator).
+    3. Statistics: compute the minimum, maximum and mean of a list of numbers.
+    The variant values (the slug separator and the decimal places of the mean) are in
+    skillproof.config.json.
+
+variants:
+  - id: a
+    slug: { separator: "-" }
+    stats: { decimals: 1 }
+  - id: b
+    slug: { separator: "_" }
+    stats: { decimals: 2 }
+  - id: c
+    slug: { separator: "-" }
+    stats: { decimals: 2 }
+
+steps:
+  - number: 1
+    title:
+      pt: Soma
+      en: Sum
+    objective:
+      pt: Ao final desta etapa, a API soma dois números enviados em `POST /add` e devolve o resultado.
+      en: By the end of this step, the API adds two numbers sent to `POST /add` and returns the result.
+    instructions:
+      pt: |
+        Implemente `add(a, b)` em `src/add.py`.
+
+        - Receba dois números (inteiros ou decimais, positivos ou negativos).
+        - Devolva a soma deles.
+        - A rota `POST /add` já está pronta: ela chama a sua função.
+      en: |
+        Implement `add(a, b)` in `src/add.py`.
+
+        - Take two numbers (integers or decimals, positive or negative).
+        - Return their sum.
+        - The `POST /add` route is already in place: it calls your function.
+    allowedFiles: [src/add.py, tests/test_mine_*.py]
+    tests:
+      - test_adds_integers
+      - test_adds_negatives
+      - test_adds_decimals
+
+  - number: 2
+    title:
+      pt: Slug
+      en: Slug
+    objective:
+      pt: Ao final desta etapa, a API transforma um texto em slug em `POST /slugify`, como `Ola Mundo` em um slug de minúsculas com o separador da sua variante, sem mexer na soma da etapa 1.
+      en: By the end of this step, the API turns a text into a slug in `POST /slugify`, like `Hello World` into a lowercase slug with your variant's separator, without touching the step 1 sum.
+    instructions:
+      pt: |
+        Implemente `slugify(text, separator)` em `src/slug.py`.
+
+        - Passe o texto para minúsculas.
+        - Tire os espaços do começo e do fim.
+        - Troque cada sequência de espaços por **`{{separator}}`**.
+        - O separador vem de `skillproof.config.json` (`src/config.py` já o lê): os testes
+          usam o valor da sua variante.
+      en: |
+        Implement `slugify(text, separator)` in `src/slug.py`.
+
+        - Lowercase the text.
+        - Trim the spaces at the start and the end.
+        - Replace each run of spaces with **`{{separator}}`**.
+        - The separator comes from `skillproof.config.json` (`src/config.py` already reads it): the
+          tests use the value of your variant.
+    allowedFiles: [src/slug.py, tests/test_mine_*.py]
+    tests:
+      - test_lowercases
+      - test_replaces_spaces_with_separator
+      - test_trims_and_collapses_spaces
+
+  - number: 3
+    title:
+      pt: Estatísticas
+      en: Statistics
+    objective:
+      pt: Ao final desta etapa, a API calcula o mínimo, o máximo e a média de uma lista em `POST /stats`, e recusa a lista vazia, completando a API de utilidades com as etapas 1 e 2.
+      en: By the end of this step, the API computes the minimum, maximum and mean of a list in `POST /stats`, and rejects the empty list, completing the utilities API with steps 1 and 2.
+    instructions:
+      pt: |
+        Implemente `stats(numbers, decimals)` em `src/stats.py`.
+
+        - Devolva o mínimo (`min`), o máximo (`max`) e a média (`mean`) da lista.
+        - Arredonde a média para **{{decimals}}** casa(s) decimal(is).
+        - Para uma lista vazia, levante `ValueError`: a rota responde 400.
+      en: |
+        Implement `stats(numbers, decimals)` in `src/stats.py`.
+
+        - Return the minimum (`min`), the maximum (`max`) and the mean (`mean`) of the list.
+        - Round the mean to **{{decimals}}** decimal place(s).
+        - For an empty list, raise `ValueError`: the route answers 400.
+    allowedFiles: [src/stats.py, tests/test_mine_*.py]
+    tests:
+      - test_min_max_mean
+      - test_rounds_mean
+      - test_empty_list_is_rejected

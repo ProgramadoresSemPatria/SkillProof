@@ -10,7 +10,7 @@ import type { AttemptJob } from '../jobs/jobs.service';
 import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_EVALUATE_STEP_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
-import { loadChallengeContent } from '../review/challenge-content';
+import { loadRunContent } from '../review/challenge-content';
 import { outcomeOf } from './domain/step-submission';
 import { judgeSubmission, type SubmissionVerdict } from './domain/submission';
 
@@ -50,7 +50,7 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
     const account = run.attempt.user.github;
     if (run.attempt.status !== 'CHALLENGE' || !run.repoOwner || !run.repoName || !run.baseSha || !run.deadlineAt || !account) return;
 
-    const content = loadChallengeContent(run.attempt.track);
+    const content = loadRunContent(run.attempt.track, run.repoName, this.config.demoMode);
     const step = content.steps.find((s) => s.number === submission.step);
     if (!step) throw new Error(`Etapa ${submission.step} não existe em content/${content.dir}`);
     const token = decryptToken(account.tokenEncrypted, this.config.github.tokenKey);
