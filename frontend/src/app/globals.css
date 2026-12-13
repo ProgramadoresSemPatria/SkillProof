@@ -126,6 +126,18 @@ html {
   }
 }
 
+/* Deriva lenta das manchas de luz (`AmbientAura calm`); com "reduzir movimento" ficam paradas. */
+@media (prefers-reduced-motion: no-preference) {
+  .aura-drift {
+    animation: aura-drift var(--aura-dur) ease-in-out infinite alternate;
+  }
+}
+@keyframes aura-drift {
+  to {
+    translate: var(--aura-dx) var(--aura-dy);
+  }
+}
+
 [data-theme='light'] {
   color-scheme: light;
 
