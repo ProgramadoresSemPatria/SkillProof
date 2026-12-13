@@ -597,6 +597,11 @@
       "CHALLENGE": "code challenge",
       "DEFENSE": "defesa técnica"
     },
+    "stageTitles": {
+      "THEORY": "Avaliação teórica",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Defesa técnica"
+    },
     "none": {
       "badge": "Sem tentativa",
       "title": "Olá, {name}. Escolha uma trilha para começar.",
@@ -606,9 +611,12 @@
     "active": {
       "badge": "Em andamento",
       "startedAt": "Iniciada em {date}",
-      "title": "Olá, {name}. Sua certificação {track} está na {stage}.",
-      "titleStep": "Olá, {name}. Sua certificação {track} está na etapa {current} de {total} do {stage}.",
+      "title": "Olá, {name}. Sua certificação <hl>{track}</hl> está na {stage}.",
+      "titleStep": "Olá, {name}. Sua certificação <hl>{track}</hl> está na etapa {current} de {total} do {stage}.",
       "timeLeft": "Tempo restante",
+      "stageStep": "{stage} · Etapa {current} de {total}",
+      "pushTests": "{passed} de {total} testes passando no último push",
+      "pushRunning": "Testes do último push em execução",
       "cta": "Continuar {stage}",
       "ctaRetry": "Refazer {stage}",
       "retryNotice": "Sua 1ª tentativa nesta etapa não atingiu o mínimo. Você tem mais uma.",
