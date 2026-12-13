@@ -524,7 +524,18 @@
     },
     "hint": "Cada etapa permite uma nova tentativa. Reprovar duas vezes na mesma etapa abre uma espera.",
     "start": "Começar pela teoria",
-    "startError": "Não foi possível iniciar a trilha. Tente novamente."
+    "startError": "Não foi possível iniciar a trilha. Tente novamente.",
+    "blocked": {
+      "ATTEMPT_ACTIVE": "Você já tem a certificação {track} em andamento. Uma nova escolha fica livre quando ela terminar.",
+      "COOLDOWN": "Você poderá começar uma nova tentativa em {date}.",
+      "CERTIFIED": "Você já tem o certificado {track}. Depois da emissão, a trilha fica definitiva.",
+      "generic": "Agora não é possível começar uma nova tentativa.",
+      "cta": "Ir para o início",
+      "tags": {
+        "active": "Em andamento",
+        "certified": "Certificado"
+      }
+    }
   },
   "Theory": {
     "eyebrow": "Avaliação teórica",
