@@ -3,7 +3,7 @@ import type { Schemas } from '@/lib/api/client';
 type MyCertificate = Schemas['MyCertificate'];
 
 /** O Skillproof não tem página de empresa no LinkedIn: o emissor vai por nome, sem `organizationId` (SHARE-01). */
-export const LINKEDIN_ISSUER = 'Skillproof';
+const LINKEDIN_ISSUER = 'Skillproof';
 
 const ADD_TO_PROFILE_URL = 'https://www.linkedin.com/profile/add';
 
@@ -15,7 +15,7 @@ export function linkedInCertificationName(trackLabel: string): string {
 /**
  * Formulário "adicionar certificação" do LinkedIn com os dados do certificado na URL. São os parâmetros
  * do formato antigo do "Add to Profile": a ajuda do LinkedIn diz que ele não preenche mais o formulário,
- * por isso a tela também mostra os dados para copiar (SHARE-01). Meses de 1 a 12, em UTC.
+ * mas o teste manual de 2026-12-13 preencheu todos os campos (SHARE-01). Meses de 1 a 12, em UTC.
  */
 export function linkedInAddToProfileUrl(certificate: MyCertificate, certificationName: string): string {
   const issued = new Date(certificate.issuedAt);

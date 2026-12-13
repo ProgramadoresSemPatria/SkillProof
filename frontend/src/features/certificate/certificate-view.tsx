@@ -6,7 +6,7 @@ import { Logo } from '@/components/logo';
 import { CARD, PRIMARY_BUTTON } from '@/features/challenge/styles';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
-import { LINKEDIN_ISSUER, linkedInAddToProfileUrl, linkedInCertificationName } from './linkedin';
+import { linkedInAddToProfileUrl, linkedInCertificationName } from './linkedin';
 
 type MyCertificate = Schemas['MyCertificate'];
 type CertificateStatus = MyCertificate['status'];
@@ -156,45 +156,12 @@ function CertificateCard({ certificate }: { certificate: MyCertificate }) {
   );
 }
 
-function CopyFieldButton({ label, value }: { label: string; value: string }) {
-  const t = useTranslations('Certificate.linkedinData');
-  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setStatus('copied');
-    } catch {
-      setStatus('error');
-    }
-  }
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => void copy()}
-        aria-label={t('copy', { field: label })}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-card-border transition-colors hover:bg-option"
-      >
-        <CopyIcon />
-      </button>
-      {status !== 'idle' && (
-        <span role="status" className={`basis-full text-caption ${status === 'copied' ? 'text-pass' : 'text-fail'}`}>
-          {status === 'copied' ? t('copied', { field: label }) : t('copyError')}
-        </span>
-      )}
-    </>
-  );
-}
-
 /**
- * "Adicionar ao LinkedIn" (SHARE-01): abre o formulário do LinkedIn com os dados na URL e mostra os mesmos
- * dados para copiar, porque o LinkedIn pode não preencher. Só com certificado Válido (SHARE-03).
+ * "Adicionar ao LinkedIn" (SHARE-01): abre o formulário do LinkedIn com os dados do certificado na URL.
+ * Só com certificado Válido (SHARE-03).
  */
 function LinkedInAction({ certificate }: { certificate: MyCertificate }) {
   const t = useTranslations('Certificate');
-  const format = useFormatter();
 
   if (certificate.status !== 'VALID') {
     return (
@@ -206,50 +173,12 @@ function LinkedInAction({ certificate }: { certificate: MyCertificate }) {
   }
 
   const name = linkedInCertificationName(t(`tracks.${certificate.track}`));
-  const monthYear = (value: string) =>
-    format.dateTime(new Date(value), { month: '2-digit', year: 'numeric', timeZone: 'UTC' });
-  const fields = [
-    [t('linkedinData.name'), name],
-    [t('linkedinData.issuer'), LINKEDIN_ISSUER],
-    [t('linkedinData.issued'), monthYear(certificate.issuedAt)],
-    [t('linkedinData.expires'), monthYear(certificate.expiresAt)],
-    [t('linkedinData.credentialId'), certificate.code],
-    [t('linkedinData.credentialUrl'), certificate.verifyUrl],
-  ] as const;
 
   return (
-    <>
-      <a
-        href={linkedInAddToProfileUrl(certificate, name)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={ACTION_BUTTON}
-      >
-        <LinkedInIcon />
-        {t('actions.linkedin')}
-      </a>
-      <section aria-labelledby="linkedin-data-title" className="rounded-option border border-line p-3">
-        <h3 id="linkedin-data-title" className="text-small font-bold">
-          {t('linkedinData.title')}
-        </h3>
-        <p className="mt-1 text-caption text-fg-subtle">{t('linkedinData.hint')}</p>
-        <ul className="mt-3 flex flex-col gap-3">
-          {fields.map(([label, value]) => (
-            <li key={label} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <div className="min-w-0 flex-1">
-                <span data-field-label className="block text-caption text-fg-subtle">
-                  {label}
-                </span>
-                <span data-field-value className="block text-small font-bold break-all">
-                  {value}
-                </span>
-              </div>
-              <CopyFieldButton label={label} value={value} />
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
+    <a href={linkedInAddToProfileUrl(certificate, name)} target="_blank" rel="noopener noreferrer" className={ACTION_BUTTON}>
+      <LinkedInIcon />
+      {t('actions.linkedin')}
+    </a>
   );
 }
 
@@ -327,14 +256,6 @@ function LinkIcon() {
   return (
     <Icon>
       <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-    </Icon>
-  );
-}
-
-function CopyIcon() {
-  return (
-    <Icon>
-      <path d="M9 9h10v11H9zM5 15V4h10" />
     </Icon>
   );
 }

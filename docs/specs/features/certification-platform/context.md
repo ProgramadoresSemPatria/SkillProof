@@ -381,7 +381,9 @@ Ponto de partida: a IA continua permitida em todo o processo, e a defesa é o qu
 Ponto de partida: a ajuda oficial do LinkedIn diz que o "Add to Profile" usa uma URL estática e não preenche mais os dados do certificado; o SHARE-01 pedia o formulário preenchido.
 
 - **URL antiga e dados para copiar.** O botão abre `linkedin.com/profile/add` com os parâmetros do formato antigo (o LinkedIn pode preencher ou ignorar) e a tela mostra nome da certificação, emissor, emissão, validade, ID e URL da credencial, cada um com copiar. - user: "URL antiga + copiar (Recomendado)". Descartados: trocar por um post no LinkedIn (share-offsite); os dois botões.
-- **Só com certificado Válido.** Revogado e Expirado deixam o botão desabilitado e escondem os dados: não se divulga uma credencial que a verificação pública mostra como inválida. - user: "Só com Válido (Recomendado)"
+- **Sem os dados para copiar.** Depois do teste manual que preencheu o formulário, o painel saiu da tela: no hackathon, a tela limpa vale mais que a reserva. Se o LinkedIn parar de preencher, o candidato preenche à mão. - user: "Como é para o hackaton, tira da tela pra ficar mais clean"
+- **Só com certificado Válido.** Revogado e Expirado deixam o botão desabilitado: não se divulga uma credencial que a verificação pública mostra como inválida. - user: "Só com Válido (Recomendado)"
+- **Teste manual (2026-12-13):** com a URL da T101 e logado no LinkedIn, o formulário abriu com todos os campos preenchidos (nome, emissor, emissão, expiração, código e URL). A ajuda oficial diz o contrário.
 - **Emissor por nome, sem `organizationId`.** O Skillproof não tem página de empresa no LinkedIn; o emissor vai como `organizationName=Skillproof`, sem logo.
 - **Fica no web, sem contrato novo.** Todos os dados já vêm em `GET /v1/certificates/mine` (`MyCertificate`).
 

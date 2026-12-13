@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n/messages';
@@ -217,53 +217,13 @@ describe('tela do certificado', () => {
     expect([params.get('expirationYear'), params.get('expirationMonth')]).toEqual(['2029', '1']);
   });
 
-  it('SHARE-01 mostra os dados para o LinkedIn e copia cada um', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-    serveCertificate();
-    await renderCertificate();
-
-    const data = await screen.findByRole('region', { name: 'Dados para o LinkedIn' });
-    const rows = within(data)
-      .getAllByRole('listitem')
-      .map((item) => [item.querySelector('[data-field-label]')?.textContent, item.querySelector('[data-field-value]')?.textContent]);
-    expect(rows).toEqual([
-      ['Nome', 'Skillproof AI Engineer'],
-      ['Organização emissora', 'Skillproof'],
-      ['Data de emissão', '12/2026'],
-      ['Data de expiração', '12/2028'],
-      ['ID da credencial', 'SKP-7F3K-Q9DM'],
-      ['URL da credencial', 'https://skillproof.example/verify/SKP-7F3K-Q9DM'],
-    ]);
-
-    fireEvent.click(within(data).getByRole('button', { name: 'Copiar ID da credencial' }));
-    expect(await within(data).findByText('Copiado: ID da credencial')).toBeInTheDocument();
-    expect(writeText).toHaveBeenLastCalledWith('SKP-7F3K-Q9DM');
-
-    fireEvent.click(within(data).getByRole('button', { name: 'Copiar Nome' }));
-    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('Skillproof AI Engineer'));
-  });
-
-  it('SHARE-01 avisa quando um dado para o LinkedIn não pode ser copiado', async () => {
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error('negado')) } });
-    serveCertificate();
-    await renderCertificate();
-
-    const data = await screen.findByRole('region', { name: 'Dados para o LinkedIn' });
-    fireEvent.click(within(data).getByRole('button', { name: 'Copiar URL da credencial' }));
-
-    expect(await within(data).findByText('Não foi possível copiar.')).toBeInTheDocument();
-  });
-
-  it.each(['REVOKED', 'EXPIRED'] as const)('SHARE-03 com status %s desabilita o LinkedIn e esconde os dados', async (status) => {
+  it.each(['REVOKED', 'EXPIRED'] as const)('SHARE-03 com status %s desabilita o LinkedIn', async (status) => {
     serveCertificate({ ...CERTIFICADO, status });
     await renderCertificate();
 
     await screen.findByRole('heading', { name: 'Ana Ribeiro' });
     expect(screen.getByRole('button', { name: 'Adicionar ao LinkedIn' })).toBeDisabled();
     expect(screen.queryByRole('link', { name: 'Adicionar ao LinkedIn' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Dados para o LinkedIn' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/linkedin\.com/)).not.toBeInTheDocument();
   });
 
   it('mostra o carregamento enquanto o certificado não chega', async () => {
