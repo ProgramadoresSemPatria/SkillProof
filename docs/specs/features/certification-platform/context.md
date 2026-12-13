@@ -296,7 +296,7 @@ Decisões do Vandilson antes da T75. A tela de referência é `03-escolha-trilha
 - **O OAuth do GitHub continua voltando para `/dashboard?github=…`**, como diz o contrato. Quem clica em "Conectar GitHub" em `/tracks` vê o aviso no dashboard e volta a `/tracks` pelo botão "Escolher trilha". Sem contrato novo com o Caio. - user: "Manter o contrato (Recomendado)". Descartados: pedir um retorno para `/tracks` e tirar o botão.
 - **Depois do `201` de `POST /v1/attempts` vai para `/dashboard`**, porque a tela da teoria (T78) ainda não existe. Trocar a rota quando ela sair. - user: "/dashboard (Recomendado)".
 - **Os `409` (`ATTEMPT_ALREADY_ACTIVE`, `COOLDOWN_ACTIVE`, `ALREADY_CERTIFIED`) redirecionam ao dashboard**, que já mostra cada caso. Qualquer outro erro mostra uma mensagem curta e deixa tentar de novo. - user: "Redirecionar ao dashboard (Recomendado)".
-- **Quem chega em `/tracks` com `eligibility.canStart: false` também vai ao dashboard**, sem mostrar a escolha.
+- **(Substituída em 2026-12-13, ver "Catálogo das trilhas para quem não pode começar".) Quem chega em `/tracks` com `eligibility.canStart: false` também vai ao dashboard**, sem mostrar a escolha.
 - **"Conectar GitHub" é um link comum** para `/api/v1/github/connect` (navegação, não `fetch`). A mensagem de GH-03 e GH-04 segue no dashboard (T74), onde o OAuth termina.
 - **Divergência do design:** os textos do "Como a certificação acontece" não trazem números (15 questões, 3 min, 1 hora, 6 perguntas), porque vêm de `config.timing()` e mudam no modo demo.
 
@@ -331,6 +331,13 @@ Referências: `04-teoria` e `13-estados-05` a `07` em `frontend/design/exports/`
 - **Os cartões "GitHub conectado" e "O que vem a seguir"** do estado aprovado (design 07) ficam de fora: o `/v1/theory` não traz o GitHub e as etapas seguintes ainda não existem. O botão "Ir para o code challenge" leva ao dashboard até a T79.
 - **O tempo restante usa `useCountdown` (T74)**, contado pelo `serverTime` da API. Ao zerar, a tela espera 1 s e pede o estado de novo; `QUESTION_INDEX_MISMATCH` também recarrega o estado, e `ATTEMPT_PAUSED` leva ao dashboard.
 - **Os testes precisam de um `useRouter` estável** no mock: `load` depende do `router`, e um objeto novo por render reinicia a carga em loop (o do Next é estável).
+
+### Catálogo das trilhas para quem não pode começar (2026-12-13)
+
+O item "Certificações" do menu leva a `/tracks`, e a tela mandava de volta ao dashboard todo candidato com `eligibility.canStart: false`. Com tentativa em andamento, em carência ou já certificado, o item do menu nunca abria nada.
+
+- **Com `canStart: false`, `/tracks` mostra o catálogo só para leitura**: as três trilhas sem radio e sem "Começar pela teoria", a trilha da tentativa ativa ou do certificado marcada ("Em andamento" ou "Certificado"), um aviso com o motivo (`blockedReason`: a trilha em andamento, a data do fim da carência, a trilha certificada, ou um texto genérico sem motivo) e o link "Ir para o início" para o dashboard. O aviso do GitHub não aparece. Só frontend, sem contrato novo. - user: "Catálogo só leitura (Recommended)". Descartados: esconder o item do menu, desabilitá-lo e manter o redirecionamento.
+- **Os `409` de `POST /v1/attempts` seguem indo ao dashboard**: com o catálogo só leitura eles só aparecem numa corrida entre o `/v1/me` e o clique.
 
 ### Conteúdo AI Engineer, T65 (2026-12-11)
 
