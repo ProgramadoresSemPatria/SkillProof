@@ -55,6 +55,7 @@
 - Revisão do código e defesa oral com Claude: perguntas de vários tipos sobre o próprio código (rastrear, contrafactual, decisão) e avaliação com rubrica fixa
 - Teto de custo de IA por tentativa (`LLM_COST_CEILING_USD`, padrão US$ 0,15): ao estourar, a tentativa pausa com alerta ao admin, sem reprovar
 - Falhas externas (GitHub, IA) repetem 3 vezes com espera de 2 s, 8 s e 32 s e depois pausam a tentativa; nada disso reprova o candidato
+- Limite de tentativas por IP: 10 por minuto no login (com bloqueio depois de várias falhas) e 5 por minuto no cadastro; chaves de dev do certificado e do token do GitHub são recusadas em produção
 - Certificado com código não sequencial, payload canônico (RFC 8785) assinado com Ed25519, PDF com QR code, página pública de verificação e botão "Adicionar ao LinkedIn"
 - Sinais de integridade (troca de aba, resposta rápida depois de voltar) só para o admin; nunca entram na nota nem na verificação pública
 - Painel do admin: lista e detalhe das tentativas, retomar uma tentativa pausada, zerar a carência e revogar certificados
@@ -285,6 +286,8 @@ API_URL=http://localhost:3001 pnpm --dir frontend dev   # na raiz, em outro term
 ```
 
 A API sobe em <http://localhost:3001> (`GET /v1/health`) e o Swagger em <http://localhost:3001/v1/docs>, que reflete o [contrato oficial](backend/contracts/api.openapi.yaml) e é só leitura em produção.
+
+Atrás de um proxy (Azure Container Apps), defina `TRUST_PROXY=1` (nº de proxies confiáveis; padrão `0`): sem isso o limite de login e de cadastro, que conta por IP, vale para todos os usuários juntos.
 
 O `content:sync` lê `content/`. A teoria exige um `questions.yaml` com 40+ questões por trilha, que vem do repositório privado (formato em [`content/_example/questions.yaml`](content/_example/questions.yaml)); o `content/demo` não precisa dele.
 
