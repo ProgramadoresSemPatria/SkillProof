@@ -30,6 +30,7 @@ const REPO = {
 const STEP_1_DONE: ChallengeStep = {
   number: 1,
   title: 'Busca nos documentos',
+  objective: 'Ao final desta etapa, o assistente indexa os documentos e devolve os trechos mais parecidos.',
   instructions: 'Implemente `retrieve()` para devolver os trechos mais relevantes.',
   allowedFiles: ['src/retriever.py', 'src/index.py', 'tests/test_mine_*.py'],
   state: 'DONE',
@@ -41,6 +42,7 @@ const STEP_1_DONE: ChallengeStep = {
 const STEP_2: ChallengeStep = {
   number: 2,
   title: 'Resposta com citações',
+  objective: 'Ao final desta etapa, o assistente gera a resposta citando o id de cada trecho usado.',
   instructions: 'Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.',
   allowedFiles: ['src/answer.py', 'src/schema.py', 'tests/test_mine_*.py'],
   state: 'IN_PROGRESS',
@@ -52,6 +54,7 @@ const STEP_2: ChallengeStep = {
 const STEP_3_LOCKED: ChallengeStep = {
   number: 3,
   title: 'Recusa e nova tentativa',
+  objective: 'Ao final desta etapa, o assistente recusa quando nenhum trecho passa do limiar.',
   instructions: 'Recuse quando não houver trecho acima do limiar.',
   allowedFiles: ['src/answer.py', 'src/guard.py', 'tests/test_mine_*.py'],
   state: 'LOCKED',
@@ -95,6 +98,7 @@ const IN_PROGRESS_BASE: ChallengeState = {
   deadlineAt: '2026-12-12T15:36:00Z',
   provisionError: null,
   currentStep: 2,
+  statement: 'Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas:\n1. Busca nos documentos.\n2. Resposta com citações.',
   steps: [STEP_1_DONE, STEP_2, STEP_3_LOCKED],
   lastPush: LAST_PUSH_4_DE_7,
   closed: null,
@@ -479,6 +483,18 @@ describe('tela do code challenge', () => {
     expect(screen.getByText('Bloqueada')).toBeInTheDocument();
     expect(screen.getByText('src/answer.py')).toBeInTheDocument();
     expect(screen.getByText('4 de 7 passando')).toBeInTheDocument();
+    expect(screen.getByText('Objetivo da etapa')).toBeInTheDocument();
+    expect(screen.getByText(STEP_2.objective)).toBeInTheDocument();
+    expect(screen.getByText('Sobre o desafio')).toBeInTheDocument();
+    expect(screen.getByText(/Construa um assistente de perguntas/)).toBeInTheDocument();
+  });
+
+  it('uma API sem o enunciado do projeto (versão antiga) não derruba a tela das etapas', async () => {
+    serve({ ...CODE_CHALLENGE, statement: undefined } as unknown as ChallengeState);
+    await renderChallenge();
+
+    expect(await screen.findByRole('heading', { name: 'Etapa 2 de 3' })).toBeInTheDocument();
+    expect(screen.queryByText('Sobre o desafio')).not.toBeInTheDocument();
   });
 
   it('CHAL-10 envio recusado lista os arquivos proibidos e o comando para desfazer', async () => {

@@ -893,6 +893,8 @@
     "steps": {
       "eyebrow": "Code challenge",
       "title": "Step {current} of {total}",
+      "projectLabel": "About the challenge",
+      "objectiveLabel": "Step goal",
       "timeLabel": "Time left",
       "variant": "Variant {variant}",
       "openRepo": "Open on GitHub",
