@@ -4,6 +4,7 @@ import { Prisma, type Attempt, type TheorySession } from '@prisma/client';
 import { transition } from '../../attempts/domain/attempt-state';
 import { MAX_STAGE_TRIES, registerStageFailure } from '../../attempts/domain/stage-tries';
 import { currentAttempt } from '../../attempts/user-state';
+import { attemptUnavailable } from '../../../common/errors/attempt-unavailable';
 import { DomainError } from '../../../common/errors/domain-error';
 import type { AppConfig } from '../../../infra/config/config';
 import { APP_CONFIG } from '../../../infra/config/config.module';
@@ -11,6 +12,7 @@ import { timing } from '../../../common/domain/timing';
 import type { QuestionContent } from '../../../infra/content/sync';
 import { IntegrityService } from '../../integrity/services/integrity.service';
 import { JobsService } from '../../../infra/jobs/jobs.service';
+import { json } from '../../../common/json';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
 import { PASS_MARK } from '../../results/domain/scores';
 import { InsufficientQuestionBankError, drawQuestions, scoreTheory, shuffleOptions } from '../domain/theory';
@@ -39,17 +41,10 @@ interface SessionAnswer {
   expired: boolean;
 }
 
-const json = (value: unknown) => value as Prisma.InputJsonValue;
-
 /** Id do job por (sessão, versão), para cancelar o prazo da questão já respondida sem guardar o id. */
 export function deadlineJobId(sessionId: string, version: number): string {
   const h = createHash('sha256').update(`${sessionId}:${version}`).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
-}
-
-function invalidTransition(attempt: Attempt): DomainError {
-  if (attempt.status === 'PAUSED') return new DomainError(409, 'ATTEMPT_PAUSED', 'Tentativa pausada');
-  return new DomainError(409, 'INVALID_TRANSITION', 'Ação inválida para o estado atual', { status: attempt.status });
 }
 
 /** Teoria (THEO-01..11): uma questão por vez, prazo no servidor, sem gabarito na resposta. */
@@ -134,7 +129,7 @@ export class TheoryService {
   /** Inicia a teoria ou a refaz depois da 1ª reprovação (THEO-01, THEO-10); idempotente em andamento. */
   async start(userId: string, locale: Locale) {
     const attempt = await this.attemptOf(userId);
-    if (attempt.status !== 'THEORY') throw invalidTransition(attempt);
+    if (attempt.status !== 'THEORY') throw attemptUnavailable(attempt);
     const last = await this.lastSession(attempt.id);
     const now = new Date();
     if (last && !last.finishedAt) {
@@ -142,7 +137,7 @@ export class TheoryService {
       return this.view(attempt, locale, now);
     }
     const tryNumber = (last?.tryNumber ?? 0) + 1;
-    if (tryNumber > MAX_STAGE_TRIES) throw invalidTransition(attempt);
+    if (tryNumber > MAX_STAGE_TRIES) throw attemptUnavailable(attempt);
 
     const bank = await this.prisma.question.findMany({ where: { track: attempt.track, active: true }, orderBy: { id: 'asc' } });
     const seed = `${attempt.id}:${tryNumber}`;
@@ -184,13 +179,13 @@ export class TheoryService {
     if (fields.length) throw new DomainError(400, 'VALIDATION_FAILED', 'Dados inválidos', { fields });
 
     const attempt = await this.attemptOf(userId);
-    if (attempt.status !== 'THEORY') throw invalidTransition(attempt);
+    if (attempt.status !== 'THEORY') throw attemptUnavailable(attempt);
     const now = new Date();
     await this.expireDue(attempt.id, now);
     const session = await this.lastSession(attempt.id);
-    if (!session) throw invalidTransition(attempt);
+    if (!session) throw attemptUnavailable(attempt);
     // A última questão venceu e encerrou a teoria antes desta resposta.
-    if (session.finishedAt) throw invalidTransition(await this.prisma.attempt.findUniqueOrThrow({ where: { id: attempt.id } }));
+    if (session.finishedAt) throw attemptUnavailable(await this.prisma.attempt.findUniqueOrThrow({ where: { id: attempt.id } }));
     const mismatch = (current: number) =>
       new DomainError(409, 'QUESTION_INDEX_MISMATCH', 'Esta questão não está mais disponível', { currentIndex: current + 1 });
     if (questionIndex !== session.currentIndex + 1) throw mismatch(session.currentIndex);
