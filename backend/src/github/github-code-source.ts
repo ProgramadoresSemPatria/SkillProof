@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ChallengeCodeSource, RepoFileEntry, RepoRef } from '../review/challenge-code-source';
 import { GithubApiError } from './github-error';
-import { type GithubTokenOwner, GithubTokenService } from './github-token.service';
+import { type GithubTokenOwner, GithubTokenRevokedError, GithubTokenService } from './github-token.service';
 import { GithubService } from './github.service';
 
 const TOKEN_TTL_MS = 5 * 60_000;
@@ -30,7 +30,17 @@ export class GithubCodeSource implements ChallengeCodeSource {
 
   /** Um 401 marca o token como recusado e sobe com `alertKind` próprio: o admin vê que é preciso reconectar (CHAL-06). */
   private async withToken<T>(ref: RepoRef, call: (token: string) => Promise<T>): Promise<T> {
-    return this.tokens.run(await this.owner(ref), call);
+    const used = await this.owner(ref);
+    try {
+      return await this.tokens.run(used, call);
+    } catch (error) {
+      if (!(error instanceof GithubTokenRevokedError)) throw error;
+      // O token em cache pode ser o anterior a uma reconexão: com o token novo do banco, tenta mais uma vez.
+      this.owners.delete(`${ref.owner}/${ref.name}`);
+      const fresh = await this.owner(ref);
+      if (Buffer.from(fresh.tokenEncrypted).equals(Buffer.from(used.tokenEncrypted))) throw error;
+      return this.tokens.run(fresh, call);
+    }
   }
 
   private async owner({ owner, name }: RepoRef): Promise<GithubTokenOwner> {

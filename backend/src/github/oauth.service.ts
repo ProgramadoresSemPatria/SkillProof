@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/config';
@@ -14,6 +14,8 @@ export type LinkResult = 'connected' | 'GITHUB_OAUTH_FAILED' | 'GITHUB_IN_USE';
 
 @Injectable()
 export class GithubOAuthService {
+  private readonly logger = new Logger(GithubOAuthService.name);
+
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly prisma: PrismaService,
@@ -54,7 +56,8 @@ export class GithubOAuthService {
       }
       throw error;
     }
-    await this.reevaluatePending(userId);
+    // O vínculo já valeu: falhar ao enfileirar não desfaz a conexão. O tempo-limite do pipeline reavalia depois.
+    await this.reevaluatePending(userId).catch((error: unknown) => this.logger.warn(`envios pendentes não reenfileirados para ${userId}: ${error instanceof Error ? error.message : String(error)}`));
     return 'connected';
   }
 

@@ -250,6 +250,36 @@ describe('T36 GithubCodeSource (REV-01)', () => {
     expect(await Promise.all([source.readFile(ref, 'a.py'), source.readFile(ref, 'b.py')])).toEqual(['a=1', 'b=2']);
   });
 
+  it('CHAL-06 token em cache recusado depois de uma reconexão: lê de novo com o token novo, sem marcar nada', async () => {
+    const ref2 = { owner: 'ana', name: 'r2', sha: SHA };
+    const user = await prisma.user.create({ data: { name: 'Ana 2', email: 'ana-source-2@example.com', passwordHash: 'x' } });
+    await prisma.githubAccount.create({ data: { userId: user.id, githubId: 2n, login: 'ana2', tokenEncrypted: encryptToken(TOKEN, tokenKey) } });
+    const attempt = await prisma.attempt.create({ data: { userId: user.id, track: 'AI_ENGINEER', status: 'ANALYZING' } });
+    await prisma.challengeRun.create({ data: { attemptId: attempt.id, tryNumber: 1, seed: 's', variant: 'a', repoOwner: 'ana', repoName: 'r2', provisionStatus: 'READY' } });
+    authed().get('/repos/ana/r2/contents/a.py').query(true).reply(200, 'a=1');
+    expect(await source.readFile(ref2, 'a.py')).toBe('a=1');
+
+    // Reconectou: o banco tem o token novo, o cache ainda o velho, que o GitHub já recusa.
+    await prisma.githubAccount.update({ where: { userId: user.id }, data: { tokenEncrypted: encryptToken('gho_novo', tokenKey) } });
+    authed().get('/repos/ana/r2/contents/b.py').query(true).reply(401, { message: 'Bad credentials' });
+    nock(API, { reqheaders: { authorization: 'token gho_novo' } }).get('/repos/ana/r2/contents/b.py').query(true).reply(200, 'b=2');
+
+    expect(await source.readFile(ref2, 'b.py')).toBe('b=2');
+    expect((await prisma.githubAccount.findUniqueOrThrow({ where: { userId: user.id } })).tokenRevokedAt).toBeNull();
+  });
+
+  it('CHAL-06 token recusado de verdade: marca o token e sobe com o alerta GITHUB_TOKEN_REVOKED', async () => {
+    const ref3 = { owner: 'ana', name: 'r3', sha: SHA };
+    const user = await prisma.user.create({ data: { name: 'Ana 3', email: 'ana-source-3@example.com', passwordHash: 'x' } });
+    await prisma.githubAccount.create({ data: { userId: user.id, githubId: 3n, login: 'ana3', tokenEncrypted: encryptToken(TOKEN, tokenKey) } });
+    const attempt = await prisma.attempt.create({ data: { userId: user.id, track: 'AI_ENGINEER', status: 'ANALYZING' } });
+    await prisma.challengeRun.create({ data: { attemptId: attempt.id, tryNumber: 1, seed: 's', variant: 'a', repoOwner: 'ana', repoName: 'r3', provisionStatus: 'READY' } });
+    authed().get('/repos/ana/r3/contents/a.py').query(true).reply(401, { message: 'Bad credentials' });
+
+    expect(await failure(source.readFile(ref3, 'a.py'))).toMatchObject({ kind: 'UNAUTHORIZED', retryable: false, alertKind: 'GITHUB_TOKEN_REVOKED' });
+    expect((await prisma.githubAccount.findUniqueOrThrow({ where: { userId: user.id } })).tokenRevokedAt).not.toBeNull();
+  });
+
   it('REV-01 repositório que não é de nenhuma tentativa não tem token: erro sem retry', async () => {
     expect(await failure(source.listFiles({ owner: 'outro', name: 'repo', sha: SHA }))).toMatchObject({ kind: 'UNAUTHORIZED', retryable: false });
   });
