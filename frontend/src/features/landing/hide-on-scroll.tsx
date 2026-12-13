@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { GLASS } from '@/components/glass';
+import { BAR_SCRIM, GLASS } from '@/components/glass';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 
 const TOP_ZONE = 80;
@@ -84,6 +84,7 @@ export function HideOnScroll({ className, children }: { className?: string; chil
             : 'transition-[translate] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-[250ms]'
       }`}
     >
+      <span aria-hidden="true" className={BAR_SCRIM} />
       {/* `live` repinta o fundo a cada quadro, porque o conteúdo rola por trás da barra. */}
       <GlassCard {...GLASS} live className="mx-auto max-w-[1200px] rounded-full">
         {children}
