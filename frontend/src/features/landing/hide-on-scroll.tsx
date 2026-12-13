@@ -63,6 +63,8 @@ export function HideOnScroll({ className, children }: { className?: string; chil
         pointerY = event.clientY;
         if (pointerY <= REVEAL_ZONE) setHidden(false);
       }
+      // Com a barra escondida ela fica `inert`: sem isto, quem navega por teclado não alcançaria o menu.
+      if (event instanceof KeyboardEvent) setHidden(false);
       arm();
     };
     const events = ['mousemove', 'keydown', 'scroll'] as const;
