@@ -13,7 +13,7 @@ export function Tracks() {
   const t = useTranslations('Home.tracks');
 
   return (
-    <section id="trilhas" className="scroll-mt-6 pb-24 sm:pb-40">
+    <section id="trilhas" className="scroll-mt-20 pb-24 sm:pb-40">
       <Container className="flex flex-col gap-12">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div data-stagger="" className="flex flex-col gap-6">

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Logo } from '@/components/logo';
 import { SECTION_LINKS } from './landing-header';
+import { SectionLink } from './section-link';
 import { Container, EYEBROW } from './ui';
 
 const FOOTER_LINK = 'text-[0.9375rem] text-fg-muted transition-colors hover:text-fg';
@@ -21,9 +22,9 @@ export function LandingFooter() {
             <div className="flex flex-col gap-3">
               <p className={EYEBROW}>{t('footer.product')}</p>
               {SECTION_LINKS.map((link) => (
-                <a key={link.key} href={link.href} className={FOOTER_LINK}>
+                <SectionLink key={link.key} href={link.href} className={FOOTER_LINK}>
                   {t(`nav.${link.key}`)}
-                </a>
+                </SectionLink>
               ))}
             </div>
             <div className="flex flex-col gap-3">

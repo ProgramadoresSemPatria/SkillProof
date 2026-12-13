@@ -70,16 +70,12 @@ export function DashboardView({ me }: { me: Me }) {
   return <NoAttemptCard name={me.user.name} />;
 }
 
+/** Estado da tentativa: texto simples com um ponto na cor do estado, sem fundo nem borda. */
 function Badge({ tone, children }: { tone: 'purple' | 'warn' | 'pass'; children: string }) {
-  const toneClass = {
-    purple: 'bg-purple-tag text-lilac-soft',
-    warn: 'bg-warn-bg text-warn',
-    pass: 'bg-pass-bg text-pass',
-  }[tone];
+  const dotClass = { purple: 'bg-lilac', warn: 'bg-warn', pass: 'bg-pass' }[tone];
   return (
-    <span
-      className={`inline-flex h-7 shrink-0 items-center rounded-full px-3 text-caption font-bold whitespace-nowrap ${toneClass}`}
-    >
+    <span className="inline-flex shrink-0 items-center gap-2 text-small font-medium whitespace-nowrap text-fg-muted">
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${dotClass}`} />
       {children}
     </span>
   );
@@ -193,7 +189,9 @@ function ActiveCard({ me, attempt }: { me: Me; attempt: Attempt }) {
                 {t('active.openRepo')}
               </a>
             </>
-          ) : null}
+          ) : (
+            <p className="mt-3 text-small text-fg-subtle">{t('active.repoEmpty')}</p>
+          )}
         </section>
       </div>
     </div>

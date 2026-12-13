@@ -18,18 +18,17 @@ export function Hero({ facts }: { facts: LandingFacts }) {
   const t = useTranslations('Home');
 
   return (
-    <section className="pt-14 sm:pt-20 lg:pt-24">
-      <Container className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16">
+    <section className="py-12 lg:flex lg:min-h-[calc(100svh-73px)] lg:items-center lg:py-8">
+      <Container className="grid w-full items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16">
         <div className="flex flex-col gap-7">
-          <p className={`${ENTER} text-small text-fg-muted`}>{t('hero.eyebrow')}</p>
           <h1
-            className={`${ENTER} font-display text-[clamp(2.75rem,5.4vw,4.75rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-fg [animation-delay:100ms]`}
+            className={`${ENTER} font-display text-[clamp(2.5rem,min(5.4vw,8.5vh),4.75rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-fg [animation-delay:100ms]`}
           >
             {t.rich('hero.title', {
               em: (chunks: ReactNode) => <em className="text-lilac italic">{chunks}</em>,
             })}
           </h1>
-          <p className={`${ENTER} max-w-[480px] text-[1.0625rem] leading-[1.65] text-fg-muted [animation-delay:200ms]`}>
+          <p className={`${ENTER} max-w-[520px] text-[0.9375rem] leading-[1.6] text-fg-muted [animation-delay:200ms]`}>
             {t('hero.lead')}
           </p>
           {/* `relative z-10`: o campo do código abre por cima da tela ao lado, mesmo com as duas animadas. */}

@@ -17,18 +17,15 @@
       "verify": "Verificar um certificado"
     },
     "hero": {
-      "eyebrow": "Certificação técnica para Full Stack, AI e Data Engineers",
       "title": "Um certificado que você precisa <em>defender</em>.",
-      "lead": "Teoria, um desafio de código no seu próprio GitHub e uma entrevista técnica sobre as linhas que você escreveu. Quem passa recebe um certificado assinado que qualquer empresa confere sem login."
+      "lead": "Certificação técnica para Full Stack, AI e Data Engineers: teoria, um desafio de código no seu próprio GitHub e uma entrevista sobre as linhas que você escreveu. Quem passa recebe um certificado assinado que qualquer empresa confere sem login."
     },
     "heroFrame": {
       "title": "Defesa técnica · AI Engineer",
-      "tag": "seu repositório",
       "counter": "Pergunta {current} de {total}",
       "question": "Em <code>retriever.py</code>, linhas 42 a 47, você filtra os trechos com um corte fixo de similaridade em 0,25. O que acontece com perguntas curtas, e como você ajustaria esse corte?",
       "answer": "Perguntas curtas geram embeddings com score mais baixo, então o corte descarta contexto útil. Eu trocaria o valor fixo por um percentil por consulta…",
       "codeComment": "corte fixo de similaridade",
-      "pasteOff": "Colar desativado nesta etapa",
       "remaining": "{time} restantes"
     },
     "stats": {
@@ -558,11 +555,6 @@
     "result": {
       "title": "Resultado da teoria",
       "scoreOf": "de 100",
-      "badge": {
-        "PASSED": "Teoria concluída",
-        "RETRY_AVAILABLE": "Abaixo do mínimo",
-        "FAILED": "Tentativa encerrada"
-      },
       "headline": {
         "PASSED": "{correct} de {total} questões corretas.",
         "below": "Você fez {score} na teoria. O mínimo é {min}."
@@ -582,10 +574,6 @@
         "tries": "Tentativas nesta etapa",
         "triesValue": "{tryNumber} de {maxTries}",
         "minimum": "Nota mínima"
-      },
-      "privacy": {
-        "title": "As questões e o gabarito não são mostrados.",
-        "body": "Assim o banco de questões continua valendo para a próxima tentativa. Na verificação pública, só a nota da teoria aparece."
       }
     }
   },
@@ -630,6 +618,7 @@
       "tries": "{current} de {max}",
       "triesHint": "Reprovar duas vezes na mesma etapa abre uma espera antes de uma nova tentativa.",
       "repoTitle": "Repositório",
+      "repoEmpty": "Criado no seu GitHub quando você começar o code challenge.",
       "openRepo": "Abrir no GitHub"
     },
     "cooldown": {

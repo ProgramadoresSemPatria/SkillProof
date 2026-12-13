@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { RedoIcon, WarningIcon } from '@/components/icons';
+import { RedoIcon } from '@/components/icons';
 import type { Schemas } from '@/lib/api/client';
 
 type TheoryState = Schemas['TheoryState'];
@@ -25,9 +25,9 @@ const SECONDARY_BUTTON =
 type Status = 'PASSED' | 'RETRY_AVAILABLE' | 'FAILED';
 
 const TONE = {
-  PASSED: { text: 'text-pass', stroke: 'stroke-pass', badge: 'bg-pass-bg text-pass' },
-  RETRY_AVAILABLE: { text: 'text-warn', stroke: 'stroke-warn', badge: 'bg-warn-bg text-warn' },
-  FAILED: { text: 'text-fail', stroke: 'stroke-fail', badge: 'bg-fail-bg text-fail' },
+  PASSED: { text: 'text-pass', stroke: 'stroke-pass' },
+  RETRY_AVAILABLE: { text: 'text-warn', stroke: 'stroke-warn' },
+  FAILED: { text: 'text-fail', stroke: 'stroke-fail' },
 } as const;
 
 function statusOf(state: TheoryState, result: TheoryResult): Status {
@@ -90,11 +90,7 @@ export function ResultView({ state, result, pending, onRedo }: ResultViewProps) 
         </div>
 
         <div className="min-w-0 flex-1 basis-60">
-          <span className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 whitespace-nowrap text-caption font-bold ${tone.badge}`}>
-            {status === 'RETRY_AVAILABLE' ? <WarningIcon /> : null}
-            {t(`badge.${status}`)}
-          </span>
-          <h2 className="mt-3 font-title text-title-2 leading-tight font-bold">
+          <h2 className="font-title text-title-2 leading-tight font-bold">
             {status === 'PASSED' ? (
               <span className={tone.text}>{t('headline.PASSED', values)}</span>
             ) : (
@@ -132,11 +128,6 @@ export function ResultView({ state, result, pending, onRedo }: ResultViewProps) 
         />
         <Stat label={t('stats.minimum')} value={String(PASSING_SCORE)} />
       </dl>
-
-      <section className="rounded-card border border-card-border bg-info p-5">
-        <h2 className="text-small font-bold">{t('privacy.title')}</h2>
-        <p className="mt-1 text-small text-info-fg">{t('privacy.body')}</p>
-      </section>
     </div>
   );
 }
