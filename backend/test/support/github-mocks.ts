@@ -1,6 +1,6 @@
 import { crc32 as zlibCrc32 } from 'node:zlib';
 import nock from 'nock';
-import { encryptToken } from '../../src/github/token-crypto';
+import { encryptToken } from '../../src/features/github/token-crypto';
 
 export const GH_TOKEN = 'gho_ana';
 export const BASE_SHA_TEMPLATE = 'b'.repeat(40);

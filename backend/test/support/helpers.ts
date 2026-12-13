@@ -4,7 +4,7 @@ import { getStorageToken } from '@nestjs/throttler';
 import nock from 'nock';
 import request from 'supertest';
 import { vi } from 'vitest';
-import { CHALLENGE_CODE_SOURCE, type ChallengeCodeSource, type RepoRef } from '../../src/review/challenge-code-source';
+import { CHALLENGE_CODE_SOURCE, type ChallengeCodeSource, type RepoRef } from '../../src/features/review/sources/challenge-code-source';
 
 export const AI_URL = 'http://ai.test';
 

@@ -5,12 +5,12 @@
 // uma única vez, quando a conta é criada; nunca fica no código.
 import { randomBytes } from 'node:crypto';
 import { Prisma } from '@prisma/client';
-import { HashingService } from '../src/auth/hashing.service';
-import { IssueService } from '../src/certificates/issue.service';
-import { SigningKeyService } from '../src/certificates/signing-key.service';
-import { loadConfig } from '../src/config/config';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { finalScore } from '../src/results/domain/scores';
+import { HashingService } from '../src/features/auth/services/hashing.service';
+import { IssueService } from '../src/features/certificates/services/issue.service';
+import { SigningKeyService } from '../src/features/certificates/services/signing-key.service';
+import { loadConfig } from '../src/infra/config/config';
+import { PrismaService } from '../src/infra/prisma/prisma.service';
+import { finalScore } from '../src/features/results/domain/scores';
 
 const EMAIL = 'ana.demonstracao@example.com';
 const NAME = 'Ana Demonstração';

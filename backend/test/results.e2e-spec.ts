@@ -4,8 +4,8 @@ import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app';
-import { JobsService } from '../src/jobs/jobs.service';
-import { DEFENSE_EVALUATE_QUEUE, RESULTS_FINALIZE_QUEUE } from '../src/jobs/queues';
+import { JobsService } from '../src/infra/jobs/jobs.service';
+import { DEFENSE_EVALUATE_QUEUE, RESULTS_FINALIZE_QUEUE } from '../src/infra/jobs/queues';
 import { CANDIDATE_FILES, FakeCodeSource, evaluateResponse, nockAi, resetDb, seedDefense, storedEvaluation, turn, useCodeSource, waitFor, signupSession } from './support/helpers';
 
 vi.setConfig({ testTimeout: 60_000 });

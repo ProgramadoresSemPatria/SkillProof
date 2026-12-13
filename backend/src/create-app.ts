@@ -4,11 +4,11 @@ import { RequestMethod } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import type { AppConfig } from './config/config';
-import { APP_CONFIG } from './config/config.module';
-import { ProblemDetailsFilter } from './common/problem-details.filter';
+import type { AppConfig } from './infra/config/config';
+import { APP_CONFIG } from './infra/config/config.module';
+import { ProblemDetailsFilter } from './common/filters/problem-details.filter';
 import { officialContract } from './common/openapi-contract';
-import { swaggerSubmitMethods } from './config/domain/swagger-read-only';
+import { swaggerSubmitMethods } from './infra/config/domain/swagger-read-only';
 
 export async function createApp() {
   const app = await NestFactory.create(AppModule, { rawBody: true }); // o HMAC do webhook é sobre o corpo cru

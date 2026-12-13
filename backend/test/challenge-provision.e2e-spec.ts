@@ -4,8 +4,8 @@ import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app';
-import { timing } from '../src/config/domain/timing';
-import { decryptToken } from '../src/github/token-crypto';
+import { timing } from '../src/common/domain/timing';
+import { decryptToken } from '../src/features/github/token-crypto';
 import { resetDb, waitFor, signupSession } from './support/helpers';
 import { BASE_SHA_TEMPLATE, CONFIG_COMMIT, encryptedGhToken, mockProvision, tokenKey } from './support/github-mocks';
 

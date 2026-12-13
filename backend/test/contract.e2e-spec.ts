@@ -10,7 +10,7 @@ import request from 'supertest';
 import { parse } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app';
-import { ProblemDetailsFilter } from '../src/common/problem-details.filter';
+import { ProblemDetailsFilter } from '../src/common/filters/problem-details.filter';
 
 const cookieParsers = vi.hoisted(() => new WeakMap<object, boolean>());
 

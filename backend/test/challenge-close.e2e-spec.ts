@@ -3,9 +3,9 @@ import { PrismaClient } from '@prisma/client';
 import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CloseJob } from '../src/challenge/close.job';
+import { CloseJob } from '../src/features/challenge/jobs/close.job';
 import { createApp } from '../src/create-app';
-import { AnalysisService } from '../src/review/analysis.service';
+import { AnalysisService } from '../src/features/review/services/analysis.service';
 import { encryptedGhToken } from './support/github-mocks';
 import { resetDb, waitFor, signupSession } from './support/helpers';
 

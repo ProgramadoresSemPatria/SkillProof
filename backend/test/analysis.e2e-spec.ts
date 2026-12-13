@@ -4,7 +4,7 @@ import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app';
-import { AnalysisService } from '../src/review/analysis.service';
+import { AnalysisService } from '../src/features/review/services/analysis.service';
 import { CANDIDATE_FILES, FakeCodeSource, llmFailure, nockAi, resetDb, reviewResponse, usage, useCodeSource, waitFor, signupSession } from './support/helpers';
 
 // Cada job leva ~1 s de polling do pg-boss; o fluxo com retries e retomada passa dos 5 s padrão.

@@ -4,9 +4,9 @@ import { getStorageToken } from '@nestjs/throttler';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HashingService } from '../src/auth/hashing.service';
-import { LOGIN_RATE_LIMIT_MAX_ATTEMPTS } from '../src/auth/domain/login-rate-limit';
-import { SessionService } from '../src/auth/session.service';
+import { HashingService } from '../src/features/auth/services/hashing.service';
+import { LOGIN_RATE_LIMIT_MAX_ATTEMPTS } from '../src/features/auth/domain/login-rate-limit';
+import { SessionService } from '../src/features/auth/services/session.service';
 import { createApp } from '../src/create-app';
 
 function cookieValue(cookies: string[], name: string): string | undefined {

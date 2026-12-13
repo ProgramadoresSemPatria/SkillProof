@@ -5,7 +5,7 @@ import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
-import { decryptToken } from '../src/github/token-crypto';
+import { decryptToken } from '../src/features/github/token-crypto';
 
 const TOKEN_KEY = Buffer.from(process.env.GITHUB_TOKEN_KEY!, 'base64');
 

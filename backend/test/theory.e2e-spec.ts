@@ -3,8 +3,8 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
-import { JobsService } from '../src/jobs/jobs.service';
-import { THEORY_DEADLINE_QUEUE } from '../src/theory/theory.service';
+import { JobsService } from '../src/infra/jobs/jobs.service';
+import { THEORY_DEADLINE_QUEUE } from '../src/features/theory/services/theory.service';
 
 // Banco de 40 questões da trilha, gerado aqui (o `content/` real é de outro dono).
 const OPTION_IDS = ['a', 'b', 'c', 'd'];

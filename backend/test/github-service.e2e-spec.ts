@@ -1,11 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import nock from 'nock';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { AppConfig } from '../src/config/config';
-import { GithubCodeSource } from '../src/github/github-code-source';
-import { GithubApiError } from '../src/github/github-error';
-import { GithubService } from '../src/github/github.service';
-import { encryptToken } from '../src/github/token-crypto';
+import type { AppConfig } from '../src/infra/config/config';
+import { GithubCodeSource } from '../src/features/github/github-code-source';
+import { GithubApiError } from '../src/features/github/github-error';
+import { GithubService } from '../src/features/github/services/github.service';
+import { encryptToken } from '../src/features/github/token-crypto';
 import { resetDb } from './support/helpers';
 import { DEFLATED_ZIP } from './support/results-zip';
 
