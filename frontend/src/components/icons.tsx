@@ -76,6 +76,15 @@ export function CheckCircleIcon({ className = 'size-[18px]' }: { className?: str
   );
 }
 
+export function AwardIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className}>
+      <circle cx="12" cy="9" r="5" />
+      <path d="m9 13.5-1.5 7L12 18l4.5 2.5-1.5-7" />
+    </svg>
+  );
+}
+
 export function MoonIcon({ className = 'size-4' }: { className?: string }) {
   return (
     <svg {...ICON_PROPS} className={className}>
