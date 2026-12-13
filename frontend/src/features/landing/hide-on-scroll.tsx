@@ -34,8 +34,11 @@ export function HideOnScroll({ className, children }: { className?: string; chil
     // `inert` tira a barra escondida do foco do teclado; ao tabular de volta para ela, o `focus-within` a mostra.
     <header
       inert={hidden}
-      className={`${className ?? ''} transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-        hidden ? '-translate-y-[calc(100%+1rem)] opacity-0' : ''
+      className={`${className ?? ''} will-change-transform motion-reduce:transition-none ${
+        // Saída lenta e que desacelera ao chegar; a entrada é um pouco mais curta, para a barra estar ali quando a pessoa a procura.
+        hidden
+          ? '-translate-y-[calc(100%+1rem)] opacity-0 transition-[transform,opacity] duration-[750ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
+          : 'transition-[transform,opacity] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
       }`}
     >
       {children}
