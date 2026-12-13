@@ -33,6 +33,9 @@ const REVIEW_IDS = ['CORRECTNESS', 'DESIGN', 'READABILITY', 'TRACK_SPECIFIC'];
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Recusado: este script cria uma conta fictícia e não roda com NODE_ENV=production.');
+  }
   const prisma = new PrismaService();
   await prisma.$connect();
   try {
