@@ -1,4 +1,4 @@
-"""T46, T96, T97: `POST /v1/defense/question` (DEF-04, DEF-12, DEF-15, DEF-16).
+"""T46, T96, T97, T98: `POST /v1/defense/question` (DEF-04, DEF-12, DEF-15, DEF-16).
 
 Casos tirados do exemplo do contrato.
 """
@@ -256,6 +256,136 @@ async def test_def_15_o_prompt_traz_os_tipos_e_os_que_faltam() -> None:
     assert "tem de ser" not in free_prompt
     assert "faltam: DECISION." in required_prompt
     assert "tem de ser de um destes tipos: DECISION." in required_prompt
+
+
+# --------------------------------------------- DEF-16: insistir uma vez na resposta vaga (T98)
+
+SAME_ANCHOR = {"path": "src/retriever.py", "startLine": 3, "endLine": 6}
+OTHER_FILE = {"path": "src/other.py", "content": REQUEST_EXAMPLE["files"][0]["content"]}
+
+
+def answered(**changes: Any) -> dict[str, Any]:
+    """Um turno respondido com conteúdo, sobre `SAME_ANCHOR`, sem insistência."""
+    return {
+        "question": "O que o retriever devolve para uma pergunta sem trecho acima do limiar?",
+        "answer": "Depende.",
+        "anchor": SAME_ANCHOR,
+        "kind": "TRACE",
+        "followUp": False,
+        **changes,
+    }
+
+
+def follow_up_request(*history: dict[str, Any], **changes: Any) -> DefenseQuestionRequest:
+    return question_request(history=list(history), index=len(history) + 1, **changes)
+
+
+def follow_up(**changes: Any) -> FakeLLM:
+    output = {"question": "Qual linha decide isso?", "anchor": SAME_ANCHOR, "followUp": True}
+    return fake(model_output(**{**output, **changes}))
+
+
+async def refused_follow_up(request: DefenseQuestionRequest, **changes: Any) -> LLMUpstreamError:
+    with pytest.raises(LLMUpstreamError) as error:
+        await generate_question(follow_up(**changes), request, model=MODEL)
+    assert error.value.code == "LLM_INVALID_OUTPUT"
+    return error.value
+
+
+@pytest.mark.parametrize(
+    "anchor",
+    [SAME_ANCHOR, {"path": "src/retriever.py", "startLine": 6, "endLine": 6}],
+    ids=["mesmas-linhas", "linhas-que-se-cruzam"],
+)
+async def test_def_16_insistencia_no_mesmo_trecho_depois_de_resposta_com_conteudo_e_aceita(
+    anchor: dict[str, Any],
+) -> None:
+    response = await generate_question(
+        follow_up(anchor=anchor), follow_up_request(answered()), model=MODEL
+    )
+
+    assert response.follow_up is True
+    assert response.anchor.path == "src/retriever.py"
+
+
+async def test_def_16_insistencia_na_primeira_pergunta_e_saida_invalida() -> None:
+    await refused_follow_up(follow_up_request())
+
+
+@pytest.mark.parametrize("answer", ["", "  \n "], ids=["vazia", "so-espacos"])
+async def test_def_16_insistencia_depois_de_resposta_vazia_e_saida_invalida(answer: str) -> None:
+    await refused_follow_up(follow_up_request(answered(answer=answer)))
+
+
+async def test_def_16_segunda_insistencia_seguida_e_saida_invalida() -> None:
+    request = follow_up_request(answered(), answered(answer="Não sei.", followUp=True))
+
+    error = await refused_follow_up(request)
+
+    assert error.usage == USAGE  # a chamada recusada foi paga (#98)
+
+
+async def test_def_16_nova_insistencia_depois_de_uma_pergunta_sem_insistencia_e_aceita() -> None:
+    request = follow_up_request(
+        answered(), answered(answer="Não sei.", followUp=True), answered(kind="DECISION")
+    )
+
+    response = await generate_question(follow_up(), request, model=MODEL)
+
+    assert response.follow_up is True
+
+
+@pytest.mark.parametrize(
+    ("previous_anchor", "anchor"),
+    [
+        ({"path": "src/retriever.py", "startLine": 1, "endLine": 2}, SAME_ANCHOR),
+        ({"path": "src/other.py", "startLine": 3, "endLine": 6}, SAME_ANCHOR),
+        (None, SAME_ANCHOR),
+    ],
+    ids=["linhas-que-nao-se-cruzam", "outro-arquivo", "turno-anterior-sem-anchor"],
+)
+async def test_def_16_insistencia_em_outro_trecho_e_saida_invalida(
+    previous_anchor: dict[str, Any] | None, anchor: dict[str, Any]
+) -> None:
+    previous = answered(anchor=previous_anchor)
+    if previous_anchor is None:
+        del previous["anchor"]
+    files = [*REQUEST_EXAMPLE["files"], OTHER_FILE]
+
+    await refused_follow_up(follow_up_request(previous, files=files), anchor=anchor)
+
+
+async def test_def_16_pergunta_sem_insistencia_continua_livre_nos_mesmos_casos() -> None:
+    request = follow_up_request(answered(answer="", followUp=True))
+
+    response = await generate_question(fake(model_output(followUp=False)), request, model=MODEL)
+
+    assert response.follow_up is False
+
+
+async def test_def_16_insistencia_respeita_o_tipo_obrigatorio_do_def_15() -> None:
+    request = follow_up_request(answered(kind="TRACE"), total=3)
+
+    await refused_follow_up(request, kind="OTHER")
+    await refused_follow_up(request, kind="TRACE")
+    response = await generate_question(follow_up(kind="EDGE_CASE"), request, model=MODEL)
+    assert (response.kind, response.follow_up) == ("EDGE_CASE", True)
+
+
+async def test_def_16_o_prompt_traz_a_regra_e_o_trecho_de_cada_turno() -> None:
+    llm = follow_up()
+
+    await generate_question(
+        llm, follow_up_request(answered(followUp=True), answered()), model=MODEL
+    )
+
+    system, prompt = llm.calls[0].request.system, llm.calls[0].request.prompt
+    assert "followUp" in system
+    assert "mesmo trecho" in system
+    assert "uma linha, um valor ou um caso" in system
+    assert "no máximo uma" in system.lower()
+    assert "Trecho 1: src/retriever.py:3-6 (insistência)" in prompt
+    assert "Trecho 2: src/retriever.py:3-6\n" in prompt
 
 
 # ------------------------------------------------- DEF-12: sem repetir pergunta (#95)
@@ -548,6 +678,17 @@ def test_def_12_pergunta_repetida_vira_502_com_o_consumo(client: TestClient) -> 
 def test_def_15_kind_fora_dos_que_faltam_vira_502_com_o_consumo(client: TestClient) -> None:
     use_llm(fake(model_output(kind="OTHER")))
     body = {**deepcopy(REQUEST_EXAMPLE), "history": turns(None, None, None), "index": 4}
+
+    response = client.post("/v1/defense/question", json=body)
+
+    assert response.status_code == 502
+    assert response.json()["code"] == "LLM_INVALID_OUTPUT"
+    assert response.json()["usage"] == usage_json(USAGE)
+
+
+def test_def_16_insistencia_invalida_vira_502_com_o_consumo(client: TestClient) -> None:
+    use_llm(follow_up())
+    body = {**deepcopy(REQUEST_EXAMPLE), "history": [], "index": 1}
 
     response = client.post("/v1/defense/question", json=body)
 

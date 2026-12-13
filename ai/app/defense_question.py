@@ -121,7 +121,16 @@ repetida, ou se uma condição do código mudar).
 - OTHER: qualquer outra pergunta.
 A defesa precisa de ao menos uma pergunta TRACE, uma EDGE_CASE e uma DECISION. O pedido diz \
 quais delas ainda faltam e, quando as perguntas que restam só bastam para cobri-las, que a \
-pergunta tem de ser de um dos tipos que faltam."""
+pergunta tem de ser de um dos tipos que faltam.
+
+Insistir uma vez (followUp):
+- Se a última resposta não traz detalhe técnico concreto sobre o trecho perguntado (serviria \
+para qualquer código), faça a pergunta seguinte sobre o mesmo trecho, pedindo uma linha, um \
+valor ou um caso, e devolva `followUp: true` com uma âncora que cruze as linhas do trecho anterior.
+- No máximo uma insistência por trecho: se a pergunta anterior já era insistência, siga adiante.
+- Resposta vazia não é vaga, é tempo esgotado: siga adiante.
+- Quando a pergunta tem de ser de um dos tipos que faltam, a insistência também tem de ser.
+- Em qualquer outro caso, devolva `followUp: false`."""
 
 REQUIRED_KINDS = (
     DefenseQuestionKind.TRACE,
@@ -182,13 +191,23 @@ def _answers_block(history: list[DefenseTurn]) -> str:
     if not history:
         return "Nenhuma pergunta feita ainda nesta sessão."
     nonce = _answers_nonce(history)
-    turns = "\n".join(
-        f"Pergunta {number}: {json.dumps(turn.question, ensure_ascii=False)}\n"
-        f"Resposta {number}: "
-        + (json.dumps(turn.answer, ensure_ascii=False) if turn.answer.strip() else "(sem resposta)")
-        for number, turn in enumerate(history, start=1)
-    )
+    turns = "\n".join(_turn_lines(number, turn) for number, turn in enumerate(history, start=1))
     return f"<candidate_answers-{nonce}>\n{turns}\n</candidate_answers-{nonce}>"
+
+
+def _turn_lines(number: int, turn: DefenseTurn) -> str:
+    lines = [f"Pergunta {number}: {json.dumps(turn.question, ensure_ascii=False)}"]
+    if turn.anchor is not None:
+        follow_up = " (insistência)" if turn.follow_up else ""
+        lines.append(
+            f"Trecho {number}: {turn.anchor.path}:{turn.anchor.start_line}-"
+            f"{turn.anchor.end_line}{follow_up}"
+        )
+    answer = (
+        json.dumps(turn.answer, ensure_ascii=False) if turn.answer.strip() else "(sem resposta)"
+    )
+    lines.append(f"Resposta {number}: {answer}")
+    return "\n".join(lines)
 
 
 def _task_prompt(request: DefenseQuestionRequest) -> str:
@@ -220,6 +239,26 @@ def _asked_questions(request: DefenseQuestionRequest) -> set[str]:
     return {_question_key(question) for question in asked}
 
 
+def _check_follow_up(model: str, anchor: LineRange, history: list[DefenseTurn]) -> None:
+    """Insistência só depois de resposta com conteúdo, uma vez, no mesmo trecho (DEF-16)."""
+    if not history:
+        raise _invalid(model, "insistência sem pergunta anterior")
+    previous = history[-1]
+    if not previous.answer.strip():
+        raise _invalid(model, "insistência depois de resposta vazia")
+    if previous.follow_up:
+        raise _invalid(model, "segunda insistência seguida no mesmo trecho")
+    before = previous.anchor
+    # Turno sem `anchor` (gravado antes do DEF-15) não deixa conferir o trecho: recusa.
+    if (
+        before is None
+        or before.path != anchor.path
+        or anchor.start_line > before.end_line
+        or anchor.end_line < before.start_line
+    ):
+        raise _invalid(model, "insistência fora do trecho da pergunta anterior")
+
+
 def _build_response(
     output: QuestionOutput, request: DefenseQuestionRequest, usage: Usage, model: str
 ) -> DefenseQuestionResponse:
@@ -231,6 +270,8 @@ def _build_response(
     required = _required_kinds(request)
     if required and output.kind not in required:
         raise _invalid(model, f"tipo {output.kind} fora dos que faltam: {', '.join(required)}")
+    if output.follow_up:
+        _check_follow_up(model, output.anchor, request.history)
     lines_by_path = {file.path: max(len(file.content.splitlines()), 1) for file in files}
     _check_range(model, output.anchor, lines_by_path)
 

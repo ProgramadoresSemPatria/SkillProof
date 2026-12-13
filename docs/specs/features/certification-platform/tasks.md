@@ -2374,8 +2374,8 @@ T98 → T100
 
 **Done when**:
 
-- [ ] Testes `test_def_16_*`: insistência no mesmo trecho depois de resposta com conteúdo é aceita; insistência na 1ª pergunta, depois de resposta vazia, depois de outra insistência ou em outro trecho vira saída inválida; o prompt traz a regra; insistência respeita o tipo obrigatório do DEF-15
-- [ ] Gate passa: `cd ai && uv run pytest`
+- [x] Testes `test_def_16_*`: insistência no mesmo trecho depois de resposta com conteúdo é aceita; insistência na 1ª pergunta, depois de resposta vazia, depois de outra insistência ou em outro trecho vira saída inválida; o prompt traz a regra; insistência respeita o tipo obrigatório do DEF-15
+- [x] Gate passa: `cd ai && uv run pytest` (195 testes antes, 209 depois; nenhum removido)
 
 **Tests**: unit
 **Gate**: quick
