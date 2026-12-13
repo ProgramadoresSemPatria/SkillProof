@@ -62,8 +62,9 @@ describe('T42 estado do desafio', () => {
 
   it('CHAL-05 sem desafio iniciado: NOT_STARTED com o login do GitHub; na teoria, 409', async () => {
     await prisma.challengeRun.delete({ where: { id: runId } });
-    const res = await get();
+    const res = await get('pt-BR');
     expect(res.body).toMatchObject({ status: 'NOT_STARTED', tryNumber: 0, githubLogin: 'ana', steps: [], repo: null, deadlineAt: null });
+    expect(res.body.statement).toBe(content.statement.pt.trim());
 
     await prisma.attempt.update({ where: { id: attemptId }, data: { status: 'THEORY' } });
     expect((await get()).body).toMatchObject({ code: 'STAGE_NOT_AVAILABLE', details: { status: 'THEORY' } });
@@ -76,8 +77,9 @@ describe('T42 estado do desafio', () => {
     expect(res.body).toMatchObject({ status: 'IN_PROGRESS', tryNumber: 1, currentStep: 1, repo: { fullName: 'ana/skillproof-ai-engineer-7f3a' }, closed: null, lastPush: null });
     expect(res.body.deadlineAt).toBeTruthy();
     expect(res.body.steps.map((s: { state: string }) => s.state)).toEqual(['IN_PROGRESS', 'LOCKED', 'LOCKED']);
-    expect(res.body.steps[0]).toMatchObject({ number: 1, title: content.steps[0]!.title.pt, allowedFiles: content.steps[0]!.allowedFiles, acceptedSha: null, lastSubmission: null });
+    expect(res.body.steps[0]).toMatchObject({ number: 1, title: content.steps[0]!.title.pt, objective: content.steps[0]!.objective.pt, allowedFiles: content.steps[0]!.allowedFiles, acceptedSha: null, lastSubmission: null });
     expect(res.body.steps[0].instructions).not.toMatch(/\{\{/);
+    expect(res.body.statement).toBe(content.statement.pt.trim());
     expect((await get('en-US')).body.steps[0].title).toBe(content.steps[0]!.title.en);
   });
 

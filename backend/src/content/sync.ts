@@ -10,7 +10,7 @@ import { MAX_STEPS } from '../results/domain/scores';
  * versionado em `Question` (THEO-01, CHAL-07). Formato:
  *
  *   questions.yaml  questions: [{ id, prompt: {pt, en}, options: [{ id, text: {pt, en} }], answer, tags? }]  (40+)
- *   challenge.yaml  steps: [{ title: {pt, en}, instructions: {pt, en}, allowedFiles: [..], tests: [..] }]  (3)
+ *   challenge.yaml  steps: [{ title: {pt, en}, objective: {pt, en}, instructions: {pt, en}, allowedFiles: [..], tests: [..] }]  (3)
  *
  * Qualquer erro recusa tudo, antes de gravar.
  */
@@ -104,12 +104,15 @@ function readQuestions(file: string, problems: string[]): TrackContent['question
 function checkChallenge(file: string, problems: string[]): void {
   const doc = readYaml(file, problems);
   if (!doc) return;
+  // A API manda o enunciado ao web e à revisão da IA: sem pt e en, a tela do desafio daria 500.
+  if (!isText(doc.statement)) problems.push(`${file}: enunciado (statement) sem pt e en`);
   const steps: unknown[] = Array.isArray(doc.steps) ? doc.steps : [];
   if (steps.length !== MAX_STEPS) problems.push(`${file}: ${steps.length} etapas; o desafio tem ${MAX_STEPS} (CHAL-07)`);
   steps.forEach((item, i) => {
     const s = (item ?? {}) as Record<string, unknown>;
     const errors = [
       !isText(s.title) && 'título sem pt e en',
+      !isText(s.objective) && 'objetivo sem pt e en',
       !isText(s.instructions) && 'instruções sem pt e en',
       !isStringList(s.allowedFiles) && 'sem arquivos permitidos',
       !isStringList(s.tests) && 'sem testes',
