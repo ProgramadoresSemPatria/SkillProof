@@ -280,7 +280,7 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 - **Location**: `ai/`
 - **Interfaces** (modelos Pydantic, publicados em OpenAPI):
   - `POST /v1/review` - entrada: `track`, `locale`, `statement`, `rubric`, `seed`, `files[{path, content}]`, `allowedPaths`, `testResults`. Saída: `criteria[{id, score, maxScore, justification, citations[{path, startLine, endLine}]}]`, `score` (0-40), `summary`, `investigationPoints[{path, startLine, endLine, topic}]`, `omittedFiles`, `usage`.
-  - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer}]`, `previousQuestions` (perguntas da tentativa anterior da defesa, para não repetir, DEF-12; vazio na 1ª), `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `usage`.
+  - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer, anchor?, kind?, followUp?}]`, `previousQuestions` (perguntas da tentativa anterior da defesa, para não repetir, DEF-12; vazio na 1ª), `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `kind`, `followUp`, `usage` (DEF-15, DEF-16).
   - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{index, question, anchor, answer}]`. A rubrica (descrições e pesos 25/25/20/15/15) fica no `ai`; o `backend` recebe os pesos no `maxScore` de cada critério. Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `turnAssessments`, `usage`.
   - `usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsdMicros`, `model`.
   - `GET /healthz`.
@@ -292,6 +292,15 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 - **Testes:** um `FakeLLM` injetado devolve respostas fixas; os testes do `ai` não chamam a API real.
 - **Avaliação de qualidade antes da demo** (D2-Q5): `ai/evals/` com cerca de 10 soluções de exemplo por trilha vitrine, ordenadas de boa a ruim. Um script roda a revisão e a avaliação sobre elas e confere se a ordem das notas se mantém. Se o Haiku errar a ordem, `REVIEW_MODEL` passa para `claude-sonnet-5-5`.
 - **Dependencies**: SDK `anthropic`, FastAPI, Pydantic. Sem banco.
+
+### Tipos de pergunta e consistência da defesa (DEF-15..17)
+
+O `ai` não guarda estado, então o que ele precisa saber das perguntas anteriores vem no `history`, que a API monta dos turnos já gravados em `DefenseSession.turns`. As regras que dão para checar no código rodam no código; o que é julgamento (a resposta é vaga? contradiz o código?) fica com o modelo, e o código confere a coerência da saída. Saída que fere uma regra vira `LLM_INVALID_OUTPUT` (502), que a fila repete como as outras (REV-06).
+
+- **Tipo de cada pergunta (DEF-15).** `DefenseQuestionKind`: `TRACE` (rastrear a execução de um trecho para uma entrada dada), `EDGE_CASE` (contrafactual ou caso de borda), `DECISION` (decisão e alternativa descartada) e `OTHER`. O modelo devolve o `kind` de cada pergunta; a API grava no turno e o devolve no `history`. O `ai` calcula os tipos obrigatórios que ainda faltam (`TRACE`, `EDGE_CASE`, `DECISION` menos os que estão no `history`) e quantas perguntas restam contando a atual (`total - index + 1`). Quando as que restam não passam dos tipos que faltam, o prompt diz que a pergunta tem de ser de um deles, e o código recusa um `kind` fora da lista. Antes disso, o prompt só lista os tipos e os que faltam. No modo demo (`total` 3) as três perguntas saem uma de cada tipo. Turno gravado antes desta mudança, sem `kind`, conta como `OTHER`.
+- **Insistir uma vez (DEF-16).** O prompt manda, quando a última resposta não traz detalhe técnico concreto sobre o trecho citado (serviria para qualquer código), fazer a pergunta seguinte sobre o mesmo trecho, pedindo uma linha, um valor ou um caso, e marcar `followUp: true`. Resposta vazia por tempo esgotado (DEF-06) não é vaga: segue adiante. O código recusa `followUp: true` quando não há turno anterior, quando a resposta anterior está vazia, quando o turno anterior já era `followUp` (no máximo uma insistência por trecho) ou quando a âncora não cruza as linhas da âncora anterior no mesmo arquivo. O `history` passa a levar a `anchor` de cada turno para essa conferência. Quando a regra do DEF-15 obriga um tipo, a insistência também tem de ser desse tipo.
+- **Contradição com o código (DEF-17).** O schema interno da avaliação (o que o `ai` pede ao Claude, não o contrato HTTP, como no T48) ganha `contradictions[{turnIndex, quote, explanation}]`: respostas que descrevem algo que o código do SHA final não faz, ou que não reconhecem um trecho do próprio código. O prompt manda baixar `CODE_UNDERSTANDING` por elas e citá-las. O código recusa a saída quando o `quote` não está na resposta daquele `turnIndex`, quando há contradição e `CODE_UNDERSTANDING` está no peso máximo, ou quando os `quotes` de `CODE_UNDERSTANDING` não incluem cada `turnIndex` com contradição. As contradições não saem na resposta HTTP nem viram sinal de integridade (INT-03); aparecem na justificativa do critério, que já vai para o candidato e para a verificação.
+- **Compatibilidade.** No contrato, `kind` e `followUp` são obrigatórios na resposta e opcionais no `history`; a API antiga continua válida até a T100 gravar e enviar os campos. O `api.openapi.yaml` e o web não mudam.
 
 ### Teto de custo por tentativa
 
@@ -693,5 +702,6 @@ model TimelineEvent {
 | Modelos de IA | Haiku 5.5 nas três funções, por variável de ambiente | Custo de centavos (D2-Q5); troca para Sonnet só na revisão, se o eval pedir |
 | Rubrica da defesa e base da revisão | No `ai` | São iguais para todas as trilhas; o critério da trilha vem do `content/` |
 | Grader | Opção A + dados gerados na hora | Decisão do ponto 4; fecha a fraude no resultado e reduz respostas fixas |
+| Tipos de pergunta e insistência na defesa | `kind` e `followUp` na saída da pergunta e no `history`, conferidos no código do `ai` | O `ai` não tem estado; a regra do mínimo e o limite de uma insistência ficam testáveis com o `FakeLLM` |
 
 > Decisões de projeto registradas em `docs/specs/STATE.md`: AD-004 (infraestrutura), AD-007 (isolamento) e AD-008 (o NestJS é o único dono do estado e os contratos vêm primeiro) e AD-013 (Open Badges 3.0).

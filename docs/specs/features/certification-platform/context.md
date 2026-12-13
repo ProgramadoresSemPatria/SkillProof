@@ -367,6 +367,15 @@ O item "Certificações" do menu leva a `/tracks`, e a tela mandava de volta ao 
 - **Mesma chave Ed25519 do certificado**, sem chave própria (AD-013). Chave separada fica para depois do hackathon. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
 - **Só exporta certificado Válido**: Revogado, Expirado e Assinatura inválida recebem `CERTIFICATE_NOT_EXPORTABLE`. Sem lista de revogação, uma credencial de certificado revogado passaria por válida fora da plataforma. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
 
+### Defesa: tipos de pergunta e consistência com o código (2026-12-13)
+
+Ponto de partida: a IA continua permitida em todo o processo, e a defesa é o que valida se o candidato entende o que entregou. Hoje o entrevistador só sugere "aprofundar o que ficou vago", e o avaliador só manda "comparar o que o candidato disse com o código"; nenhuma das duas coisas é obrigatória nem tem peso definido. - user: "Na verdade nao queremos bloquear o uso de IA, mas queremos que o candidato mostre que entende o que está fazendo, como poderíamos validar isso?"
+
+- **Mínimo de cada tipo de pergunta.** Das 6 perguntas, ao menos 1 é de rastrear a execução ("para a entrada X, quanto vale y depois da linha N?"), ao menos 1 é contrafactual ou caso de borda ("se a entrada vier vazia, o que acontece? qual linha quebra?") e ao menos 1 é de decisão e alternativa ("por que X e não Y?"). As outras 3 ficam livres. A ordem não é fixa. Como garantir o mínimo com o `ai` sem estado fica para o design. - user: "Mínimo de cada (Recomendado)". Descartados: só orientação no prompt; sequência fixa por posição.
+- **A contradição com o código pesa na rubrica atual.** Uma resposta que contradiz o código do SHA final (descreve algo que o código não faz, ou não reconhece um trecho do próprio código) baixa a nota de "compreensão do próprio código" (25%), e a justificativa desse critério cita a resposta. Os pesos do DEF-08 não mudam e não há sinal de integridade novo (INT-03). - user: "Pesa na rubrica atual (Recomendado)". Descartados: critério novo na rubrica; só sinal para o admin.
+- **Resposta vaga: insistir uma vez.** Quando a resposta é genérica (serviria para qualquer código) ou vazia de conteúdo técnico, a pergunta seguinte volta ao mesmo trecho pedindo algo concreto (linha, valor, caso). No máximo uma insistência por trecho, para não gastar a defesa num ponto só. Resposta vazia por tempo esgotado não conta como vaga (DEF-06). - user: "Insistir 1 vez (Recomendado)"
+- **"Ache o bug" fica para depois.** Mostrar um trecho alterado exige um campo novo no contrato do `ai` e da api e mudança na tela da defesa; hoje a âncora é sempre copiada do arquivo real. Vai para Deferred Ideas. - user: "Fica para depois (Recomendado)"
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
@@ -375,3 +384,4 @@ O item "Certificações" do menu leva a `/tracks`, e a tela mandava de volta ao 
 
 - Defesa por voz (P3).
 - Open Badges 3.0: `credentialStatus` (lista de revogação), chave própria e imagem do badge com a credencial embutida (AD-013).
+- Pergunta "ache o bug" na defesa: trecho do código do candidato com uma alteração sutil, perguntando o que mudou e o que causa (2026-12-13).

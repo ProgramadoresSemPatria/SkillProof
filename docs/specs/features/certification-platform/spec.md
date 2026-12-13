@@ -1,6 +1,7 @@
 # Skillproof - Plataforma de Certificação com IA - Specification
 
 **Approved**: 2026-12-08 - user: "Aprovado, pode seguir para o Design com o ponto 4 pendente"
+**Approved**: 2026-12-13 (DEF-15, DEF-16, DEF-17) - user: "aprovado, pode seguir para o design e as tarefas"
 
 ## Problem Statement
 
@@ -219,6 +220,9 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 12. WHEN o candidato refaz a defesa THEN o sistema SHALL gerar novas perguntas sobre o mesmo SHA final (DEF-12)
 13. WHEN o candidato recarrega a página durante a defesa THEN o sistema SHALL mostrar a conversa até ali e a pergunta atual com o tempo restante (DEF-13)
 14. WHEN o candidato ganha a 2ª tentativa da defesa THEN o sistema SHALL abrir uma nova janela de 24 horas para iniciá-la (DEF-14)
+15. The system SHALL incluir, entre as 6 perguntas da defesa, ao menos uma de rastrear a execução de um trecho para uma entrada dada, ao menos uma contrafactual ou de caso de borda e ao menos uma sobre uma decisão e a alternativa descartada (DEF-15)
+16. WHEN uma resposta não traz detalhe técnico concreto sobre o trecho citado e o trecho ainda não foi retomado THEN o sistema SHALL fazer a pergunta seguinte sobre o mesmo trecho, pedindo uma linha, um valor ou um caso (DEF-16)
+17. WHEN uma resposta contradiz o código do SHA final THEN o sistema SHALL reduzir a nota do critério compreensão do próprio código e citar essa resposta na justificativa do critério (DEF-17)
 
 **Independent Test**: Responder 6 perguntas que citam o próprio código e ver as notas por critério com justificativas.
 
@@ -528,6 +532,9 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | DEF-12 | P1: Defesa técnica | Design | Pending |
 | DEF-13 | P1: Defesa técnica | Design | Pending |
 | DEF-14 | P1: Defesa técnica | Design | Pending |
+| DEF-15 | P1: Defesa técnica | Design | Pending |
+| DEF-16 | P1: Defesa técnica | Design | Pending |
+| DEF-17 | P1: Defesa técnica | Design | Pending |
 | RES-01 | P1: Resultado | Design | Pending |
 | RES-02 | P1: Resultado | Design | Pending |
 | RES-03 | P1: Resultado | Design | Pending |
