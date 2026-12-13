@@ -1,12 +1,12 @@
 'use client';
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { GLASS } from '@/components/glass';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 
 const TOP_ZONE = 80;
 const MIN_DELTA = 12; // ignora tremida de trackpad: só reage a um movimento claro
 // Vidro da barra: o mesmo transparente dos cartões; ao rolar para cima ele ganha tinta e frost, para o texto de trás não brigar com o menu.
-const GLASS_REST = { tint: 0.14, blur: 1, optics: { dark: { tint: 0.3 } } } as const;
 const GLASS_RAISED = { tint: 0.6, blur: 6, optics: { dark: { tint: 0.72 } } } as const;
 const IDLE_MS = 4000;
 const RAISED_MS = 1200; // quanto tempo a barra fica em destaque depois do último passo da rolagem para cima
@@ -95,7 +95,7 @@ export function HideOnScroll({ className, children }: { className?: string; chil
       }`}
     >
       {/* `live` repinta o fundo a cada quadro, porque o conteúdo rola por trás da barra. */}
-      <GlassCard {...(raised ? GLASS_RAISED : GLASS_REST)} live className="mx-auto max-w-[1200px] rounded-full">
+      <GlassCard {...(raised ? GLASS_RAISED : GLASS)} live className="mx-auto max-w-[1200px] rounded-full">
         {children}
       </GlassCard>
     </header>
