@@ -555,11 +555,6 @@
     "result": {
       "title": "Resultado da teoria",
       "scoreOf": "de 100",
-      "badge": {
-        "PASSED": "Teoria concluída",
-        "RETRY_AVAILABLE": "Abaixo do mínimo",
-        "FAILED": "Tentativa encerrada"
-      },
       "headline": {
         "PASSED": "{correct} de {total} questões corretas.",
         "below": "Você fez {score} na teoria. O mínimo é {min}."
@@ -579,10 +574,6 @@
         "tries": "Tentativas nesta etapa",
         "triesValue": "{tryNumber} de {maxTries}",
         "minimum": "Nota mínima"
-      },
-      "privacy": {
-        "title": "As questões e o gabarito não são mostrados.",
-        "body": "Assim o banco de questões continua valendo para a próxima tentativa. Na verificação pública, só a nota da teoria aparece."
       }
     }
   },

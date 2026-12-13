@@ -555,11 +555,6 @@
     "result": {
       "title": "Theory result",
       "scoreOf": "out of 100",
-      "badge": {
-        "PASSED": "Theory completed",
-        "RETRY_AVAILABLE": "Below the minimum",
-        "FAILED": "Attempt ended"
-      },
       "headline": {
         "PASSED": "{correct} of {total} questions correct.",
         "below": "You scored {score} on the theory. The minimum is {min}."
@@ -579,10 +574,6 @@
         "tries": "Tries at this stage",
         "triesValue": "{tryNumber} of {maxTries}",
         "minimum": "Minimum score"
-      },
-      "privacy": {
-        "title": "Questions and answer key are not shown.",
-        "body": "That keeps the question bank valid for the next try. On public verification, only the theory score appears."
       }
     }
   },
