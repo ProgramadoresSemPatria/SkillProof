@@ -424,6 +424,7 @@ model GithubAccount {
   githubId       BigInt  @unique                 // GH-04
   login          String
   tokenEncrypted Bytes                           // AES-256-GCM (GH-02)
+  tokenRevokedAt DateTime?                       // 401 do GitHub com este token; reconectar volta a null (CHAL-06)
   user           User    @relation(fields: [userId], references: [id])
 }
 
@@ -634,6 +635,7 @@ model TimelineEvent {
 | Transição de estado inválida | 409 `INVALID_TRANSITION`, nada muda | Tela atual recarregada |
 | Falha ao criar repositório ou webhook | `provisionStatus=FAILED`, prazo não inicia | Erro do GitHub + "Tentar de novo" (CHAL-06) |
 | Token do GitHub recusado (401) na criação | `provisionStatus=FAILED` com `GITHUB_TOKEN_REVOKED`, prazo não inicia | "Reconectar GitHub"; na volta do OAuth a criação é refeita sozinha (CHAL-06) |
+| Token do GitHub recusado (401) durante o desafio | `GithubAccount.tokenRevokedAt` marcado; envio sem push responde 409 `GITHUB_TOKEN_REVOKED`; avaliação deixa o envio em `PENDING_PIPELINE`, sem alerta; reconectar limpa a marca e reenfileira os envios pendentes; na análise, alerta `GITHUB_TOKEN_REVOKED` ao admin | Aviso "Reconectar GitHub" no topo do desafio, o prazo segue (CHAL-06) |
 | Envio com arquivo fora da lista | `REJECTED_FILES`, etapa segue em andamento, não gasta tentativa | Lista de arquivos e comando para reverter (CHAL-10, CHAL-15) |
 | Pipeline rodando | `PENDING_PIPELINE`; reavaliado no `workflow_run` | "Aguardando pipeline" (CHAL-11) |
 | Sem run em 10 min | `PIPELINE_NOT_FOUND`, etapa em andamento | "Pipeline não encontrado para este commit" (CHAL-24) |

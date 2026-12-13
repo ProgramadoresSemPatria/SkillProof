@@ -157,7 +157,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 3. WHEN o repositório é criado THEN o sistema SHALL gravar no repositório a configuração derivada da seed da tentativa e o `STEPS.md` personalizado, e registrar o SHA base do template (CHAL-03)
 4. WHEN o repositório é criado THEN o sistema SHALL criar, via Octokit, um webhook de push apontando para a API (CHAL-04)
 5. WHEN o repositório e o webhook estão prontos THEN o sistema SHALL iniciar um prazo de 1 hora contado no servidor e mostrar o tempo restante (CHAL-05)
-6. IF a criação do repositório ou do webhook falha THEN o sistema SHALL não iniciar o prazo e mostrar o erro com a opção de tentar de novo; se o GitHub recusou o token do candidato, a opção é reconectar o GitHub, e a criação é refeita na volta (CHAL-06)
+6. IF a criação do repositório ou do webhook falha THEN o sistema SHALL não iniciar o prazo e mostrar o erro com a opção de tentar de novo; se o GitHub recusou o token do candidato, a opção é reconectar o GitHub, e a criação é refeita na volta. O mesmo vale durante o desafio: com o token recusado, a tela pede a reconexão, e os envios que esperavam avaliação são reavaliados na volta (CHAL-06)
 7. The system SHALL dividir o desafio em 3 etapas sequenciais, cada uma com instruções, lista de arquivos permitidos e testes próprios (CHAL-07)
 8. WHEN o webhook recebe um push na branch padrão THEN o sistema SHALL registrar o SHA e o horário de recebimento no servidor (CHAL-08)
 9. WHEN o candidato usa "Enviar etapa N" THEN o sistema SHALL avaliar o último SHA registrado para essa tentativa (CHAL-09)
