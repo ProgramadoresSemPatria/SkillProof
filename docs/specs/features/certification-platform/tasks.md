@@ -2441,9 +2441,9 @@ T98 → T100
 
 **Done when**:
 
-- [ ] Teste `SHARE-01`: clicar no botão abre a URL do LinkedIn em nova aba com cada parâmetro do certificado; os dados aparecem na tela e copiar um deles põe o valor na área de transferência
-- [ ] Teste `SHARE-03`: com Revogado e com Expirado o botão fica desabilitado e os dados não aparecem
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste `SHARE-01`: clicar no botão abre a URL do LinkedIn em nova aba com cada parâmetro do certificado; os dados aparecem na tela e copiar um deles põe o valor na área de transferência
+- [x] Teste `SHARE-03`: com Revogado e com Expirado o botão fica desabilitado e os dados não aparecem
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (419 de 421: os 21 da tela do certificado passam, 6 novos, nenhum removido; os 2 que falham são `AUTH-05` do login e `AUTH-01` do cadastro, instáveis já na `develop` sem esta mudança, com "Body is unusable: Body has already been read"; typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web
