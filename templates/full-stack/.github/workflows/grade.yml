@@ -1,7 +1,7 @@
 # Correção do code challenge. Arquivo protegido: alterá-lo recusa o envio.
 #
 # O código do candidato e os testes rodam em containers separados, numa rede sem internet.
-# Só o container dos testes enxerga a pasta do resultado.# O job `feedback` só comenta o resultado na issue do desafio: é orientação, não nota.
+# Só o container dos testes enxerga a pasta do resultado.
 name: grade
 
 on:
@@ -65,32 +65,3 @@ jobs:
       - name: Mostrar o log do app
         if: always()
         run: docker logs --tail 200 app
-
-  # Comenta na issue o resultado do SHA e libera o texto da próxima etapa. Roda depois dos testes e é
-  # o único job com `issues: write`: o código do candidato roda em container, sem o token. Um erro aqui
-  # (`continue-on-error`) não muda o resultado do run, que é o que a plataforma lê.
-  feedback:
-    name: resultado na issue
-    needs: grade
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    continue-on-error: true
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/download-artifact@v8
-        continue-on-error: true
-        with:
-          name: skillproof-results
-          path: results
-
-      - uses: actions/github-script@v9
-        with:
-          script: |
-            await require('./.github/scripts/guide.cjs').report({ github, context, resultsPath: 'results/skillproof-results.json' })
