@@ -54,7 +54,7 @@ export function HowItWorks({ facts }: { facts: LandingFacts }) {
   ];
 
   return (
-    <section id="como" className="scroll-mt-6 overflow-x-clip pb-24 sm:pb-[120px]">
+    <section id="como" className="scroll-mt-20 overflow-x-clip pb-24 sm:pb-[120px]">
       <Container className="flex flex-col gap-16 lg:gap-24">
         <div data-stagger="" className="flex flex-col gap-6">
           <SectionLabel index="02">{t('label')}</SectionLabel>

@@ -16,7 +16,7 @@ export function Companies() {
   const t = useTranslations('Home.companies');
 
   return (
-    <section id="empresas" className="scroll-mt-6 overflow-x-clip py-24 sm:py-40">
+    <section id="empresas" className="scroll-mt-20 overflow-x-clip py-24 sm:py-40">
       <Container
         data-feature="reverse"
         className="grid items-center gap-12 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-16"

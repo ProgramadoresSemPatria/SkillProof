@@ -31,7 +31,9 @@ export function SectionLink({ href, onClick, ...rest }: ComponentPropsWithoutRef
       href={href}
       onClick={(event) => {
         onClick?.(event);
-        if (!event.defaultPrevented) scrollToSection(event, href);
+        // Cmd/Ctrl/Shift/Alt e o botão do meio ficam com o navegador (abrir em outra aba, por exemplo).
+        const plainClick = event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+        if (plainClick && !event.defaultPrevented) scrollToSection(event, href);
       }}
     />
   );
