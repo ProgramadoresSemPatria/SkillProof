@@ -24,7 +24,7 @@ ficam no app consumidor; use `pnpm --dir backend` ou `pnpm --dir frontend`.
 
 **Escopo deste plano:** todo o P1 e o painel admin (P2). Ficam fora, para depois do hackathon: modificação ao vivo na defesa (LIVE), verificação de e-mail e recuperação de senha (ACC), LinkedIn e página "Como usamos IA" (SHARE) e o P3, exceto o Open Badges 3.0 (P3-02 a P3-06), que entra na fase 15 (AD-013).
 
-**Fase 15 (Open Badges 3.0)**: escrita em 2026-12-13, aguardando aprovação do plano.
+**Fase 15 (Open Badges 3.0)**: **Approved**: 2026-12-13 - user: "aprovo a lista de tarefas da fase 15"
 
 **Convenção de nomes de teste:** todo teste que prova um critério começa pelo ID do requisito. Vitest: `it('ATT-02 bloqueia uma segunda tentativa ativa', …)`. Pytest: `def test_rev_02_justificativa_cita_arquivos(): …`. É o que os checks abaixo procuram na saída.
 
