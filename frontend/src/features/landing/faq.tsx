@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { GLASS } from '@/components/glass';
 import {
   GlassAccordion,
   GlassAccordionClose,
@@ -10,7 +11,7 @@ import {
   GlassAccordionTrigger,
 } from '@/components/liquid-glass/glass-accordion';
 import type { LandingFacts } from './facts';
-import { Container, GLASS, SECTION_TITLE, SectionLabel } from './ui';
+import { Container, SECTION_TITLE, SectionLabel } from './ui';
 
 const ITEMS = ['github', 'ai', 'score', 'retry', 'verify', 'oneRole'] as const;
 const COLS = 15;

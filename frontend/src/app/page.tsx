@@ -9,7 +9,7 @@ import { toLandingFacts } from '@/features/landing/facts';
 import { Hero } from '@/features/landing/hero';
 import { HowItWorks } from '@/features/landing/how-it-works';
 import { Integrity } from '@/features/landing/integrity';
-import { LandingAura } from '@/features/landing/landing-aura';
+import { AmbientAura } from '@/components/ambient-aura';
 import { LandingFooter } from '@/features/landing/landing-footer';
 import { LandingHeader } from '@/features/landing/landing-header';
 import { LandingMotion } from '@/features/landing/landing-motion';
@@ -42,7 +42,7 @@ export default async function HomePage() {
 
   return (
     <LandingMotion className={`relative isolate ${fraunces.variable}`}>
-      <LandingAura />
+      <AmbientAura />
       <LandingHeader />
       <main>
         <Hero facts={facts} />

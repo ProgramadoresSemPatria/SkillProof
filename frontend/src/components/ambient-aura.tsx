@@ -1,5 +1,5 @@
 /**
- * Luz difusa atrás da página inteira. O vidro curva o que está atrás dele; sobre o fundo chapado não há o que curvar
+ * Luz difusa atrás da página inteira (landing e telas logadas). O vidro curva o que está atrás dele; sobre o fundo chapado não há o que curvar
  * (a própria documentação manda usar cartão comum nesse caso). São gradientes (o vidro repinta fundos, não filtros).
  * As cores vêm dos tokens, então o tema claro a suaviza sozinho.
  */
@@ -11,7 +11,7 @@ const BLOBS = [
   { className: 'top-[84%] left-[8%] size-[640px]', color: 'var(--color-brand-green)', alpha: 30 },
 ] as const;
 
-export function LandingAura() {
+export function AmbientAura() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       {BLOBS.map(({ className, color, alpha }) => (
