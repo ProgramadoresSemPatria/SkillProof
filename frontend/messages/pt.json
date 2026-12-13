@@ -308,7 +308,11 @@
           "q": "Posso me certificar em mais de uma trilha?",
           "a": "Não. É uma role por pessoa: a ideia é provar profundidade, não colecionar selos."
         }
-      }
+      },
+      "list": "Perguntas frequentes sobre a certificação",
+      "previous": "Pergunta anterior",
+      "next": "Próxima pergunta",
+      "close": "Fechar"
     },
     "cta": {
       "title": "Mostre o que você <em>construiu</em>.<br></br>E explique por quê.",
