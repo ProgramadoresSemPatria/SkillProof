@@ -360,9 +360,10 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 
 | | Normal | `DEMO_MODE=true` |
 | --- | --- | --- |
-| Questão da teoria | 3 min | 20 s |
-| Desafio | 1 h | 5 min |
-| Resposta da defesa | 4 min | 60 s |
+| Questão da teoria | 3 min | sem limite (1 ano) |
+| Desafio | 1 h | sem limite (1 ano) |
+| Janela para iniciar a defesa | 24 h | sem limite (1 ano) |
+| Resposta da defesa | 4 min | sem limite (1 ano) |
 | Perguntas da defesa | 6 | 3 |
 | Carência | 3 dias | 0 |
 

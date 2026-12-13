@@ -328,7 +328,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Acceptance Criteria**:
 
-1. WHERE `DEMO_MODE=true` the system SHALL usar 20 segundos por questão, 5 minutos de desafio, 60 segundos por resposta da defesa, 3 perguntas na defesa e carência zero (DEMO-01)
+1. WHERE `DEMO_MODE=true` the system SHALL não limitar o tempo da teoria, do desafio e da defesa (na prática, 1 ano), usar 3 perguntas na defesa e carência zero (DEMO-01)
 2. WHERE `DEMO_MODE=true` the system SHALL mostrar um selo "Modo demo" em todas as telas (DEMO-02)
 
 **Independent Test**: Subir com `DEMO_MODE=true` e completar a jornada em menos de 15 minutos.

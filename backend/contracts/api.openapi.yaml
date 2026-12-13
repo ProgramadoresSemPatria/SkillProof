@@ -579,12 +579,12 @@ paths:
                     demoMode: true
                     timing:
                       theoryQuestionCount: 15
-                      theoryQuestionSeconds: 20
+                      theoryQuestionSeconds: 31536000
                       challengeSteps: 3
-                      challengeSeconds: 300
-                      defenseStartWindowSeconds: 86400
+                      challengeSeconds: 31536000
+                      defenseStartWindowSeconds: 31536000
                       defenseQuestionCount: 3
-                      defenseAnswerSeconds: 60
+                      defenseAnswerSeconds: 31536000
                       cooldownSeconds: 0
                     scoring:
                       weights: { theory: 0.2, challenge: 0.4, defense: 0.4 }

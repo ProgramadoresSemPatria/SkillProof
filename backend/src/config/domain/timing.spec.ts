@@ -14,13 +14,13 @@ describe('timing', () => {
     });
   });
 
-  it('DEMO-01 usa os tempos curtos e carência zero no modo demo', () => {
+  it('DEMO-01 não limita o tempo e zera a carência no modo demo', () => {
     expect(timing(true)).toEqual({
       pipelineTimeoutMs: 600_000,
-      theoryQuestionMs: 20_000,
-      challengeMs: 300_000,
-      defenseStartMs: 86_400_000,
-      defenseAnswerMs: 60_000,
+      theoryQuestionMs: 31_536_000_000,
+      challengeMs: 31_536_000_000,
+      defenseStartMs: 31_536_000_000,
+      defenseAnswerMs: 31_536_000_000,
       defenseQuestions: 3,
       graceMs: 0,
     });

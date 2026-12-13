@@ -23,12 +23,15 @@ const NORMAL: Timing = {
   graceMs: 3 * DAY,
 };
 
+// shortcut: "sem limite" é 1 ano, não Infinity: os prazos viram Date no banco e atraso de job; troque por um prazo nulo se um dia valer mais que isso.
+const UNLIMITED = 365 * DAY;
+
 const DEMO: Timing = {
-  pipelineTimeoutMs: NORMAL.pipelineTimeoutMs,
-  theoryQuestionMs: 20 * SECOND,
-  challengeMs: 5 * MINUTE,
-  defenseStartMs: NORMAL.defenseStartMs,
-  defenseAnswerMs: 60 * SECOND,
+  pipelineTimeoutMs: NORMAL.pipelineTimeoutMs, // espera do GitHub Actions, não é limite do candidato
+  theoryQuestionMs: UNLIMITED,
+  challengeMs: UNLIMITED,
+  defenseStartMs: UNLIMITED,
+  defenseAnswerMs: UNLIMITED,
   defenseQuestions: 3,
   graceMs: 0,
 };
