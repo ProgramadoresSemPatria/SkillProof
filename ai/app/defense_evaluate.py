@@ -3,7 +3,8 @@
 A rubrica (descrições e pesos 25/25/20/15/15) é a mesma nas três trilhas e vive aqui, não no
 pedido. As respostas do candidato entram como dado delimitado, nunca nas instruções. As notas são
 limitadas ao peso e somadas no código, nunca pelo modelo, e cada trecho citado precisa existir na
-resposta indicada.
+resposta indicada. Uma resposta que contradiz o código baixa CODE_UNDERSTANDING e é citada nele
+(T99, DEF-17); as contradições ficam na saída interna e não saem na resposta HTTP.
 """
 
 import hashlib
@@ -119,11 +120,20 @@ class ModelCriteria(CamelModel):
         }
 
 
+class Contradiction(CamelModel):
+    """Resposta que contradiz o código do SHA final (DEF-17). Não sai na resposta HTTP."""
+
+    turn_index: int
+    quote: str
+    explanation: str
+
+
 class EvaluateOutput(CamelModel):
-    """O que o Claude gera: sem `maxScore`, `score` total nem `usage`."""
+    """O que o Claude gera: sem `maxScore`, `score` total nem `usage`, e com as contradições."""
 
     criteria: ModelCriteria
     turn_assessments: list[TurnAssessment]
+    contradictions: list[Contradiction]
 
 
 # -------------------------------------------------------------------- prompt
@@ -159,7 +169,15 @@ respostas do candidato que sustentam a nota, com o número da pergunta (turnInde
 o que o candidato não escreveu.
 - Uma resposta marcada como "(sem resposta)" significa que o tempo acabou: ela não tem conteúdo \
 e não conta a favor do candidato.
-- Dê uma frase de avaliação para cada pergunta (turnAssessments), uma por turnIndex."""
+- Dê uma frase de avaliação para cada pergunta (turnAssessments), uma por turnIndex.
+
+Contradições com o código (contradictions):
+- Liste cada resposta que descreve algo que o código enviado não faz, ou que não reconhece um \
+trecho do próprio código: turnIndex, quote (cópia exata da parte da resposta que contradiz o \
+código) e explanation (o que o código faz de fato). Sem contradição, devolva a lista vazia.
+- Para cada contradição, baixe CODE_UNDERSTANDING: com qualquer contradição a nota fica abaixo \
+do peso. Cite cada resposta com contradição nos quotes de CODE_UNDERSTANDING e diga na \
+justificativa o que ela contradiz."""
 
 
 def _context(request: DefenseEvaluateRequest) -> str:
@@ -209,6 +227,26 @@ def _squash(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def _check_contradictions(output: EvaluateOutput, answers: dict[int, str], model: str) -> None:
+    """Contradição tirada da resposta; CODE_UNDERSTANDING abaixo do peso e citando-a (DEF-17)."""
+    if not output.contradictions:
+        return
+    code = output.criteria.code_understanding
+    for contradiction in output.contradictions:
+        answer = answers.get(contradiction.turn_index)
+        quote = _squash(contradiction.quote)
+        if answer is None or not quote or quote not in answer:
+            raise _invalid(
+                model, f"contradição citada não está na resposta {contradiction.turn_index}"
+            )
+    if code.score >= WEIGHTS["CODE_UNDERSTANDING"]:
+        raise _invalid(model, "contradição com CODE_UNDERSTANDING no peso máximo")
+    cited = {quote.turn_index for quote in code.quotes}
+    missing = sorted({c.turn_index for c in output.contradictions} - cited)
+    if missing:
+        raise _invalid(model, f"CODE_UNDERSTANDING não cita a resposta com contradição {missing}")
+
+
 def _build_response(
     output: EvaluateOutput, request: DefenseEvaluateRequest, usage: Usage, model: str
 ) -> DefenseEvaluateResponse:
@@ -225,6 +263,8 @@ def _build_response(
                 raise _invalid(model, f"a pergunta {quote.turn_index} não existe")
             if not _squash(quote.text) or _squash(quote.text) not in answer:
                 raise _invalid(model, f"trecho citado não está na resposta {quote.turn_index}")
+
+    _check_contradictions(output, answers, model)
 
     assessed = sorted(item.turn_index for item in output.turn_assessments)
     if assessed != sorted(answers):

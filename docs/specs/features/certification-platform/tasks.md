@@ -2395,8 +2395,8 @@ T98 → T100
 
 **Done when**:
 
-- [ ] Testes `test_def_17_*`: contradição com nota abaixo do peso e a resposta citada é aceita; contradição com nota máxima, sem a resposta nos `quotes` ou com citação inventada vira saída inválida; o prompt traz a regra; a resposta HTTP não traz `contradictions`
-- [ ] Gate passa: `cd ai && uv run pytest`
+- [x] Testes `test_def_17_*`: contradição com nota abaixo do peso e a resposta citada é aceita; contradição com nota máxima, sem a resposta nos `quotes` ou com citação inventada vira saída inválida; o prompt traz a regra; a resposta HTTP não traz `contradictions`
+- [x] Gate passa: `cd ai && uv run pytest` (209 testes antes, 219 depois; nenhum removido)
 
 **Tests**: unit
 **Gate**: quick
