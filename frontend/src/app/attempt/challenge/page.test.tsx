@@ -139,6 +139,10 @@ const DESAFIO_ERRO_REPO: ChallengeState = {
   },
   serverTime: '2026-12-12T14:35:55Z',
 };
+const DESAFIO_TOKEN_REVOGADO: ChallengeState = {
+  ...DESAFIO_ERRO_REPO,
+  provisionError: { code: 'GITHUB_TOKEN_REVOKED', message: 'Bad credentials - https://docs.github.com/rest' },
+};
 const CODE_CHALLENGE: ChallengeState = IN_PROGRESS_BASE;
 
 function submission(overrides: Partial<StepSubmission>): StepSubmission {
@@ -382,6 +386,35 @@ describe('tela do code challenge', () => {
 
     expect(await screen.findByText('Criando o repositório na sua conta do GitHub…')).toBeInTheDocument();
     expect(calls('POST')).toEqual(['/retry-provision']);
+  });
+
+  it('CHAL-06 token recusado pelo GitHub troca "Tentar de novo" por "Reconectar GitHub", que volta para esta tela', async () => {
+    serve(DESAFIO_TOKEN_REVOGADO);
+    await renderChallenge();
+
+    expect(
+      await screen.findByText(/O GitHub não aceita mais a autorização da sua conta\. Reconecte o GitHub/),
+    ).toBeInTheDocument();
+    const reconnect = screen.getByRole('link', { name: 'Reconectar GitHub' });
+    expect(reconnect).toHaveAttribute('href', '/api/v1/github/connect?returnTo=%2Fattempt%2Fchallenge');
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument();
+  });
+
+  it('CHAL-06 de volta do GitHub reconectado, a criação do repositório é refeita sem outro clique', async () => {
+    window.history.replaceState(null, '', '/attempt/challenge?github=connected');
+    serve(DESAFIO_TOKEN_REVOGADO, { '/retry-provision': () => Response.json(DESAFIO_CRIANDO_REPO, { status: 202 }) });
+    await renderChallenge({ github: 'connected' });
+
+    expect(await screen.findByText('Criando o repositório na sua conta do GitHub…')).toBeInTheDocument();
+    expect(calls('POST')).toEqual(['/retry-provision']);
+  });
+
+  it('CHAL-06 sem voltar do GitHub, o token recusado não refaz a criação sozinho', async () => {
+    serve(DESAFIO_TOKEN_REVOGADO);
+    await renderChallenge();
+
+    await screen.findByRole('link', { name: 'Reconectar GitHub' });
+    expect(calls('POST')).toEqual([]);
   });
 
   it('erro ao iniciar o desafio mostra a mensagem do termo em toast, e não a chave da tradução', async () => {

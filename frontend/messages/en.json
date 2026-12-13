@@ -880,6 +880,8 @@
       "creating": "Creating the repository on your GitHub account…",
       "creatingHint": "The 1-hour deadline only starts once the repository and the webhook are ready.",
       "failedBody": "The deadline did not start and this try was not spent. GitHub answered:",
+      "revokedBody": "GitHub no longer accepts your account's authorization. Reconnect GitHub to create the repository. The deadline did not start and this try was not spent.",
+      "reconnect": "Reconnect GitHub",
       "retry": "Try again",
       "actionError": "Could not try again. Please retry."
     },

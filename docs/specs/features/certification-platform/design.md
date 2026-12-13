@@ -643,6 +643,7 @@ model TimelineEvent {
 | Conta do GitHub já vinculada | 409 | "Esta conta do GitHub já está em uso" (GH-04) |
 | Transição de estado inválida | 409 `INVALID_TRANSITION`, nada muda | Tela atual recarregada |
 | Falha ao criar repositório ou webhook | `provisionStatus=FAILED`, prazo não inicia | Erro do GitHub + "Tentar de novo" (CHAL-06) |
+| Token do GitHub recusado (401) na criação | `provisionStatus=FAILED` com `GITHUB_TOKEN_REVOKED`, prazo não inicia | "Reconectar GitHub"; na volta do OAuth a criação é refeita sozinha (CHAL-06) |
 | Envio com arquivo fora da lista | `REJECTED_FILES`, etapa segue em andamento, não gasta tentativa | Lista de arquivos e comando para reverter (CHAL-10, CHAL-15) |
 | Pipeline rodando | `PENDING_PIPELINE`; reavaliado no `workflow_run` | "Aguardando pipeline" (CHAL-11) |
 | Sem run em 10 min | `PIPELINE_NOT_FOUND`, etapa em andamento | "Pipeline não encontrado para este commit" (CHAL-24) |

@@ -26,6 +26,13 @@ const STEP_ERROR: Record<ProvisionStep, ProvisionErrorCode> = {
 /** O template acabou de ser copiado: o GitHub pode levar alguns segundos para ter a branch. */
 const retryable = (step: ProvisionStep, error: GithubApiError) => error.retryable || (step === 'CONFIG' && error.kind === 'NOT_FOUND');
 
+function provisionErrorCode(step: ProvisionStep, github: GithubApiError | null): ProvisionErrorCode {
+  // O 401 tem código próprio: tentar de novo com o mesmo token falharia igual, o candidato precisa reconectar o GitHub.
+  if (github?.kind === 'UNAUTHORIZED') return 'GITHUB_TOKEN_REVOKED';
+  if (github && !retryable(step, github)) return STEP_ERROR[step];
+  return 'GITHUB_UNAVAILABLE';
+}
+
 /**
  * Job `challenge.provision` (CHAL-02..06). Cada passo grava o que fez, então refazer o job (retry do
  * GitHub, "tentar de novo") continua de onde parou e nunca cria um segundo repositório ou webhook.
@@ -67,7 +74,7 @@ export class ProvisionJob implements OnApplicationBootstrap {
       }
       if (!github) this.logger.error(error);
       // Esgotado o retry de falha transitória, ou erro que não muda sozinho (422, 404, 401): o candidato decide tentar de novo.
-      const code = github && !retryable(step, github) ? STEP_ERROR[step] : 'GITHUB_UNAVAILABLE';
+      const code = provisionErrorCode(step, github);
       const message = github?.message ?? 'Erro inesperado ao criar o repositório';
       await this.prisma.challengeRun.updateMany({ where: { id: run.id, provisionStatus: 'PENDING' }, data: { provisionStatus: 'FAILED', provisionError: encodeProvisionError(code, message) } });
     }

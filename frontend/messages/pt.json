@@ -880,6 +880,8 @@
       "creating": "Criando o repositório na sua conta do GitHub…",
       "creatingHint": "O prazo de 1 hora só começa quando o repositório e o webhook estiverem prontos.",
       "failedBody": "O prazo não começou e esta tentativa não foi gasta. O GitHub respondeu:",
+      "revokedBody": "O GitHub não aceita mais a autorização da sua conta. Reconecte o GitHub para criar o repositório. O prazo não começou e esta tentativa não foi gasta.",
+      "reconnect": "Reconectar GitHub",
       "retry": "Tentar de novo",
       "actionError": "Não foi possível tentar de novo. Tente mais uma vez."
     },

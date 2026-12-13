@@ -1057,6 +1057,26 @@ paths:
                     pausedFrom: null
                     paused: null
                     serverTime: '2026-12-12T14:35:55Z'
+                desafio-token-revogado:
+                  summary: O GitHub recusou o token salvo; o candidato reconecta o GitHub (CHAL-06)
+                  value:
+                    status: PROVISION_FAILED
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: null
+                    variant: 7f3k
+                    deadlineAt: null
+                    provisionError:
+                      code: GITHUB_TOKEN_REVOKED
+                      message: 'Bad credentials - https://docs.github.com/rest'
+                    currentStep: null
+                    steps: []
+                    lastPush: null
+                    closed: null
+                    pausedFrom: null
+                    paused: null
+                    serverTime: '2026-12-12T14:35:55Z'
                 code-challenge:
                   $ref: '#/components/examples/challenge-code-challenge'
                 envio-recusado:
@@ -3163,14 +3183,17 @@ components:
           format: date-time
           description: Só existe depois que repositório e webhook ficam prontos (CHAL-05); `null` com a tentativa em `PAUSED` (ATT-10)
         provisionError:
-          description: Erro do GitHub ao criar repositório ou webhook (CHAL-06)
+          description: |
+            Erro do GitHub ao criar repositório ou webhook (CHAL-06). `GITHUB_TOKEN_REVOKED`: o GitHub
+            recusou o token salvo (401, autorização revogada); tentar de novo com o mesmo token não
+            resolve, o candidato reconecta o GitHub (`/v1/github/connect`) e só então tenta de novo.
           oneOf:
             - type: object
               required: [code, message]
               properties:
                 code:
                   type: string
-                  enum: [GITHUB_REPO_CREATE_FAILED, GITHUB_CONFIG_COMMIT_FAILED, GITHUB_WEBHOOK_CREATE_FAILED, GITHUB_UNAVAILABLE]
+                  enum: [GITHUB_REPO_CREATE_FAILED, GITHUB_CONFIG_COMMIT_FAILED, GITHUB_WEBHOOK_CREATE_FAILED, GITHUB_TOKEN_REVOKED, GITHUB_UNAVAILABLE]
                 message:
                   type: string
                   description: Mensagem original do GitHub
