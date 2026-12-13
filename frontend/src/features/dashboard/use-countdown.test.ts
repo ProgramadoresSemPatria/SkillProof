@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatClock } from '@/features/landing/facts';
-import { formatCountdown, UNLIMITED_SECONDS } from './use-countdown';
+import { UNLIMITED_SECONDS } from '@/lib/unlimited';
+import { formatCountdown } from './use-countdown';
 
 describe('contagem regressiva', () => {
   it('mostra mm:ss, e h:mm:ss a partir de uma hora', () => {

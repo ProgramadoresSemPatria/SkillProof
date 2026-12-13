@@ -1,5 +1,5 @@
-import { UNLIMITED_SECONDS } from '@/features/dashboard/use-countdown';
 import type { PublicConfig } from '@/lib/config';
+import { UNLIMITED_SECONDS } from '@/lib/unlimited';
 
 /**
  * Os números que a landing afirma (prazos, quantidades, pesos, notas mínimas). Vêm do GET /v1/config, que
