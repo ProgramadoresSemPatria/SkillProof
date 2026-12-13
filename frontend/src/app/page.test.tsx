@@ -99,7 +99,7 @@ describe('página inicial', () => {
     await renderHomeFor('pt-BR,pt;q=0.9');
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     const links = within(nav).getAllByRole('link');
-    expect(links).toHaveLength(4);
+    expect(links).toHaveLength(5);
     links.forEach((link) => {
       const id = link.getAttribute('href')?.replace('#', '') ?? '';
       expect(document.getElementById(id)).not.toBeNull();

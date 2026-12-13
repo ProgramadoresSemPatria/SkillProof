@@ -11,6 +11,7 @@ export const SECTION_LINKS = [
   { href: '#nota', key: 'scoring' },
   { href: '#empresas', key: 'companies' },
   { href: '#trilhas', key: 'tracks' },
+  { href: '#faq', key: 'faq' },
 ] as const;
 
 export function LandingHeader() {

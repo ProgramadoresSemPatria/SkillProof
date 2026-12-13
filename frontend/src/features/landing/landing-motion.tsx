@@ -3,7 +3,7 @@
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 
 // O ScrollTrigger é registrado dentro do efeito, depois de checar o `matchMedia`: ao registrar ele já consulta o
 // `window.matchMedia`, que o jsdom dos testes não tem.
@@ -24,6 +24,15 @@ gsap.registerPlugin(useGSAP);
  */
 export function LandingMotion({ className, children }: { className?: string; children: ReactNode }) {
   const scope = useRef<HTMLDivElement>(null);
+
+  // Recarregar a landing volta ao topo (o navegador restauraria a posição); voltar e avançar no histórico seguem como sempre. Com `#seção` na URL, vale a âncora.
+  useLayoutEffect(() => {
+    const navigation = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type === 'reload' && !window.location.hash) {
+      window.history.scrollRestoration = 'manual';
+      window.scrollTo(0, 0);
+    }
+  }, []);
 
   useGSAP(
     () => {
