@@ -1,8 +1,9 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { GLASS } from '@/components/glass';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { StartButton } from './start-button';
-import { ArrowIcon, Container, GLASS } from './ui';
+import { ArrowIcon, Container } from './ui';
 import { VerifyDisclosure } from './verify-disclosure';
 
 export function ClosingCta() {

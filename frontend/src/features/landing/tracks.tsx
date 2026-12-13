@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { GLASS } from '@/components/glass';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { Container, GLASS, LEAD, SECTION_TITLE, SectionLabel } from './ui';
+import { Container, LEAD, SECTION_TITLE, SectionLabel } from './ui';
 
 /** As três roles da spec (ATT-01). A escolha da trilha acontece depois do login, em /tracks. */
 const TRACKS = [
