@@ -98,6 +98,14 @@
 - **Date**: 2026-12-13
 - **Status**: active
 
+### AD-013
+- **Decision**: O certificado é exportado como credencial Open Badges 3.0 (`OpenBadgeCredential`) assinada em VC-JWT (EdDSA), com a mesma chave Ed25519 do certificado (`CERT_SIGNING_KEY`, publicada em `/.well-known/skillproof-signing-key`). A credencial não tem `credentialStatus` (sem lista de revogação), e só um certificado `VALID` é exportado.
+- **Reason**: É o caminho mais curto até uma credencial verificável fora da plataforma no prazo do hackathon. O VC-JWT usa `node:crypto`/`jose` e a chave que já existe; a prova Data Integrity (`eddsa-rdfc-2022`) pediria canonicalização RDF e contextos JSON-LD em cache. Reusar a chave não abre falsificação cruzada: o que o VC-JWT assina é `base64url(header).base64url(payload)`, e o payload JCS do certificado começa sempre com `{`. Recusar revogado e expirado evita emitir uma credencial que verificadores de fora aceitariam, já que não há lista de revogação.
+- **Trade-off**: Uma credencial exportada antes da revogação continua válida fora da plataforma até o `validUntil`; o status real fica só na `/verify/<código>`, para onde a credencial aponta. Trocar a chave invalida, de uma vez, os certificados e as credenciais exportadas, e as duas não giram em separado. Próximos passos fora do hackathon: chave própria para o Open Badges e `credentialStatus` (BitstringStatusList ou a lista de revogação da 1EdTech). Ser compatível com o Open Badges 3.0 não é ter a certificação da 1EdTech, que é paga.
+- **Scope**: `backend/contracts/api.openapi.yaml`, `backend/src/certificates/`, a tela do certificado no `frontend/`, P3-02 a P3-06 do `spec.md`, a seção "Certificado e verificação" do `design.md` e a fase 15 do `tasks.md`.
+- **Date**: 2026-12-13
+- **Status**: active
+
 ## Handoff
 
 ### Vandilson

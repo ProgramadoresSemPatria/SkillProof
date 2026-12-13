@@ -25,7 +25,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 | Certificar mais de uma role por usuário | Regra de produto (R3-Q5, R4-Q4). |
 | Escolha de deploy e infraestrutura | Resolvida no Design: Azure Container Apps + Neon Free (`design.md`, AD-004). |
 | Defesa por voz | P3 / deferido. |
-| Open Badges 3.0 | P3 / deferido. |
+| Lista de revogação do Open Badges 3.0 (`credentialStatus`) | Fora do hackathon (AD-013): a revogação vale na verificação pública, e só um certificado Válido é exportado. |
 | Pagamento | Não pedido. |
 
 ---
@@ -401,10 +401,16 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Why P3**: Caro e arriscado para uma semana.
 
+> Open Badges 3.0 entra no plano em 2026-12-13 (fase 15 do `tasks.md`, AD-013): VC-JWT, perfil do emissor, achievement por trilha e export em JSON, sem lista de revogação. A defesa por voz segue deferida. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+
 **Acceptance Criteria**:
 
 1. WHERE a defesa por voz está habilitada the system SHALL transcrever a resposta falada e avaliá-la com a mesma rubrica de DEF-08 (P3-01)
-2. WHEN o candidato exporta o certificado THEN o sistema SHALL gerar uma credencial no formato Open Badges 3.0 (P3-02)
+2. WHEN o candidato dono de um certificado Válido pede o export THEN o sistema SHALL devolver uma credencial Open Badges 3.0 (`OpenBadgeCredential`) assinada em VC-JWT com EdDSA pela chave do certificado (CERT-03), com o achievement da trilha, `validFrom` igual à emissão e `validUntil` igual à validade do certificado (P3-02)
+3. The system SHALL publicar sem login o perfil do emissor (`Profile`) do Skillproof, que a credencial cita como `issuer` (P3-03)
+4. The system SHALL publicar sem login um `Achievement` por trilha, com nome, descrição e critérios de aprovação, que a credencial cita (P3-04)
+5. IF o certificado está Revogado, Expirado ou com Assinatura inválida THEN o sistema SHALL recusar o export com o código `CERTIFICATE_NOT_EXPORTABLE` e não gerar credencial (P3-05)
+6. The credential SHALL identificar o candidato pelo hash SHA-256 do e-mail com salt (`IdentityObject` com `hashed: true`), nunca pelo e-mail em texto, e SHALL apontar a evidência para `<WEB_URL>/verify/<código>` (P3-06)
 
 ---
 
@@ -567,7 +573,11 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | SHARE-01 | P2: LinkedIn / IA no dev | - | Pending |
 | SHARE-02 | P2: LinkedIn / IA no dev | - | Pending |
 | P3-01 | P3: Voz | - | Pending |
-| P3-02 | P3: Open Badges | - | Pending |
+| P3-02 | P3: Open Badges | Tasks | Pending |
+| P3-03 | P3: Open Badges | Tasks | Pending |
+| P3-04 | P3: Open Badges | Tasks | Pending |
+| P3-05 | P3: Open Badges | Tasks | Pending |
+| P3-06 | P3: Open Badges | Tasks | Pending |
 
 **Coverage:** 121 total (108 P1 incl. edge cases, 11 P2, 2 P3), 0 mapped to tasks (Tasks phase not started).
 

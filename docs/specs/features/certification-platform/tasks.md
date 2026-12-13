@@ -22,7 +22,9 @@ ficam no app consumidor; use `pnpm --dir backend` ou `pnpm --dir frontend`.
 **Run ai**: `cd ai && uv run pytest -v`
 **Run web**: `pnpm --dir frontend exec vitest run --reporter=verbose`
 
-**Escopo deste plano:** todo o P1 e o painel admin (P2). Ficam fora, para depois do hackathon: modificação ao vivo na defesa (LIVE), verificação de e-mail e recuperação de senha (ACC), LinkedIn e página "Como usamos IA" (SHARE) e o P3.
+**Escopo deste plano:** todo o P1 e o painel admin (P2). Ficam fora, para depois do hackathon: modificação ao vivo na defesa (LIVE), verificação de e-mail e recuperação de senha (ACC), LinkedIn e página "Como usamos IA" (SHARE) e o P3, exceto o Open Badges 3.0 (P3-02 a P3-06), que entra na fase 15 (AD-013).
+
+**Fase 15 (Open Badges 3.0)**: escrita em 2026-12-13, aguardando aprovação do plano.
 
 **Convenção de nomes de teste:** todo teste que prova um critério começa pelo ID do requisito. Vitest: `it('ATT-02 bloqueia uma segunda tentativa ativa', …)`. Pytest: `def test_rev_02_justificativa_cita_arquivos(): …`. É o que os checks abaixo procuram na saída.
 
@@ -227,6 +229,16 @@ T85 → T86
 T86 → T87
 T87 → T88
 T88 → T89
+```
+
+### Phase 15: Open Badges 3.0 (AD-013)
+
+```
+T89 → T90
+T90 → T91 → T92
+T92 → T93
+T93 → T94
+T94 → T95
 ```
 
 ---
@@ -2164,6 +2176,136 @@ T88 → T89
 
 ---
 
+### Phase 15: Open Badges 3.0 - tarefas
+
+#### T90: Contrato do Open Badges
+
+**What**: `GET /v1/openbadges/issuer`, `GET /v1/openbadges/achievements/{track}` (públicas) e `GET /v1/certificates/mine/openbadge` (sessão), com o código `CERTIFICATE_NOT_EXPORTABLE`; regerar o cliente do web.
+**Where**: `backend/contracts/api.openapi.yaml`, cliente gerado do `frontend/`
+**Depends on**: T89
+**Reuses**: T11
+**Requirement**: P3-02, P3-03, P3-04, P3-05
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] As três operações e o código de erro estão no contrato, com exemplos
+- [ ] `redocly lint` passa e o cliente do web foi regerado, sem edição à mão
+- [ ] Gate passa: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
+
+**Tests**: none
+**Gate**: build
+
+**Commit**: `feat(contracts): rotas do open badges 3.0`
+
+---
+
+#### T91: Montar a credencial Open Badges
+
+**What**: Função pura certificado → `OpenBadgeCredential` (contextos, `type`, `issuer`, `credentialSubject` com `IdentityObject` e o `achievement` da trilha, `validFrom`, `validUntil`, `evidence`), e as funções do `Profile` e do `Achievement`.
+**Where**: `backend/src/certificates/domain/openbadge.ts`
+**Depends on**: T90
+**Reuses**: T20
+**Requirement**: P3-02, P3-03, P3-04, P3-06
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] unit: datas espelham emissão e validade; `issuer` e `achievement` citam as URLs públicas; o sujeito traz `identityHash` `sha256$…` com salt e nenhum campo com o e-mail; `evidence` aponta para `/verify/<código>`; sem `credentialStatus`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): montar a credencial open badges`
+
+---
+
+#### T92: Assinatura VC-JWT
+
+**What**: Assinar e verificar a credencial em VC-JWT com EdDSA (`jose`), com a chave do certificado e `kid` com a URL da chave pública.
+**Where**: `backend/src/certificates/domain/vc-jwt.ts`
+**Depends on**: T91
+**Reuses**: T20, `jose`
+**Requirement**: P3-02
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] unit: o JWT confere com a chave pública; falha com a credencial alterada; `iss`, `jti`, `nbf` e `exp` batem com a credencial
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): assinatura vc-jwt do open badges`
+
+---
+
+#### T93: Emissor e achievements públicos
+
+**What**: `GET /v1/openbadges/issuer` e `GET /v1/openbadges/achievements/{track}`, sem login.
+**Where**: `backend/src/certificates/openbadges.controller.ts`
+**Depends on**: T92
+**Reuses**: T91
+**Requirement**: P3-03, P3-04
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: um teste por requisito; trilha inexistente → 404
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): emissor e achievements do open badges`
+
+---
+
+#### T94: Exportar a credencial
+
+**What**: `GET /v1/certificates/mine/openbadge` devolve `{ jwt, credential }` do certificado do usuário; fora de `VALID` responde `409 CERTIFICATE_NOT_EXPORTABLE`.
+**Where**: `backend/src/certificates/`
+**Depends on**: T93
+**Reuses**: T21, T91, T92, `resolveCertificate()`
+**Requirement**: P3-02, P3-05, P3-06
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: um teste por requisito; Revogado, Expirado e Assinatura inválida → 409; sem certificado → 404; sem sessão → 401
+- [ ] A credencial de um certificado da demo passa no validador público da 1EdTech (registrar o resultado no PR)
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): exportar o certificado como open badges`
+
+---
+
+#### T95: Botão de exportar o Open Badge
+
+**What**: "Exportar Open Badge" na tela do certificado: baixa o `.json` da credencial; `CERTIFICATE_NOT_EXPORTABLE` vira texto em pt e en.
+**Where**: `frontend/src/app/certificate/page.tsx`
+**Depends on**: T94
+**Reuses**: T83, cliente gerado
+**Requirement**: P3-02, P3-05
+**Owner**: Vandilson (Next.js)
+
+**Done when**:
+
+- [ ] Teste: o botão baixa o arquivo com a credencial; com `CERTIFICATE_NOT_EXPORTABLE` mostra a mensagem traduzida
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+
+**Tests**: unit
+**Gate**: quick-web
+
+**Commit**: `feat(web): exportar o certificado como open badge`
+
+---
+
 ## Checks
 
 **C1** - WHEN um visitante envia nome, e-mail válido e senha com 8 ou mais caracteres THEN o sistema SHALL criar a conta sem abrir sessão, e o frontend SHALL levar o usuário ao login para entrar com a senha (AUTH-01, AC 1)
@@ -2536,6 +2678,25 @@ Proof: run web | ✓ CHAL-24
 
 **C115** - WHEN o prazo do desafio termina durante a execução de um pipeline THEN o sistema SHALL aceitar o resultado desse pipeline se o push foi recebido dentro do prazo (CHAL-25, edge case)
 Proof: run api-e2e | ✓ CHAL-25
+
+**C116** - WHEN o candidato dono de um certificado Válido pede o export THEN o sistema SHALL devolver uma credencial Open Badges 3.0 assinada em VC-JWT com EdDSA pela chave do certificado, com o achievement da trilha, `validFrom` igual à emissão e `validUntil` igual à validade (P3-02, AC 2)
+Proof: run api-unit | ✓ P3-02
+Proof: run api-e2e | ✓ P3-02
+Proof: run web | ✓ P3-02
+
+**C117** - The system SHALL publicar sem login o perfil do emissor que a credencial cita como `issuer` (P3-03, AC 3)
+Proof: run api-e2e | ✓ P3-03
+
+**C118** - The system SHALL publicar sem login um `Achievement` por trilha, com nome, descrição e critérios, que a credencial cita (P3-04, AC 4)
+Proof: run api-e2e | ✓ P3-04
+
+**C119** - IF o certificado está Revogado, Expirado ou com Assinatura inválida THEN o sistema SHALL recusar o export com `CERTIFICATE_NOT_EXPORTABLE` e não gerar credencial (P3-05, AC 5)
+Proof: run api-e2e | ✓ P3-05
+Proof: run web | ✓ P3-05
+
+**C120** - The credential SHALL identificar o candidato pelo hash SHA-256 do e-mail com salt, nunca pelo e-mail em texto, e SHALL apontar a evidência para `<WEB_URL>/verify/<código>` (P3-06, AC 6)
+Proof: run api-unit | ✓ P3-06
+Proof: run api-e2e | ✓ P3-06
 
 ---
 

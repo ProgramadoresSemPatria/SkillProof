@@ -360,10 +360,18 @@ O item "Certificações" do menu leva a `/tracks`, e a tela mandava de volta ao 
 - **Os critérios viraram um objeto de chaves fixas na saída do Claude, nos dois avaliadores.** Antes da correção, 13 de 130 revisões (10%) falharam com `LLM_INVALID_OUTPUT`, quase todas com critério faltando ou repetido: com `criteria` como lista, o structured output não garante um de cada. Agora `criteria` é um objeto com uma chave obrigatória por critério (`CORRECTNESS`…, `CODE_UNDERSTANDING`…), e a revisão exige ao menos uma citação por critério e um ponto de investigação (`minItems: 1`). Depois: 0 falhas em 80 revisões. O contrato HTTP não mudou; só o schema interno que o `ai` pede ao Claude. A avaliação da defesa recebeu a mesma troca sem eval próprio (decisão de 2026-12-09). - user: "Corrigir revisão e defesa (Recommended)"
 - **Fica de fora:** citação com linha além do fim do arquivo (1 em 130) continua recusada pelo código, porque o schema não sabe o tamanho dos arquivos; o `backend` repete a chamada (REV-06).
 
+### Open Badges 3.0, P3-02 (2026-12-13)
+
+- **Versão 3.0, não 2.0.** O 2.0 hospedado sairia mais barato, mas a verificação dependeria do nosso domínio no ar; o 3.0 é assinado e é o padrão atual da 1EdTech.
+- **Mínimo para o hackathon:** VC-JWT (EdDSA), export em JSON, perfil do emissor e um achievement por trilha. Sem lista de revogação e sem imagem do badge. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+- **Mesma chave Ed25519 do certificado**, sem chave própria (AD-013). Chave separada fica para depois do hackathon. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+- **Só exporta certificado Válido**: Revogado, Expirado e Assinatura inválida recebem `CERTIFICATE_NOT_EXPORTABLE`. Sem lista de revogação, uma credencial de certificado revogado passaria por válida fora da plataforma. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
 
 ## Deferred Ideas
 
-- Defesa por voz (P3); Open Badges 3.0 (P3).
+- Defesa por voz (P3).
+- Open Badges 3.0: `credentialStatus` (lista de revogação), chave própria e imagem do badge com a credencial embutida (AD-013).
