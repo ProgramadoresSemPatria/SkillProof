@@ -1,11 +1,11 @@
-// Testa o guia da issue (.github/scripts/guide.js) com um `github` falso: node --test grader/unit
+// Testa o guia da issue (.github/scripts/guide.cjs) com um `github` falso: node --test grader/unit
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 
-const guide = require('../../.github/scripts/guide.js');
+const guide = require('../../.github/scripts/guide.cjs');
 const STEPS = '# Título\n\nIntro.\n\n## Etapa 1: A\n\ntexto 1\n\n## Etapa 2: B\n\ntexto 2\n\n## Como rodar\n\ncomando\n';
 
 function repo(seed) {

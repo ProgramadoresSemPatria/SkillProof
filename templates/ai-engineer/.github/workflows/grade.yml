@@ -95,4 +95,4 @@ jobs:
       - uses: actions/github-script@v9
         with:
           script: |
-            await require('./.github/scripts/guide.js').report({ github, context, resultsPath: 'results/skillproof-results.json' })
+            await require('./.github/scripts/guide.cjs').report({ github, context, resultsPath: 'results/skillproof-results.json' })

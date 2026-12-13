@@ -25,4 +25,4 @@ jobs:
       - uses: actions/github-script@v9
         with:
           script: |
-            await require('./.github/scripts/guide.js').start({ github, context })
+            await require('./.github/scripts/guide.cjs').start({ github, context })

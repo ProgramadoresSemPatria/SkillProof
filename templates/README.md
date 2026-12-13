@@ -240,14 +240,14 @@ Uma etapa não implementada responde 501 `{"error":"NOT_IMPLEMENTED"}`.
 
 ### Issue guiada
 
-O `ai-engineer` tem o mesmo guia (`start.yml`, o job `feedback` e `.github/scripts/guide.js`); as outras trilhas ainda não. Como no GitHub Skills, o repositório do candidato ganha uma issue **Desafio SkillProof**, só de
+Todos os templates têm o mesmo guia (`start.yml`, o job `feedback` e `.github/scripts/guide.cjs`, uma cópia em cada, porque cada template vira um repositório separado). Como no GitHub Skills, o repositório do candidato ganha uma issue **Desafio SkillProof**, só de
 orientação (a nota vem do run do `grade.yml` e do artefato, AD-003):
 
 - `.github/workflows/start.yml` abre a issue com a etapa 1 no primeiro push depois da
   configuração da plataforma (no template, com `seed` `local`, não abre nada);
 - o job `feedback` do `grade.yml`, depois dos testes, comenta a tabela de resultado do SHA e,
   quando uma etapa passa inteira, o texto da próxima;
-- a lógica fica em `.github/scripts/guide.js` (teste: `node --test grader/unit/guide.test.js`).
+- a lógica fica em `.github/scripts/guide.cjs` (teste: `node --test grader/unit/guide.test.cjs`).
 
 O job `feedback` é o único com `issues: write`. Ele roda com `continue-on-error`, então um erro
 ali não muda a conclusão do run que a plataforma lê.
