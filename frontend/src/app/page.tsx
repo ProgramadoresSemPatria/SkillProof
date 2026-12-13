@@ -3,6 +3,7 @@ import { Fraunces } from 'next/font/google';
 import { getTranslations } from 'next-intl/server';
 import { getPublicConfig } from '@/lib/config';
 import { ClosingCta } from '@/features/landing/closing-cta';
+import { Faq } from '@/features/landing/faq';
 import { Companies } from '@/features/landing/companies';
 import { toLandingFacts } from '@/features/landing/facts';
 import { Hero } from '@/features/landing/hero';
@@ -52,6 +53,7 @@ export default async function HomePage() {
         <Integrity />
         <Companies />
         <Tracks />
+        <Faq facts={facts} />
         <ClosingCta />
       </main>
       <LandingFooter />

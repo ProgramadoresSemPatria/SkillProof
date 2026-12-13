@@ -280,6 +280,36 @@
         }
       }
     },
+    "faq": {
+      "label": "Perguntas frequentes",
+      "title": "O que as pessoas perguntam antes de começar.",
+      "items": {
+        "github": {
+          "q": "Preciso de GitHub?",
+          "a": "Só no code challenge. A plataforma cria um repositório seu a partir de um modelo, e a nota vem dos testes que rodam nele. A teoria e a defesa não usam GitHub."
+        },
+        "ai": {
+          "q": "Posso usar IA no code challenge?",
+          "a": "Pode, use as ferramentas que usaria no trabalho. O que a avaliação mede é se você entende o que entregou: a defesa faz perguntas sobre o seu próprio código."
+        },
+        "score": {
+          "q": "Como a nota final é calculada?",
+          "a": "Teoria {theory}%, code challenge {challenge}% e defesa {defense}%. Para aprovar, a nota final precisa ser {finalMinimum} ou mais e nenhuma etapa pode ficar abaixo de {stageMinimum}."
+        },
+        "retry": {
+          "q": "E se eu reprovar numa etapa?",
+          "a": "Abaixo de {stageMinimum} numa etapa, você a refaz uma vez; a segunda reprovação encerra a tentativa."
+        },
+        "verify": {
+          "q": "Como uma empresa confere o meu certificado?",
+          "a": "Pelo código do certificado, na página pública de verificação. O certificado é assinado com Ed25519 e vale por 2 anos."
+        },
+        "oneRole": {
+          "q": "Posso me certificar em mais de uma trilha?",
+          "a": "Não. É uma role por pessoa: a ideia é provar profundidade, não colecionar selos."
+        }
+      }
+    },
     "cta": {
       "title": "Mostre o que você <em>construiu</em>.<br></br>E explique por quê.",
       "lead": "Crie a conta, escolha a trilha e comece pela teoria. O GitHub só entra no code challenge."
