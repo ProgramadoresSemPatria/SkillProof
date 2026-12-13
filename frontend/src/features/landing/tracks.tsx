@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { Container, LEAD, SECTION_TITLE, SectionLabel } from './ui';
+import { Container, GLASS, LEAD, SECTION_TITLE, SectionLabel } from './ui';
 
 /** As três roles da spec (ATT-01). A escolha da trilha acontece depois do login, em /tracks. */
 const TRACKS = [
@@ -26,7 +26,7 @@ export function Tracks() {
         <ul data-cards="" className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {TRACKS.map((track) => (
             <li key={track.key}>
-              <GlassCard className={`flex h-full flex-col gap-[22px] rounded-card p-7 sm:p-8 ${track.featured ? 'border border-purple' : ''}`}>
+              <GlassCard {...GLASS} className={`flex h-full flex-col gap-[22px] rounded-card p-7 sm:p-8 ${track.featured ? 'border border-purple' : ''}`}>
                 <div className="flex min-h-[26px] items-center justify-between gap-3">
                   <span className="font-mono text-[0.8125rem] text-fg-muted">{t('role')}</span>
                   {track.featured ? (
