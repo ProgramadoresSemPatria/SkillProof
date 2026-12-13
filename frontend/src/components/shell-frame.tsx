@@ -60,7 +60,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
   }
 
   return (
-    <div className="relative isolate min-h-screen md:flex">
+    <div className="relative isolate min-h-dvh md:flex">
       <AmbientAura />
       <a
         href={`#${MAIN_ID}`}
