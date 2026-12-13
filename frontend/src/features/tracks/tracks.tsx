@@ -220,7 +220,7 @@ function ReadOnlyCatalog({ me }: { me: Me }) {
 
   return (
     <div className="flex flex-col gap-5 md:gap-[clamp(0.75rem,2vh,1.25rem)]">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-card-border bg-card p-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-warn-border bg-warn-bg p-5">
         <p role="status" className="max-w-3xl text-small text-fg">
           {notice}
         </p>
