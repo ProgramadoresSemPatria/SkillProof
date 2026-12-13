@@ -360,10 +360,38 @@ O item "Certificações" do menu leva a `/tracks`, e a tela mandava de volta ao 
 - **Os critérios viraram um objeto de chaves fixas na saída do Claude, nos dois avaliadores.** Antes da correção, 13 de 130 revisões (10%) falharam com `LLM_INVALID_OUTPUT`, quase todas com critério faltando ou repetido: com `criteria` como lista, o structured output não garante um de cada. Agora `criteria` é um objeto com uma chave obrigatória por critério (`CORRECTNESS`…, `CODE_UNDERSTANDING`…), e a revisão exige ao menos uma citação por critério e um ponto de investigação (`minItems: 1`). Depois: 0 falhas em 80 revisões. O contrato HTTP não mudou; só o schema interno que o `ai` pede ao Claude. A avaliação da defesa recebeu a mesma troca sem eval próprio (decisão de 2026-12-09). - user: "Corrigir revisão e defesa (Recommended)"
 - **Fica de fora:** citação com linha além do fim do arquivo (1 em 130) continua recusada pelo código, porque o schema não sabe o tamanho dos arquivos; o `backend` repete a chamada (REV-06).
 
+### Open Badges 3.0, P3-02 (2026-12-13)
+
+- **Versão 3.0, não 2.0.** O 2.0 hospedado sairia mais barato, mas a verificação dependeria do nosso domínio no ar; o 3.0 é assinado e é o padrão atual da 1EdTech.
+- **Mínimo para o hackathon:** VC-JWT (EdDSA), export em JSON, perfil do emissor e um achievement por trilha. Sem lista de revogação e sem imagem do badge. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+- **Mesma chave Ed25519 do certificado**, sem chave própria (AD-013). Chave separada fica para depois do hackathon. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+- **Só exporta certificado Válido**: Revogado, Expirado e Assinatura inválida recebem `CERTIFICATE_NOT_EXPORTABLE`. Sem lista de revogação, uma credencial de certificado revogado passaria por válida fora da plataforma. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+
+### Defesa: tipos de pergunta e consistência com o código (2026-12-13)
+
+Ponto de partida: a IA continua permitida em todo o processo, e a defesa é o que valida se o candidato entende o que entregou. Hoje o entrevistador só sugere "aprofundar o que ficou vago", e o avaliador só manda "comparar o que o candidato disse com o código"; nenhuma das duas coisas é obrigatória nem tem peso definido. - user: "Na verdade nao queremos bloquear o uso de IA, mas queremos que o candidato mostre que entende o que está fazendo, como poderíamos validar isso?"
+
+- **Mínimo de cada tipo de pergunta.** Das 6 perguntas, ao menos 1 é de rastrear a execução ("para a entrada X, quanto vale y depois da linha N?"), ao menos 1 é contrafactual ou caso de borda ("se a entrada vier vazia, o que acontece? qual linha quebra?") e ao menos 1 é de decisão e alternativa ("por que X e não Y?"). As outras 3 ficam livres. A ordem não é fixa. Como garantir o mínimo com o `ai` sem estado fica para o design. - user: "Mínimo de cada (Recomendado)". Descartados: só orientação no prompt; sequência fixa por posição.
+- **A contradição com o código pesa na rubrica atual.** Uma resposta que contradiz o código do SHA final (descreve algo que o código não faz, ou não reconhece um trecho do próprio código) baixa a nota de "compreensão do próprio código" (25%), e a justificativa desse critério cita a resposta. Os pesos do DEF-08 não mudam e não há sinal de integridade novo (INT-03). - user: "Pesa na rubrica atual (Recomendado)". Descartados: critério novo na rubrica; só sinal para o admin.
+- **Resposta vaga: insistir uma vez.** Quando a resposta é genérica (serviria para qualquer código) ou vazia de conteúdo técnico, a pergunta seguinte volta ao mesmo trecho pedindo algo concreto (linha, valor, caso). No máximo uma insistência por trecho, para não gastar a defesa num ponto só. Resposta vazia por tempo esgotado não conta como vaga (DEF-06). - user: "Insistir 1 vez (Recomendado)"
+- **"Ache o bug" fica para depois.** Mostrar um trecho alterado exige um campo novo no contrato do `ai` e da api e mudança na tela da defesa; hoje a âncora é sempre copiada do arquivo real. Vai para Deferred Ideas. - user: "Fica para depois (Recomendado)"
+
+### Adicionar ao LinkedIn, SHARE-01 (2026-12-13)
+
+Ponto de partida: a ajuda oficial do LinkedIn diz que o "Add to Profile" usa uma URL estática e não preenche mais os dados do certificado; o SHARE-01 pedia o formulário preenchido.
+
+- **URL antiga e dados para copiar.** O botão abre `linkedin.com/profile/add` com os parâmetros do formato antigo (o LinkedIn pode preencher ou ignorar) e a tela mostra nome da certificação, emissor, emissão, validade, ID e URL da credencial, cada um com copiar. - user: "URL antiga + copiar (Recomendado)". Descartados: trocar por um post no LinkedIn (share-offsite); os dois botões.
+- **Só com certificado Válido.** Revogado e Expirado deixam o botão desabilitado e escondem os dados: não se divulga uma credencial que a verificação pública mostra como inválida. - user: "Só com Válido (Recomendado)"
+- **Emissor por nome, sem `organizationId`.** O Skillproof não tem página de empresa no LinkedIn; o emissor vai como `organizationName=Skillproof`, sem logo.
+- **Fica no web, sem contrato novo.** Todos os dados já vêm em `GET /v1/certificates/mine` (`MyCertificate`).
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
 
 ## Deferred Ideas
 
-- Defesa por voz (P3); Open Badges 3.0 (P3).
+- Defesa por voz (P3).
+- Open Badges 3.0: `credentialStatus` (lista de revogação), chave própria e imagem do badge com a credencial embutida (AD-013).
+- Imagem de prévia (Open Graph) em `/verify/<código>`, para o link do certificado aparecer como cartão no LinkedIn e em outras redes (2026-12-13).
+- Pergunta "ache o bug" na defesa: trecho do código do candidato com uma alteração sutil, perguntando o que mudou e o que causa (2026-12-13).

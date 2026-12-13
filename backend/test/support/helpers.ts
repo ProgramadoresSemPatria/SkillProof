@@ -93,9 +93,15 @@ export function nockAi() {
 
 export const FINAL_SHA = 'a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f';
 
-export const questionResponse = (index: number, costUsdMicros = 1_000) => ({
+export const questionResponse = (
+  index: number,
+  costUsdMicros = 1_000,
+  { kind = 'OTHER', followUp = false }: { kind?: 'TRACE' | 'EDGE_CASE' | 'DECISION' | 'OTHER'; followUp?: boolean } = {},
+) => ({
   question: `Pergunta ${index} sobre o código?`,
   anchor: { path: 'src/retriever.py', startLine: 40, endLine: 43, snippet: 'def retrieve(query, k=4):' },
+  kind,
+  followUp,
   usage: usage(costUsdMicros),
 });
 

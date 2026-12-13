@@ -47,7 +47,13 @@ export function buildConfig(templateConfig: string, variant: Variant, seed: stri
   return `${JSON.stringify({ ...JSON.parse(templateConfig), seed, variant: id, ...fields }, null, 2)}\n`;
 }
 
-export type ProvisionErrorCode = 'GITHUB_REPO_CREATE_FAILED' | 'GITHUB_CONFIG_COMMIT_FAILED' | 'GITHUB_WEBHOOK_CREATE_FAILED' | 'GITHUB_UNAVAILABLE';
+export type ProvisionErrorCode =
+  | 'GITHUB_REPO_CREATE_FAILED'
+  | 'GITHUB_CONFIG_COMMIT_FAILED'
+  | 'GITHUB_WEBHOOK_CREATE_FAILED'
+  // 401: o token salvo não vale mais; só reconectar o GitHub resolve (CHAL-06).
+  | 'GITHUB_TOKEN_REVOKED'
+  | 'GITHUB_UNAVAILABLE';
 
 /** `ChallengeRun.provisionError` é texto: `CODIGO: mensagem do GitHub`. */
 export function encodeProvisionError(code: ProvisionErrorCode, message: string): string {

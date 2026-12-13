@@ -927,6 +927,8 @@
       "creating": "Criando o repositório na sua conta do GitHub…",
       "creatingHint": "O prazo de 1 hora só começa quando o repositório e o webhook estiverem prontos.",
       "failedBody": "O prazo não começou e esta tentativa não foi gasta. O GitHub respondeu:",
+      "revokedBody": "O GitHub não aceita mais a autorização da sua conta. Reconecte o GitHub para criar o repositório. O prazo não começou e esta tentativa não foi gasta.",
+      "reconnect": "Reconectar GitHub",
       "retry": "Tentar de novo",
       "actionError": "Não foi possível tentar de novo. Tente mais uma vez."
     },
@@ -1151,8 +1153,21 @@
       "copied": "Link copiado",
       "copyError": "Não foi possível copiar o link.",
       "openPublic": "Abrir página pública",
-      "linkedin": "LinkedIn · em breve",
+      "linkedin": "Adicionar ao LinkedIn",
       "status": "Status"
+    },
+    "linkedinData": {
+      "title": "Dados para o LinkedIn",
+      "hint": "Se o formulário do LinkedIn abrir vazio, copie cada campo daqui.",
+      "name": "Nome",
+      "issuer": "Organização emissora",
+      "issued": "Data de emissão",
+      "expires": "Data de expiração",
+      "credentialId": "ID da credencial",
+      "credentialUrl": "URL da credencial",
+      "copy": "Copiar {field}",
+      "copied": "Copiado: {field}",
+      "copyError": "Não foi possível copiar."
     },
     "status": {
       "VALID": "Válido",

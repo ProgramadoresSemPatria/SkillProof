@@ -19,6 +19,26 @@ export interface StoredTurn {
   expired: boolean;
   /** Idioma em que a pergunta foi gerada; as seguintes e a avaliação seguem o mesmo (a sessão não tem coluna de idioma). */
   locale: Locale;
+  /** Tipo da pergunta (DEF-15); ausente nos turnos gravados antes dele. */
+  kind?: DefenseQuestionKind;
+  /** A pergunta insistiu no trecho da anterior (DEF-16); ausente nos turnos gravados antes dele. */
+  followUp?: boolean;
+}
+
+export type DefenseQuestionKind = 'TRACE' | 'EDGE_CASE' | 'DECISION' | 'OTHER';
+
+/**
+ * Turno no `history` do pedido ao `ai` (DEF-15, DEF-16): a âncora sem o `snippet`, e `kind` e
+ * `followUp` só quando o turno os tem; o `ai` trata o turno antigo como `OTHER` sem insistência.
+ */
+export function historyTurn({ question, answer, anchor, kind, followUp }: StoredTurn) {
+  return {
+    question,
+    answer,
+    anchor: { path: anchor.path, startLine: anchor.startLine, endLine: anchor.endLine },
+    ...(kind === undefined ? {} : { kind }),
+    ...(followUp === undefined ? {} : { followUp }),
+  };
 }
 
 export type DefenseStatus = 'AWAITING_START' | 'IN_PROGRESS' | 'EVALUATING' | 'PASSED' | 'RETRY_AVAILABLE' | 'FAILED';
