@@ -196,14 +196,20 @@ function ReadOnlyCatalog({ me }: { me: Me }) {
   const t = useTranslations('Tracks');
   const locale = useLocale();
   const { activeAttempt, certificate, eligibility } = me;
-  const currentTrack = activeAttempt?.track ?? certificate?.track ?? null;
-  const tag = activeAttempt ? t('blocked.tags.active') : certificate ? t('blocked.tags.certified') : null;
   const cooldownUntil = eligibility.until ?? me.cooldownUntil;
 
+  // A marca segue o motivo do bloqueio: o `/v1/me` também devolve um certificado expirado ou revogado, que não
+  // prende a trilha.
+  let currentTrack: Track | null = null;
+  let tag: string | null = null;
   let notice: string;
   if (eligibility.blockedReason === 'ATTEMPT_ACTIVE' && activeAttempt) {
+    currentTrack = activeAttempt.track;
+    tag = t('blocked.tags.active');
     notice = t('blocked.ATTEMPT_ACTIVE', { track: t(`options.${activeAttempt.track}.name`) });
   } else if (eligibility.blockedReason === 'CERTIFIED' && certificate) {
+    currentTrack = certificate.track;
+    tag = t('blocked.tags.certified');
     notice = t('blocked.CERTIFIED', { track: t(`options.${certificate.track}.name`) });
   } else if (eligibility.blockedReason === 'COOLDOWN' && cooldownUntil) {
     const date = new Intl.DateTimeFormat(locale, {

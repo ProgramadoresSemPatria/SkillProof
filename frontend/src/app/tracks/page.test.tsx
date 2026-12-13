@@ -248,6 +248,21 @@ describe('escolha da trilha', () => {
       expect(notice).toHaveTextContent(/Você poderá começar uma nova tentativa em 15 de dez\. de 2026/);
     });
 
+    it('na carência com um certificado expirado, não marca a trilha dele como certificada', async () => {
+      fetchMock.mockResolvedValue(
+        Response.json({
+          ...COM_GITHUB,
+          certificate: { ...CERTIFICATE, status: 'EXPIRED' },
+          cooldownUntil: '2026-12-15T15:44:00Z',
+          eligibility: { canStart: false, blockedReason: 'COOLDOWN', until: '2026-12-15T15:44:00Z' },
+        }),
+      );
+      await renderTracks();
+
+      await expectReadOnlyCatalog();
+      expect(screen.getByRole('listitem', { name: 'AI Engineer' })).not.toHaveTextContent('Certificado');
+    });
+
     it('ATT-05 com certificado, avisa a trilha definitiva e a marca no catálogo', async () => {
       fetchMock.mockResolvedValue(
         Response.json({
