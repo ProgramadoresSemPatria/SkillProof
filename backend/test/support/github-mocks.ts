@@ -30,11 +30,11 @@ export interface ProvisionCapture {
 
 /** O GitHub que a T37 enxerga: cria o repo, lê o template, grava a configuração e cria o webhook. */
 /** `branchMisses`: quantas leituras da branch respondem 404 antes de ela existir (o GitHub demora a materializar a `main` do repo novo). */
-export function mockProvision({ webhook = 'ok' as 'ok' | 'invalid', repo = true, branchMisses = 0 } = {}): ProvisionCapture {
+export function mockProvision({ webhook = 'ok' as 'ok' | 'invalid', repo = true, branchMisses = 0, template = 'ai-engineer' } = {}): ProvisionCapture {
   const seen: ProvisionCapture = { calls: [] };
   if (repo) {
     api()
-      .post('/repos/matheuscostabeber/skillproof-template-ai-engineer/generate', (body) => {
+      .post(`/repos/matheuscostabeber/skillproof-template-${template}/generate`, (body) => {
         seen.calls.push('generate');
         seen.generateBody = body;
         seen.repoName = body.name;
