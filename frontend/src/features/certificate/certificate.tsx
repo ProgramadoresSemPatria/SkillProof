@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CARD, SECONDARY_BUTTON } from '@/features/challenge/styles';
+import { AwardIcon } from '@/components/icons';
+import { CARD, PRIMARY_BUTTON } from '@/features/challenge/styles';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
 import { CertificateView } from './certificate-view';
@@ -75,13 +76,19 @@ export function Certificate() {
 
   if (state.kind === 'empty') {
     return (
-      <section className={`${CARD} max-w-2xl`}>
-        <h2 className="font-title text-title-3 font-bold">{t('empty.title')}</h2>
-        <p className="mt-2 text-small text-fg-muted">{t('empty.body')}</p>
-        <Link href={DASHBOARD_HREF} className={`${SECONDARY_BUTTON} mt-5`}>
-          {t('empty.backToPanel')}
-        </Link>
-      </section>
+      // Sem certificado a tela é só este aviso: fica no meio da área, com um ícone, para ser a primeira coisa que se vê.
+      <div className="flex min-h-[calc(100dvh-14rem)] items-center justify-center">
+        <section className={`${CARD} flex max-w-lg flex-col items-center text-center`}>
+          <span aria-hidden="true" className="flex size-16 items-center justify-center rounded-full bg-purple-soft text-lilac">
+            <AwardIcon className="size-8" />
+          </span>
+          <h2 className="mt-5 font-title text-title-2 leading-tight font-bold">{t('empty.title')}</h2>
+          <p className="mt-3 text-body text-fg-muted">{t('empty.body')}</p>
+          <Link href={DASHBOARD_HREF} className={`${PRIMARY_BUTTON} mt-7`}>
+            {t('empty.backToPanel')}
+          </Link>
+        </section>
+      </div>
     );
   }
 
