@@ -578,7 +578,7 @@ paths:
                   value:
                     demoMode: true
                     timing:
-                      theoryQuestionCount: 15
+                      theoryQuestionCount: 5
                       theoryQuestionSeconds: 31536000
                       challengeSteps: 3
                       challengeSeconds: 31536000

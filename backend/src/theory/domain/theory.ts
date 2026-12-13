@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+/** Questões da teoria no modo normal; o modo demo usa menos (`timing().theoryQuestions`). */
 export const THEORY_QUESTION_COUNT = 15;
 
 /** O banco ativo da trilha tem menos questões que o mínimo para sortear a teoria. */
@@ -59,10 +60,10 @@ export function shuffleOptions<T>(options: readonly T[], seed: string, questionI
   return shuffle(options, `${seed}:${questionId}`);
 }
 
-export function scoreTheory(answers: readonly TheoryAnswer[]): number {
-  if (answers.length > THEORY_QUESTION_COUNT) {
-    throw new RangeError(`A teoria aceita no máximo ${THEORY_QUESTION_COUNT} respostas`);
+export function scoreTheory(answers: readonly TheoryAnswer[], total = THEORY_QUESTION_COUNT): number {
+  if (answers.length > total) {
+    throw new RangeError(`A teoria aceita no máximo ${total} respostas`);
   }
   const hits = answers.filter((a) => a.correct).length;
-  return Math.round((hits / THEORY_QUESTION_COUNT) * 100);
+  return Math.round((hits / total) * 100);
 }

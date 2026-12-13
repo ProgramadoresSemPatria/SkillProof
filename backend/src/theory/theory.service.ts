@@ -13,7 +13,7 @@ import { IntegrityService } from '../integrity/integrity.service';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PASS_MARK } from '../results/domain/scores';
-import { InsufficientQuestionBankError, THEORY_QUESTION_COUNT, drawQuestions, scoreTheory, shuffleOptions } from './domain/theory';
+import { InsufficientQuestionBankError, drawQuestions, scoreTheory, shuffleOptions } from './domain/theory';
 
 export type Locale = 'pt' | 'en';
 
@@ -68,6 +68,10 @@ export class TheoryService {
     return timing(this.config.demoMode).theoryQuestionMs;
   }
 
+  private get questionCount() {
+    return timing(this.config.demoMode).theoryQuestions;
+  }
+
   private async attemptOf(userId: string): Promise<Attempt> {
     const attempt = await currentAttempt(this.prisma, userId);
     if (!attempt) throw new DomainError(404, 'NO_ACTIVE_ATTEMPT', 'Nenhuma tentativa');
@@ -91,7 +95,7 @@ export class TheoryService {
    * alcançam o agora sem dar tempo extra.
    */
   async expireDue(attemptId: string, now: Date) {
-    for (let i = 0; i < THEORY_QUESTION_COUNT; i++) {
+    for (let i = 0; i < this.questionCount; i++) {
       const session = await this.lastSession(attemptId);
       if (!session || session.finishedAt || !session.questionDeadlineAt || session.questionDeadlineAt > now) return;
       await this.advance(session, { optionId: null, correct: false, expired: true }, session.questionDeadlineAt);
@@ -144,7 +148,7 @@ export class TheoryService {
     const seed = `${attempt.id}:${tryNumber}`;
     let drawn: typeof bank;
     try {
-      drawn = drawQuestions(bank, seed);
+      drawn = drawQuestions(bank, seed, this.questionCount);
     } catch (error) {
       if (!(error instanceof InsufficientQuestionBankError)) throw error;
       this.logger.error(`Trilha ${attempt.track} sem questões suficientes: ${error.available} ativas, mínimo ${error.minimum}`);
@@ -173,7 +177,7 @@ export class TheoryService {
   async answer(userId: string, body: unknown, locale: Locale) {
     const { questionIndex, optionId } = (body ?? {}) as { questionIndex?: unknown; optionId?: unknown };
     const fields: { field: string; code: string }[] = [];
-    if (!Number.isInteger(questionIndex) || (questionIndex as number) < 1 || (questionIndex as number) > THEORY_QUESTION_COUNT) {
+    if (!Number.isInteger(questionIndex) || (questionIndex as number) < 1 || (questionIndex as number) > this.questionCount) {
       fields.push({ field: 'questionIndex', code: 'INVALID_INDEX' });
     }
     if (typeof optionId !== 'string' || !optionId) fields.push({ field: 'optionId', code: 'REQUIRED' });
@@ -221,8 +225,8 @@ export class TheoryService {
    */
   private async advance(session: TheorySession, answer: Omit<SessionAnswer, 'index' | 'answeredAt'>, at: Date): Promise<boolean> {
     const answers = [...(session.answers as unknown as SessionAnswer[]), { index: session.currentIndex + 1, ...answer, answeredAt: at.toISOString() }];
-    const done = answers.length === THEORY_QUESTION_COUNT;
-    const score = scoreTheory(answers);
+    const done = answers.length === this.questionCount;
+    const score = scoreTheory(answers, this.questionCount);
     const nextDeadline = new Date(at.getTime() + this.questionMs);
     const ok = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.theorySession.updateMany({
@@ -268,7 +272,7 @@ export class TheoryService {
 
   private async view(attempt: Attempt, locale: Locale, now: Date) {
     const session = await this.lastSession(attempt.id);
-    const base = { tryNumber: session?.tryNumber ?? 0, maxTries: MAX_STAGE_TRIES, totalQuestions: THEORY_QUESTION_COUNT };
+    const base = { tryNumber: session?.tryNumber ?? 0, maxTries: MAX_STAGE_TRIES, totalQuestions: this.questionCount };
     if (!session) {
       return { status: 'NOT_STARTED', ...base, answeredCount: 0, current: null, lastExpiredIndex: null, result: null, serverTime: now.toISOString() };
     }
@@ -302,7 +306,7 @@ export class TheoryService {
       status,
       ...common,
       current: null,
-      result: { score, correctCount, total: THEORY_QUESTION_COUNT, passed, outcome, cooldownUntil },
+      result: { score, correctCount, total: this.questionCount, passed, outcome, cooldownUntil },
       serverTime: now.toISOString(),
     };
   }

@@ -55,6 +55,13 @@ describe('theory', () => {
     expect(scoreTheory(hits(8))).toBeLessThan(60);
   });
 
+  it('DEMO-03 no modo demo a nota é acertos / 5 e a 6ª resposta é rejeitada', () => {
+    const hits = (n: number) => Array.from({ length: n }, () => ({ correct: true }));
+    expect(scoreTheory(hits(3), 5)).toBe(60);
+    expect(scoreTheory(hits(2), 5)).toBe(40);
+    expect(() => scoreTheory(hits(6), 5)).toThrow(RangeError);
+  });
+
   it('THEO-07 rejeita uma 16ª resposta mesmo que ela esteja errada', () => {
     const answers = Array.from({ length: 16 }, (_, i) => ({ correct: i < 15 }));
     expect(() => scoreTheory(answers)).toThrow(RangeError);
