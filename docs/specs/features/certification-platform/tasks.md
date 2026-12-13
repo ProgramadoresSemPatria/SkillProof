@@ -2353,8 +2353,8 @@ T98 → T100
 
 **Done when**:
 
-- [ ] Testes `test_def_15_*`: com 6 perguntas e nenhum tipo coberto, a 4ª pergunta é livre e a 5ª pergunta tem de ser de um dos que faltam; com `total` 3 as três são obrigatórias; `kind` fora da lista vira saída inválida e 502; turno sem `kind` conta como `OTHER`; o prompt traz os tipos e os que faltam
-- [ ] Gate passa: `cd ai && uv run pytest`
+- [x] Testes `test_def_15_*`: com 6 perguntas e nenhum tipo coberto, a 3ª pergunta é livre e a 4ª pergunta tem de ser de um dos que faltam (corrigido na execução: pela regra `total - index + 1`, na 4ª restam 3 perguntas para 3 tipos); com `total` 3 as três são obrigatórias; `kind` fora da lista vira saída inválida e 502; turno sem `kind` conta como `OTHER`; o prompt traz os tipos e os que faltam
+- [x] Gate passa: `cd ai && uv run pytest` (187 testes antes, 195 depois; nenhum removido)
 
 **Tests**: unit
 **Gate**: quick

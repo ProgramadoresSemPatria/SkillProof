@@ -1,4 +1,4 @@
-"""T46, T96: `POST /v1/defense/question` (DEF-04, DEF-12, DEF-15, DEF-16).
+"""T46, T96, T97: `POST /v1/defense/question` (DEF-04, DEF-12, DEF-15, DEF-16).
 
 Casos tirados do exemplo do contrato.
 """
@@ -143,6 +143,119 @@ async def test_def_15_o_schema_pedido_ao_claude_exige_kind_e_follow_up() -> None
         "DECISION",
         "OTHER",
     ]
+
+
+# ----------------------------------------- DEF-15: mínimo de cada tipo de pergunta (T97)
+
+
+def turns(*kinds: str | None) -> list[dict[str, Any]]:
+    """Um turno respondido por tipo; `None` é um turno gravado antes do DEF-15, sem `kind`."""
+    return [
+        {"question": f"Pergunta {number}?", "answer": f"Resposta {number}."}
+        | ({"kind": kind} if kind else {})
+        for number, kind in enumerate(kinds, start=1)
+    ]
+
+
+async def ask(kind: str, *history_kinds: str | None, total: int) -> str:
+    """Pede a pergunta seguinte ao `history` e devolve o `kind` aceito."""
+    request = question_request(
+        history=turns(*history_kinds), index=len(history_kinds) + 1, total=total
+    )
+    response = await generate_question(fake(model_output(kind=kind)), request, model=MODEL)
+    return response.kind
+
+
+async def refused(kind: str, *history_kinds: str | None, total: int) -> bool:
+    try:
+        await ask(kind, *history_kinds, total=total)
+    except LLMUpstreamError as error:
+        assert error.code == "LLM_INVALID_OUTPUT"
+        return True
+    return False
+
+
+async def test_def_15_com_6_perguntas_e_nenhum_tipo_coberto_a_3a_e_livre_e_a_4a_obrigatoria() -> (
+    None
+):
+    # 3ª de 6: restam 4 perguntas para 3 tipos, então ela pode ser de qualquer tipo.
+    assert await ask("OTHER", None, None, total=6) == "OTHER"
+    # 4ª de 6: restam 3 perguntas para os 3 tipos, então ela tem de ser de um deles.
+    assert await refused("OTHER", None, None, None, total=6)
+    for kind in ("TRACE", "EDGE_CASE", "DECISION"):
+        assert await ask(kind, None, None, None, total=6) == kind
+
+
+async def test_def_15_com_6_perguntas_a_5a_tem_de_ser_de_um_dos_dois_que_faltam() -> None:
+    history = ("TRACE", "OTHER", "OTHER", "OTHER")
+
+    assert await refused("TRACE", *history, total=6)
+    assert await refused("OTHER", *history, total=6)
+    assert await ask("EDGE_CASE", *history, total=6) == "EDGE_CASE"
+    assert await ask("DECISION", *history, total=6) == "DECISION"
+
+
+async def test_def_15_com_os_tres_tipos_cobertos_as_seguintes_sao_livres() -> None:
+    assert await ask("OTHER", "TRACE", "EDGE_CASE", "DECISION", "OTHER", total=6) == "OTHER"
+    assert await ask("TRACE", "DECISION", "EDGE_CASE", "TRACE", total=6) == "TRACE"
+
+
+async def test_def_15_com_total_3_as_tres_perguntas_sao_obrigatorias() -> None:
+    assert await refused("OTHER", total=3)
+    assert await ask("TRACE", total=3) == "TRACE"
+
+    assert await refused("OTHER", "TRACE", total=3)
+    assert await refused("TRACE", "TRACE", total=3)
+    assert await ask("DECISION", "TRACE", total=3) == "DECISION"
+
+    assert await refused("TRACE", "TRACE", "DECISION", total=3)
+    assert await refused("DECISION", "TRACE", "DECISION", total=3)
+    assert await ask("EDGE_CASE", "TRACE", "DECISION", total=3) == "EDGE_CASE"
+
+
+async def test_def_15_kind_fora_dos_que_faltam_e_saida_invalida() -> None:
+    # 5ª de 6 com só TRACE coberto: as duas que restam têm de ser EDGE_CASE e DECISION.
+    request = question_request(history=turns("TRACE", "OTHER", "OTHER", "OTHER"), index=5)
+
+    with pytest.raises(LLMUpstreamError) as error:
+        await generate_question(fake(model_output(kind="TRACE")), request, model=MODEL)
+
+    assert error.value.code == "LLM_INVALID_OUTPUT"
+    assert error.value.usage == USAGE  # a chamada recusada foi paga (#98)
+
+
+async def test_def_15_turno_sem_kind_conta_como_other() -> None:
+    # Se o turno antigo contasse como algum tipo, sobraria só um tipo para a última pergunta.
+    for kind in ("EDGE_CASE", "DECISION"):
+        assert await ask(kind, "TRACE", None, total=3) == kind
+    assert await refused("OTHER", "TRACE", None, total=3)
+
+    llm = fake(model_output(kind="EDGE_CASE"))
+    request = question_request(history=turns("TRACE", None), index=3, total=3)
+    await generate_question(llm, request, model=MODEL)
+    assert "faltam: EDGE_CASE, DECISION." in llm.calls[0].request.prompt
+
+
+async def test_def_15_o_prompt_traz_os_tipos_e_os_que_faltam() -> None:
+    free, required = fake(model_output(kind="OTHER")), fake(model_output(kind="DECISION"))
+
+    await generate_question(
+        free, question_request(history=turns("EDGE_CASE", None), index=3), model=MODEL
+    )
+    await generate_question(
+        required,
+        question_request(history=turns("EDGE_CASE", "OTHER", "TRACE", "OTHER", "OTHER"), index=6),
+        model=MODEL,
+    )
+
+    system = free.calls[0].request.system
+    for kind in ("TRACE", "EDGE_CASE", "DECISION", "OTHER"):
+        assert f"{kind}:" in system
+    free_prompt, required_prompt = free.calls[0].request.prompt, required.calls[0].request.prompt
+    assert "faltam: TRACE, DECISION." in free_prompt
+    assert "tem de ser" not in free_prompt
+    assert "faltam: DECISION." in required_prompt
+    assert "tem de ser de um destes tipos: DECISION." in required_prompt
 
 
 # ------------------------------------------------- DEF-12: sem repetir pergunta (#95)
@@ -426,6 +539,17 @@ def test_def_12_pergunta_repetida_vira_502_com_o_consumo(client: TestClient) -> 
     use_llm(fake(model_output(question=repeated)))
 
     response = client.post("/v1/defense/question", json=REQUEST_EXAMPLE)
+
+    assert response.status_code == 502
+    assert response.json()["code"] == "LLM_INVALID_OUTPUT"
+    assert response.json()["usage"] == usage_json(USAGE)
+
+
+def test_def_15_kind_fora_dos_que_faltam_vira_502_com_o_consumo(client: TestClient) -> None:
+    use_llm(fake(model_output(kind="OTHER")))
+    body = {**deepcopy(REQUEST_EXAMPLE), "history": turns(None, None, None), "index": 4}
+
+    response = client.post("/v1/defense/question", json=body)
 
     assert response.status_code == 502
     assert response.json()["code"] == "LLM_INVALID_OUTPUT"

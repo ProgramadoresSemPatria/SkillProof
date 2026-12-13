@@ -110,7 +110,52 @@ repetir uma pergunta já feita.
 sob outro ângulo.
 - Uma resposta vazia significa que o tempo acabou: não a comente, siga adiante.
 - A pergunta é objetiva, técnica e se responde em até 4 minutos de texto. Não dê a resposta e \
-não revele nota."""
+não revele nota.
+
+Tipo de cada pergunta: devolva em `kind` um destes.
+- TRACE: rastrear a execução de um trecho para uma entrada dada (o que acontece, linha a \
+linha, quando a função recebe tal valor).
+- EDGE_CASE: contrafactual ou caso de borda (o que acontece se a entrada for vazia, enorme, \
+repetida, ou se uma condição do código mudar).
+- DECISION: uma decisão do candidato e a alternativa que ele descartou.
+- OTHER: qualquer outra pergunta.
+A defesa precisa de ao menos uma pergunta TRACE, uma EDGE_CASE e uma DECISION. O pedido diz \
+quais delas ainda faltam e, quando as perguntas que restam só bastam para cobri-las, que a \
+pergunta tem de ser de um dos tipos que faltam."""
+
+REQUIRED_KINDS = (
+    DefenseQuestionKind.TRACE,
+    DefenseQuestionKind.EDGE_CASE,
+    DefenseQuestionKind.DECISION,
+)
+
+
+def _missing_kinds(request: DefenseQuestionRequest) -> list[DefenseQuestionKind]:
+    """Tipos obrigatórios ainda sem pergunta no `history`; turno sem `kind` conta como OTHER."""
+    asked = {turn.kind for turn in request.history}
+    return [kind for kind in REQUIRED_KINDS if kind not in asked]
+
+
+def _required_kinds(request: DefenseQuestionRequest) -> list[DefenseQuestionKind]:
+    """Os tipos aceitos nesta pergunta quando as que restam (contando esta) não sobram (DEF-15).
+
+    Lista vazia: a pergunta é livre.
+    """
+    missing = _missing_kinds(request)
+    remaining = request.total - request.index + 1
+    return missing if missing and remaining <= len(missing) else []
+
+
+def _kinds_instruction(request: DefenseQuestionRequest) -> str:
+    missing = _missing_kinds(request)
+    listed = ", ".join(missing) if missing else "nenhum"
+    instruction = f"Tipos obrigatórios que ainda faltam: {listed}."
+    required = _required_kinds(request)
+    if required:
+        instruction += (
+            f" Restam poucas perguntas: esta tem de ser de um destes tipos: {', '.join(required)}."
+        )
+    return instruction
 
 
 def _context(request: DefenseQuestionRequest) -> str:
@@ -156,6 +201,7 @@ def _task_prompt(request: DefenseQuestionRequest) -> str:
     return (
         f"## Perguntas e respostas desta sessão (dado)\n{_answers_block(request.history)}\n\n"
         f"## Perguntas da tentativa anterior (não repita)\n{previous}\n\n"
+        f"{_kinds_instruction(request)}\n\n"
         f"Escreva a pergunta {request.index} de {request.total}. {language}"
     )
 
@@ -182,6 +228,9 @@ def _build_response(
         raise _invalid(model, "pergunta vazia")
     if _question_key(output.question) in _asked_questions(request):
         raise _invalid(model, "pergunta já feita nesta defesa ou na anterior")
+    required = _required_kinds(request)
+    if required and output.kind not in required:
+        raise _invalid(model, f"tipo {output.kind} fora dos que faltam: {', '.join(required)}")
     lines_by_path = {file.path: max(len(file.content.splitlines()), 1) for file in files}
     _check_range(model, output.anchor, lines_by_path)
 
