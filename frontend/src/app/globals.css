@@ -3,43 +3,43 @@
 /* Tokens do redesenho: frontend/design/generator/skp_ui.py e frontend/design/exports/ */
 @theme {
   /* Superfícies, tema escuro */
-  --color-canvas: #0e0d12;
-  --color-sidebar: #111015;
-  --color-line: #1f1e26;
-  --color-card: #16151c;
-  --color-card-border: #2a2833;
-  --color-option: #1b1a22;
-  --color-chip: #232229;
+  --color-canvas: oklch(0.163 0.011 294);
+  --color-sidebar: oklch(0.177 0.010 294);
+  --color-line: color-mix(in oklch, var(--color-fg) 7%, transparent);
+  --color-card: oklch(0.200 0.014 292);
+  --color-card-border: color-mix(in oklch, var(--color-fg) 10%, transparent);
+  --color-option: oklch(0.223 0.016 291);
+  --color-chip: oklch(0.256 0.013 292);
 
   /* Texto, do mais forte ao mais fraco */
-  --color-fg: #f4f4f6;
-  --color-fg-muted: #a1a1aa;
-  --color-fg-subtle: #71717a;
-  --color-fg-faint: #52525b;
+  --color-fg: oklch(0.968 0 0);
+  --color-fg-muted: oklch(0.712 0.013 286);
+  --color-fg-subtle: oklch(0.552 0.014 286);
+  --color-fg-faint: oklch(0.442 0.015 286);
 
   /* Destaque */
-  --color-purple: #7c5cfc;
-  --color-purple-soft: #1f1a33;
-  --color-purple-tag: #2a2140;
-  --color-lilac: #a78bfa;
-  --color-lilac-soft: #c4b5fd;
-  --color-info: #1a1729;
-  --color-info-fg: #c9c3e6;
+  --color-purple: oklch(0.597 0.226 287);
+  --color-purple-soft: oklch(0.237 0.047 292);
+  --color-purple-tag: oklch(0.274 0.057 296);
+  --color-lilac: oklch(0.709 0.159 294);
+  --color-lilac-soft: oklch(0.811 0.101 294);
+  --color-info: oklch(0.218 0.035 291);
+  --color-info-fg: oklch(0.833 0.049 293);
 
   /* Estados: texto, fundo e borda */
-  --color-pass: #4ade80;
-  --color-pass-bg: #13291c;
-  --color-pass-border: #1e4d2e;
-  --color-warn: #f5a524;
-  --color-warn-bg: #33260d;
-  --color-warn-border: #5a4313;
-  --color-fail: #f87171;
-  --color-fail-bg: #2e1517;
-  --color-fail-border: #5b2328;
+  --color-pass: oklch(0.800 0.182 152);
+  --color-pass-bg: oklch(0.258 0.038 157);
+  --color-pass-border: oklch(0.378 0.074 152);
+  --color-warn: oklch(0.782 0.158 72);
+  --color-warn-bg: oklch(0.278 0.043 82);
+  --color-warn-border: oklch(0.398 0.071 82);
+  --color-fail: oklch(0.711 0.166 22);
+  --color-fail-bg: oklch(0.233 0.041 16);
+  --color-fail-border: oklch(0.340 0.082 17);
 
   /* Marca, de design/exports/12-logo.png (opção C) */
-  --color-brand-violet: #7c5cff;
-  --color-brand-green: #4ade80;
+  --color-brand-violet: oklch(0.599 0.230 286);
+  --color-brand-green: oklch(0.800 0.182 152);
 
   /* Fontes: Space Grotesk (títulos), Poppins (interface e logotipo), JetBrains Mono (código, SHA, hash) */
   --font-title: var(--font-space-grotesk), system-ui, sans-serif;
@@ -130,35 +130,35 @@ html {
   color-scheme: light;
 
   /* Cinza-lilás, não branco: o fundo fica abaixo dos cartões e a página não ofusca. */
-  --color-canvas: #e7e5ef;
-  --color-sidebar: #edecf4;
-  --color-line: #d2cfdf;
-  --color-card: #f8f7fc; /* o mais claro da página, mas não branco puro: cartões se destacam do fundo sem ofuscar */
-  --color-card-border: #c9c5d9;
-  --color-option: #dedbea;
-  --color-chip: #d5d2e4;
+  --color-canvas: oklch(0.926 0.014 295);
+  --color-sidebar: oklch(0.946 0.011 292);
+  --color-line: color-mix(in oklch, var(--color-fg) 10%, transparent);
+  --color-card: oklch(0.978 0.007 295); /* o mais claro da página, mas não branco puro: cartões se destacam do fundo sem ofuscar */
+  --color-card-border: color-mix(in oklch, var(--color-fg) 20%, transparent);
+  --color-option: oklch(0.898 0.021 295);
+  --color-chip: oklch(0.872 0.025 294);
 
-  --color-fg: #17161d;
-  --color-fg-muted: #2c2a3e;
-  --color-fg-subtle: #43415a;
-  --color-fg-faint: #605e75;
+  --color-fg: oklch(0.205 0.014 292);
+  --color-fg-muted: oklch(0.296 0.036 289);
+  --color-fg-subtle: oklch(0.388 0.042 288);
+  --color-fg-faint: oklch(0.492 0.037 289);
 
-  --color-purple-soft: #dcd6f6;
-  --color-purple-tag: #d3ccf3;
-  --color-lilac: #5f40d6;
-  --color-lilac-soft: #5237c8;
-  --color-info: #ddd9f1;
-  --color-info-fg: #3b3562;
+  --color-purple-soft: oklch(0.891 0.044 294);
+  --color-purple-tag: oklch(0.863 0.054 293);
+  --color-lilac: oklch(0.501 0.216 285);
+  --color-lilac-soft: oklch(0.465 0.210 283);
+  --color-info: oklch(0.896 0.033 293);
+  --color-info-fg: oklch(0.358 0.076 288);
 
-  --color-pass: #136f35;
-  --color-pass-bg: #d3ecdc;
-  --color-pass-border: #a6d6b8;
-  --color-warn: #a04a08;
-  --color-warn-bg: #f4e4c2;
-  --color-warn-border: #e3c88a;
-  --color-fail: #aa1a1a;
-  --color-fail-bg: #f6d8d8;
-  --color-fail-border: #e8aeae;
+  --color-pass: oklch(0.477 0.122 150);
+  --color-pass-bg: oklch(0.920 0.034 158);
+  --color-pass-border: oklch(0.834 0.065 157);
+  --color-warn: oklch(0.511 0.132 49);
+  --color-warn-bg: oklch(0.923 0.048 86);
+  --color-warn-border: oklch(0.841 0.085 87);
+  --color-fail: oklch(0.476 0.178 27);
+  --color-fail-bg: oklch(0.907 0.033 18);
+  --color-fail-border: oklch(0.804 0.068 19);
 }
 
 /* Serifa dos títulos da landing (Fraunces). A fonte é carregada só em `app/page.tsx`, que põe a variável

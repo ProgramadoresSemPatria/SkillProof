@@ -18,7 +18,7 @@ export function AmbientAura() {
         <div
           key={className}
           className={`absolute rounded-full ${className}`}
-          style={{ background: `radial-gradient(closest-side, color-mix(in oklab, ${color} ${alpha}%, transparent), transparent)` }}
+          style={{ background: `radial-gradient(in oklch closest-side, color-mix(in oklab, ${color} ${alpha}%, transparent), transparent)` }}
         />
       ))}
     </div>
