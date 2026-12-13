@@ -347,6 +347,7 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 - **Chave pública** em `GET /.well-known/skillproof-signing-key` (JWK), URL fixa (CERT-03). A chave privada fica no Key Vault.
 - **Verificação** (VER-01..13): a cada acesso a API recalcula o hash do payload guardado e confere a assinatura. Devolve o status (`certificateStatus`), o hash e as evidências: notas por etapa e por critério, testes por etapa (só nomes e resultado), perguntas, respostas e justificativas da defesa, linha do tempo. Nunca devolve questões da teoria nem sinais de integridade.
 - **Evidências próprias:** tudo o que a página mostra vem do banco (`TimelineEvent`, `StepSubmission`, `CodeReview`, `DefenseSession`). A página continua igual se o repositório for apagado (VER-13).
+- **Open Badges 3.0** (P3-02..06, AD-013): três rotas novas. `GET /v1/openbadges/issuer` devolve o `Profile` do Skillproof, e `GET /v1/openbadges/achievements/{track}` o `Achievement` da trilha; as duas são públicas e os `id` são as próprias URLs, montadas com `PUBLIC_API_URL`. `GET /v1/certificates/mine/openbadge` (sessão do dono) monta a `OpenBadgeCredential` a partir do certificado guardado (função pura em `certificates/domain/openbadge.ts`) e a assina em VC-JWT: cabeçalho `alg: EdDSA`, `typ: JWT` e `kid` com a URL da chave pública (CERT-03); `iss`, `jti`, `nbf` e `exp` espelham `issuer.id`, `id`, `validFrom` e `validUntil`. Devolve `{ jwt, credential }`. O sujeito é um `IdentityObject` com `identityHash` = `sha256$` + SHA-256 de e-mail + salt, e o salt vai na credencial. A `evidence` aponta para `<WEB_URL>/verify/<código>`. Sem `credentialStatus`. Certificado fora de `VALID` (`resolveCertificate()`) → `409 CERTIFICATE_NOT_EXPORTABLE`; sem certificado → `404 CERTIFICATE_NOT_FOUND`.
 - **PDF** (CERT-04): uma página, gerada pela API com `pdfkit`, no idioma do `Accept-Language`: nome, trilha, datas, nota final, nota de cada etapa, SHA final, código e QR code para `<WEB_URL>/verify/<código>`. As evidências completas ficam só na verificação, que mostra sempre o status atual.
 
 ### Idioma
@@ -687,9 +688,10 @@ model TimelineEvent {
 | Uma tentativa ativa | Índice único parcial no Postgres | A regra ATT-02 vale mesmo com requisições simultâneas |
 | Segredo do webhook | Um segredo HMAC por repositório | Um repositório não forja evento de outro |
 | Assinatura | JCS (RFC 8785) + SHA-256 + Ed25519 | Payload estável byte a byte; verificação com a chave pública |
+| Open Badges 3.0 | VC-JWT (EdDSA) com a chave do certificado, sem `credentialStatus` | Reaproveita `node:crypto`/`jose` e a chave publicada; a prova Data Integrity pediria canonicalização RDF (AD-013) |
 | PDF | Gerado na API com `pdfkit` | Fica junto dos dados assinados; um só lugar decide o conteúdo |
 | Modelos de IA | Haiku 5.5 nas três funções, por variável de ambiente | Custo de centavos (D2-Q5); troca para Sonnet só na revisão, se o eval pedir |
 | Rubrica da defesa e base da revisão | No `ai` | São iguais para todas as trilhas; o critério da trilha vem do `content/` |
 | Grader | Opção A + dados gerados na hora | Decisão do ponto 4; fecha a fraude no resultado e reduz respostas fixas |
 
-> Decisões de projeto registradas em `docs/specs/STATE.md`: AD-004 (infraestrutura), AD-007 (isolamento) e AD-008 (o NestJS é o único dono do estado e os contratos vêm primeiro).
+> Decisões de projeto registradas em `docs/specs/STATE.md`: AD-004 (infraestrutura), AD-007 (isolamento) e AD-008 (o NestJS é o único dono do estado e os contratos vêm primeiro) e AD-013 (Open Badges 3.0).
