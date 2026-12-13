@@ -1,0 +1,21 @@
+{
+  "name": "SkillProof",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -r requirements.txt pytest",
+  "forwardPorts": [
+    8000
+  ],
+  "customizations": {
+    "codespaces": {
+      "openFiles": [
+        "README.md",
+        ".github/steps/1-step.md"
+      ]
+    },
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ]
+    }
+  }
+}
