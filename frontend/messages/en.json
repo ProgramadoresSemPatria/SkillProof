@@ -524,7 +524,18 @@
     },
     "hint": "Each stage allows one retry. Failing the same stage twice opens a waiting period.",
     "start": "Start with theory",
-    "startError": "We couldn't start the track. Please try again."
+    "startError": "We couldn't start the track. Please try again.",
+    "blocked": {
+      "ATTEMPT_ACTIVE": "You already have the {track} certification in progress. You can choose again once it ends.",
+      "COOLDOWN": "You can start a new attempt on {date}.",
+      "CERTIFIED": "You already hold the {track} certificate. Once issued, the track is final.",
+      "generic": "You cannot start a new attempt right now.",
+      "cta": "Go to home",
+      "tags": {
+        "active": "In progress",
+        "certified": "Certified"
+      }
+    }
   },
   "Theory": {
     "eyebrow": "Theory assessment",
@@ -598,6 +609,11 @@
       "CHALLENGE": "code challenge",
       "DEFENSE": "technical defense"
     },
+    "stageTitles": {
+      "THEORY": "Theory assessment",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Technical defense"
+    },
     "none": {
       "badge": "No attempt",
       "title": "Hi, {name}. Pick a track to get started.",
@@ -607,9 +623,12 @@
     "active": {
       "badge": "In progress",
       "startedAt": "Started on {date}",
-      "title": "Hi, {name}. Your {track} certification is at the {stage}.",
-      "titleStep": "Hi, {name}. Your {track} certification is at step {current} of {total} of the {stage}.",
+      "title": "Hi, {name}. Your <hl>{track}</hl> certification is at the {stage}.",
+      "titleStep": "Hi, {name}. Your <hl>{track}</hl> certification is at step {current} of {total} of the {stage}.",
       "timeLeft": "Time left",
+      "stageStep": "{stage} · Step {current} of {total}",
+      "pushTests": "{passed} of {total} tests passing on the last push",
+      "pushRunning": "Last push tests running",
       "cta": "Continue {stage}",
       "ctaRetry": "Redo {stage}",
       "retryNotice": "Your 1st try in this stage did not reach the minimum. You have one more.",

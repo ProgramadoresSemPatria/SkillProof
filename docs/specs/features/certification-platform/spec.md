@@ -417,7 +417,7 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | Landing | visitante; usuário logado (atalho para o dashboard) |
 | Cadastro / Login | erro de validação; e-mail duplicado; bloqueio por tentativas |
 | Dashboard | sem tentativa (escolha de role); tentativa em andamento (etapa atual + CTA); em carência (data de fim); certificado emitido; `PAUSED` |
-| Escolha de role | 3 roles com descrição; GitHub não conectado (aviso) |
+| Escolha de role | 3 roles com descrição; GitHub não conectado (aviso); sem poder começar (catálogo só leitura com o motivo e atalho ao dashboard) |
 | Teoria | questão com timer; carregando; questão expirada; resultado da etapa (aprovado / refazer / reprovado) |
 | Desafio | termo de publicidade; criando repositório; erro de criação; etapas 1-3 (bloqueada / em andamento / aguardando pipeline / recusada com arquivos proibidos / recusada com testes falhando / concluída); timer; encerrado |
 | Análise | analisando (aguarde); pausado |

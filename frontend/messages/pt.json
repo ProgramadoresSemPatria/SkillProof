@@ -524,7 +524,18 @@
     },
     "hint": "Cada etapa permite uma nova tentativa. Reprovar duas vezes na mesma etapa abre uma espera.",
     "start": "Começar pela teoria",
-    "startError": "Não foi possível iniciar a trilha. Tente novamente."
+    "startError": "Não foi possível iniciar a trilha. Tente novamente.",
+    "blocked": {
+      "ATTEMPT_ACTIVE": "Você já tem a certificação {track} em andamento. Uma nova escolha fica livre quando ela terminar.",
+      "COOLDOWN": "Você poderá começar uma nova tentativa em {date}.",
+      "CERTIFIED": "Você já tem o certificado {track}. Depois da emissão, a trilha fica definitiva.",
+      "generic": "Agora não é possível começar uma nova tentativa.",
+      "cta": "Ir para o início",
+      "tags": {
+        "active": "Em andamento",
+        "certified": "Certificado"
+      }
+    }
   },
   "Theory": {
     "eyebrow": "Avaliação teórica",
@@ -598,6 +609,11 @@
       "CHALLENGE": "code challenge",
       "DEFENSE": "defesa técnica"
     },
+    "stageTitles": {
+      "THEORY": "Avaliação teórica",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Defesa técnica"
+    },
     "none": {
       "badge": "Sem tentativa",
       "title": "Olá, {name}. Escolha uma trilha para começar.",
@@ -607,9 +623,12 @@
     "active": {
       "badge": "Em andamento",
       "startedAt": "Iniciada em {date}",
-      "title": "Olá, {name}. Sua certificação {track} está na {stage}.",
-      "titleStep": "Olá, {name}. Sua certificação {track} está na etapa {current} de {total} do {stage}.",
+      "title": "Olá, {name}. Sua certificação <hl>{track}</hl> está na {stage}.",
+      "titleStep": "Olá, {name}. Sua certificação <hl>{track}</hl> está na etapa {current} de {total} do {stage}.",
       "timeLeft": "Tempo restante",
+      "stageStep": "{stage} · Etapa {current} de {total}",
+      "pushTests": "{passed} de {total} testes passando no último push",
+      "pushRunning": "Testes do último push em execução",
       "cta": "Continuar {stage}",
       "ctaRetry": "Refazer {stage}",
       "retryNotice": "Sua 1ª tentativa nesta etapa não atingiu o mínimo. Você tem mais uma.",
