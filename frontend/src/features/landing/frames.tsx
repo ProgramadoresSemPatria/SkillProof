@@ -63,7 +63,10 @@ export function HeroDefenseFrame({ facts }: { facts: LandingFacts }) {
   const num = (text: string) => ({ kind: 'num', text }) as const;
 
   return (
-    <ProductFrame title={t('title')} tag={t('tag')}>
+    <ProductFrame
+      title={t('title')}
+      tag={<span className="text-warn">{t('remaining', { time: formatClock(facts.defenseAnswerSeconds * SAMPLE_REMAINING.defenseAnswer) })}</span>}
+    >
       {/* Uma coluna só: no hero a tela ocupa metade da largura. A pergunta cita o trecho, que vem logo abaixo. */}
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex flex-col gap-1.5">
@@ -96,10 +99,6 @@ export function HeroDefenseFrame({ facts }: { facts: LandingFacts }) {
             {t('answer')}
           </p>
         </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-card-border px-5 py-3.5 text-[0.8125rem] text-fg-muted">
-        <span>{t('pasteOff')}</span>
-        <span className="font-mono text-warn">{t('remaining', { time: formatClock(facts.defenseAnswerSeconds * SAMPLE_REMAINING.defenseAnswer) })}</span>
       </div>
     </ProductFrame>
   );

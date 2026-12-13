@@ -17,18 +17,15 @@
       "verify": "Verify a certificate"
     },
     "hero": {
-      "eyebrow": "Technical certification for Full Stack, AI and Data Engineers",
       "title": "A certificate you have to <em>defend</em>.",
-      "lead": "Theory, a coding challenge in your own GitHub and a technical interview about the lines you wrote. Whoever passes gets a signed certificate that any company can check without signing in."
+      "lead": "Technical certification for Full Stack, AI and Data Engineers: theory, a coding challenge in your own GitHub and a technical interview about the lines you wrote. Whoever passes gets a signed certificate that any company can check without signing in."
     },
     "heroFrame": {
       "title": "Technical defense · AI Engineer",
-      "tag": "your repository",
       "counter": "Question {current} of {total}",
       "question": "In <code>retriever.py</code>, lines 42 to 47, you filter chunks with a fixed similarity cutoff of 0.25. What happens with short questions, and how would you tune that cutoff?",
       "answer": "Short questions produce embeddings with lower scores, so the cutoff drops useful context. I would replace the fixed value with a per-query percentile…",
       "codeComment": "fixed similarity cutoff",
-      "pasteOff": "Pasting is disabled in this stage",
       "remaining": "{time} left"
     },
     "stats": {

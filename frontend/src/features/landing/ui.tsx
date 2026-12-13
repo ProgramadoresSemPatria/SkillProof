@@ -56,7 +56,7 @@ export function DashList({ items }: { items: string[] }) {
 type ProductFrameProps = {
   title: string;
   /** Etiqueta em mono à direita da barra, como "seu repositório". */
-  tag?: string;
+  tag?: ReactNode;
   children: ReactNode;
 };
 
