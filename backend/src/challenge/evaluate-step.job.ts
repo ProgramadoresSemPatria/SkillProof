@@ -50,7 +50,7 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
     const account = run.attempt.user.github;
     if (run.attempt.status !== 'CHALLENGE' || !run.repoOwner || !run.repoName || !run.baseSha || !run.deadlineAt || !account) return;
 
-    const content = loadChallengeContent(run.attempt.track);
+    const content = loadChallengeContent(run.attempt.track, this.config.demoMode);
     const step = content.steps.find((s) => s.number === submission.step);
     if (!step) throw new Error(`Etapa ${submission.step} não existe em content/${content.dir}`);
     const token = decryptToken(account.tokenEncrypted, this.config.github.tokenKey);

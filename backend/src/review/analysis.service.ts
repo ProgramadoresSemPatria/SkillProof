@@ -67,7 +67,7 @@ export class AnalysisService {
 
   private async review(attempt: Attempt, run: ChallengeRun, locale: Locale): Promise<CodeReview> {
     if (!run.repoOwner || !run.repoName || !run.finalSha) throw new Error(`ChallengeRun ${run.id} sem repositório ou SHA final`);
-    const content = loadChallengeContent(attempt.track);
+    const content = loadChallengeContent(attempt.track, this.config.demoMode);
     const files = await this.code.load({ owner: run.repoOwner, name: run.repoName, sha: run.finalSha });
     if (files.length === 0) throw new Error(`Nenhum arquivo de código em ${run.repoOwner}/${run.repoName}@${run.finalSha}`);
 

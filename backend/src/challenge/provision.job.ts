@@ -80,7 +80,7 @@ export class ProvisionJob implements OnApplicationBootstrap {
   ) {
     const { tokenKey } = this.config.github;
     const token = decryptToken(account.tokenEncrypted, tokenKey);
-    const content = loadChallengeContent(run.attempt.track);
+    const content = loadChallengeContent(run.attempt.track, this.config.demoMode);
     const variant = content.variants.find((v) => v.id === run.variant);
     if (!variant) throw new Error(`Variante ${run.variant} não existe em content/${content.dir}`);
     let { repoOwner, repoName, repoUrl, baseSha, webhookId } = run;

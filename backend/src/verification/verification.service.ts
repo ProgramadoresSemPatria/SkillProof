@@ -1,10 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CODE_PATTERN } from '../certificates/domain/signing';
 import { resolveCertificate } from '../certificates/domain/status';
 import { SigningKeyService } from '../certificates/signing-key.service';
 import { DomainError } from '../common/domain-error';
 import { isStoredEvaluation, isStoredTurns } from '../defense/domain/defense';
+import type { AppConfig } from '../config/config';
+import { APP_CONFIG } from '../config/config.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { type Locale, isStoredReviewCriteria } from '../review/domain/review';
 import { type ChallengeContent, loadChallengeContent } from '../review/challenge-content';
@@ -19,11 +21,12 @@ export class VerificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly keys: SigningKeyService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   private content(track: Parameters<typeof loadChallengeContent>[0]): ChallengeContent | null {
     try {
-      return loadChallengeContent(track);
+      return loadChallengeContent(track, this.config.demoMode);
     } catch (error) {
       this.logger.warn(`Sem conteúdo do desafio para ${track}: ${error instanceof Error ? error.message : String(error)}`);
       return null;

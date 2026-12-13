@@ -73,7 +73,7 @@ export class ChallengeService {
     // Seed nova a cada tentativa; o nome do repositório usa só o começo dela, então não pode repetir o do anterior.
     let seed = seedFrom(randomBytes(4));
     while (last && seed.slice(0, 4) === last.seed.slice(0, 4)) seed = seedFrom(randomBytes(4));
-    const variant = pickVariant(seed, loadChallengeContent(attempt.track).variants);
+    const variant = pickVariant(seed, loadChallengeContent(attempt.track, this.config.demoMode).variants);
     try {
       const run = await this.prisma.$transaction(async (tx) => {
         await tx.attempt.update({ where: { id: attempt.id }, data: { challengeTries: tryNumber } });
@@ -167,7 +167,7 @@ export class ChallengeService {
     if (!run) {
       // Antes da etapa do desafio (ainda na teoria) não há o que mostrar; pausada na etapa do desafio, vale como não iniciado.
       if (effectiveStatus !== 'CHALLENGE') throw new DomainError(409, 'STAGE_NOT_AVAILABLE', 'Etapa ainda não liberada', { status: attempt.status });
-      return { ...base, status: 'NOT_STARTED', tryNumber: 0, repo: null, variant: null, deadlineAt: null, provisionError: null, currentStep: null, statement: statementFor(loadChallengeContent(attempt.track), locale), steps: [], lastPush: null, closed: null };
+      return { ...base, status: 'NOT_STARTED', tryNumber: 0, repo: null, variant: null, deadlineAt: null, provisionError: null, currentStep: null, statement: statementFor(loadChallengeContent(attempt.track, this.config.demoMode), locale), steps: [], lastPush: null, closed: null };
     }
     if (attempt.status === 'CHALLENGE' && !run.closedAt && run.deadlineAt && run.deadlineAt <= now) {
       // O web consulta o estado a cada poucos segundos: um fechamento por janela de 30 s, não um por consulta.
@@ -180,7 +180,7 @@ export class ChallengeService {
       run.closedAt ? this.prisma.timelineEvent.findFirst({ where: { attemptId: attempt.id, kind: 'CHALLENGE_CLOSED', at: run.closedAt } }) : null,
     ]);
     const status = challengeStatus({ ...run, attemptStatus: effectiveStatus, challengeScore: attempt.challengeScore }, PASS_MARK);
-    const content = loadChallengeContent(attempt.track);
+    const content = loadChallengeContent(attempt.track, this.config.demoMode);
     const variant = pickVariant(run.seed, content.variants);
     const steps = content.steps.map((step) => {
       const own = submissions.filter((s) => s.step === step.number);

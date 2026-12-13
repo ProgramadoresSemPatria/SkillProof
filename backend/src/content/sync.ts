@@ -17,6 +17,9 @@ import { MAX_STEPS } from '../results/domain/scores';
 
 export const MIN_QUESTIONS = 40;
 
+/** Desafio do modo demo (DEMO-04): fica em `content/demo`, sem questões nem trilha. */
+export const DEMO_DIR = 'demo';
+
 export const TRACK_DIRS: Record<string, Track> = {
   'ai-engineer': 'AI_ENGINEER',
   'full-stack': 'FULL_STACK',
@@ -131,6 +134,11 @@ export function loadContent(dir: string): TrackContent[] {
     const questions = readQuestions(join(base, 'questions.yaml'), problems);
     checkChallenge(join(base, 'challenge.yaml'), problems);
     tracks.push({ track, questions });
+  }
+  // O desafio do modo demo é opcional: sem a pasta, o DEMO_MODE não tem desafio e o provisionamento falha com o conteúdo ausente.
+  if (existsSync(join(dir, DEMO_DIR))) {
+    checkChallenge(join(dir, DEMO_DIR, 'challenge.yaml'), problems);
+    readYaml(join(dir, DEMO_DIR, 'rubric.yaml'), problems);
   }
   if (!tracks.length) problems.push(`${dir}: nenhuma trilha (${Object.keys(TRACK_DIRS).join(', ')})`);
   if (problems.length) throw new ContentError(problems);

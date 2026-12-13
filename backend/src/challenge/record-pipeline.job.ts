@@ -51,7 +51,7 @@ export class RecordPipelineJob implements OnApplicationBootstrap {
     const readAt = new Date();
     const token = decryptToken(account.tokenEncrypted, this.config.github.tokenKey);
     const { repoOwner: owner, repoName: repo } = run;
-    const content = loadChallengeContent(run.attempt.track);
+    const content = loadChallengeContent(run.attempt.track, this.config.demoMode);
     let view: PipelineView;
     try {
       const ghRun = await this.github.findGradeRun(token, owner, repo, sha);
