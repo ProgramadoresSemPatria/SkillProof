@@ -34,7 +34,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: azure/login@v2
+      # Ação de terceiro fixada pelo SHA (como no ci-ai): ela recebe as credenciais do Azure, e uma tag pode ser movida.
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -44,6 +45,8 @@ jobs:
         env:
           API_URL: ${{ vars.API_URL }}
         run: |
+          # Sem API_URL o `next build` grava um web sem rewrites e o deploy sobe quebrado.
+          : "${API_URL:?defina a variável API_URL do ambiente demo}"
           az acr login --name "${{ vars.ACR_NAME }}"
           docker build -f infra/docker/api.Dockerfile -t "$REGISTRY/skillproof-api:$TAG" .
           docker build -f infra/docker/ai.Dockerfile -t "$REGISTRY/skillproof-ai:$TAG" .
