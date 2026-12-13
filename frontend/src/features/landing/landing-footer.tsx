@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Logo } from '@/components/logo';
+import { BackToTop } from './back-to-top';
 import { SECTION_LINKS } from './landing-header';
 import { SectionLink } from './section-link';
 import { Container, EYEBROW } from './ui';
@@ -38,8 +39,9 @@ export function LandingFooter() {
             </div>
           </nav>
         </div>
-        <div className="flex flex-wrap justify-between gap-4 border-t border-card-border pt-6 text-small text-fg-muted">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-card-border pt-6 text-small text-fg-muted">
           <span>{t('footer.copyright', { year: new Date().getFullYear() })}</span>
+          <BackToTop label={t('footer.top')} />
           <span>{t('footer.motto')}</span>
         </div>
       </Container>

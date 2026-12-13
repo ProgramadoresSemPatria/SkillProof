@@ -105,6 +105,27 @@ html {
   color-scheme: dark;
 }
 
+/* Troca de tema: a página nova entra por uma máscara em degradê que corre da esquerda para a direita sobre a antiga (View Transitions; ver `setTheme`). A máscara tem 2,5 vezes a largura da tela, com a borda macia entre 40% e 60%. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 60%, transparent 100%);
+  mask-size: 250% 100%;
+  mask-repeat: no-repeat;
+  animation: theme-wipe 1000ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes theme-wipe {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+
 [data-theme='light'] {
   color-scheme: light;
 
@@ -112,15 +133,15 @@ html {
   --color-canvas: #e7e5ef;
   --color-sidebar: #edecf4;
   --color-line: #d2cfdf;
-  --color-card: #f4f3f9;
+  --color-card: #f8f7fc; /* o mais claro da página, mas não branco puro: cartões se destacam do fundo sem ofuscar */
   --color-card-border: #c9c5d9;
   --color-option: #dedbea;
   --color-chip: #d5d2e4;
 
   --color-fg: #17161d;
-  --color-fg-muted: #45435a;
-  --color-fg-subtle: #5d5b73;
-  --color-fg-faint: #7f7d92;
+  --color-fg-muted: #2c2a3e;
+  --color-fg-subtle: #43415a;
+  --color-fg-faint: #605e75;
 
   --color-purple-soft: #dcd6f6;
   --color-purple-tag: #d3ccf3;

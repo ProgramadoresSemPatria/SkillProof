@@ -15,7 +15,13 @@ export function getTheme(): Theme {
 }
 
 export function setTheme(theme: Theme): void {
-  document.documentElement.dataset.theme = theme;
+  const apply = () => {
+    document.documentElement.dataset.theme = theme;
+  };
+  // A troca vira uma cortina em degradê da esquerda para a direita (CSS `theme-wipe`); sem o recurso, ou com "reduzir movimento", troca direto.
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (document.startViewTransition && !reduced) document.startViewTransition(apply);
+  else apply();
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {

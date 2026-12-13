@@ -35,7 +35,7 @@ export function Scoring({ facts }: { facts: LandingFacts }) {
   };
 
   return (
-    <section id="nota" className="scroll-mt-20 border-y border-card-border bg-card py-24 sm:py-[120px]">
+    <section id="nota" className="scroll-mt-20 border-y border-card-border bg-card/50 py-24 sm:py-[120px]">
       <Container className="flex flex-col gap-14">
         <div className="flex flex-wrap items-end justify-between gap-8">
           <div data-stagger="" className="flex flex-col gap-6">

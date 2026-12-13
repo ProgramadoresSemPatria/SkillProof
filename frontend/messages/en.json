@@ -38,6 +38,10 @@
         "value": "{duration}",
         "label": "of coding challenge, in a repository of yours"
       },
+      "challengeUnlimited": {
+        "value": "∞",
+        "label": "no time limit on the coding challenge, in a repository of yours"
+      },
       "questions": {
         "value": "{count}",
         "label": "questions about your own code"
@@ -276,6 +280,40 @@
         }
       }
     },
+    "faq": {
+      "label": "FAQ",
+      "title": "What people ask before they start.",
+      "items": {
+        "github": {
+          "q": "Do I need GitHub?",
+          "a": "Only for the coding challenge. The platform creates a repository of yours from a template, and the score comes from the tests that run on it. Theory and defense do not use GitHub."
+        },
+        "ai": {
+          "q": "Can I use AI in the coding challenge?",
+          "a": "Yes, use the tools you would use at work. What the evaluation measures is whether you understand what you delivered: the defense asks about your own code."
+        },
+        "score": {
+          "q": "How is the final score calculated?",
+          "a": "Theory {theory}%, coding challenge {challenge}% and defense {defense}%. To pass, the final score must be {finalMinimum} or more and no stage can fall below {stageMinimum}."
+        },
+        "retry": {
+          "q": "What if I fail a stage?",
+          "a": "Below {stageMinimum} in a stage, you retake it once; a second failure ends the attempt."
+        },
+        "verify": {
+          "q": "How does a company check my certificate?",
+          "a": "With the certificate code, on the public verification page. The certificate is signed with Ed25519 and is valid for 2 years."
+        },
+        "oneRole": {
+          "q": "Can I get certified in more than one track?",
+          "a": "No. It is one role per person: the point is to prove depth, not to collect badges."
+        }
+      },
+      "list": "Frequently asked questions about the certification",
+      "previous": "Previous question",
+      "next": "Next question",
+      "close": "Close"
+    },
     "cta": {
       "title": "Show what you <em>built</em>.<br></br>And explain why.",
       "lead": "Create your account, pick a track and start with theory. GitHub only comes in at the coding challenge."
@@ -287,7 +325,8 @@
       "signup": "Create account",
       "copyright": "© {year} SkillProof",
       "motto": "Made for people who can explain their own code.",
-      "navLabel": "Footer"
+      "navLabel": "Footer",
+      "top": "Back to top"
     },
     "duration": {
       "long": {

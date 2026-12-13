@@ -3,11 +3,13 @@ import { Fraunces } from 'next/font/google';
 import { getTranslations } from 'next-intl/server';
 import { getPublicConfig } from '@/lib/config';
 import { ClosingCta } from '@/features/landing/closing-cta';
+import { Faq } from '@/features/landing/faq';
 import { Companies } from '@/features/landing/companies';
 import { toLandingFacts } from '@/features/landing/facts';
 import { Hero } from '@/features/landing/hero';
 import { HowItWorks } from '@/features/landing/how-it-works';
 import { Integrity } from '@/features/landing/integrity';
+import { LandingAura } from '@/components/ambient-aura';
 import { LandingFooter } from '@/features/landing/landing-footer';
 import { LandingHeader } from '@/features/landing/landing-header';
 import { LandingMotion } from '@/features/landing/landing-motion';
@@ -39,7 +41,8 @@ export default async function HomePage() {
   const facts = toLandingFacts(await getPublicConfig());
 
   return (
-    <LandingMotion className={fraunces.variable}>
+    <LandingMotion className={`relative isolate ${fraunces.variable}`}>
+      <LandingAura />
       <LandingHeader />
       <main>
         <Hero facts={facts} />
@@ -50,6 +53,7 @@ export default async function HomePage() {
         <Integrity />
         <Companies />
         <Tracks />
+        <Faq facts={facts} />
         <ClosingCta />
       </main>
       <LandingFooter />

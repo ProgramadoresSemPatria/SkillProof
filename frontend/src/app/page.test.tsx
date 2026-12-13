@@ -8,6 +8,9 @@ import HomePage from './page';
 
 const push = vi.hoisted(() => vi.fn());
 
+// O acordeão do Liquid Glass lê `matchMedia` ao montar, e o jsdom não o tem.
+vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 // O `next/font` só funciona com o compilador do Next; no teste basta o nome da variável CSS.
 vi.mock('next/font/google', () => ({ Fraunces: () => ({ variable: 'font-fraunces' }) }));
@@ -127,6 +130,18 @@ describe('página inicial', () => {
     expect(screen.getByText('3 perguntas, 1 minuto por resposta')).toBeInTheDocument();
     expect(screen.getByText('Sem carência')).toBeInTheDocument();
     expect(screen.queryByText(/4 minutos por resposta/)).not.toBeInTheDocument();
+  });
+
+  it('DEMO-01 sem limite de tempo, a faixa diz "sem limite" em vez de um prazo de dias', async () => {
+    await renderHomeFor('pt-BR,pt;q=0.9', { ...DEMO_CONFIG, timing: { ...DEMO_CONFIG.timing, challengeSeconds: 365 * 86400 } });
+    expect(screen.getByText('sem limite de tempo no code challenge, num repositório seu')).toBeInTheDocument();
+    expect(screen.queryByText('365 d')).not.toBeInTheDocument();
+  });
+
+  it('FAQ mostra as perguntas e usa a nota mínima que vem da API', async () => {
+    await renderHomeFor('pt-BR,pt;q=0.9');
+    expect(screen.getByText('Preciso de GitHub?')).toBeInTheDocument();
+    expect(screen.getByText(/nenhuma etapa pode ficar abaixo de 60\. *$/m)).toBeInTheDocument();
   });
 
   it('não promete que falha técnica pausa durante o code challenge', async () => {
