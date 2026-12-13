@@ -128,6 +128,11 @@ paths:
         da pergunta anterior (DEF-16). O `backend` grava os dois no turno e os devolve no
         `history`, junto com a `anchor`. Os três campos são opcionais no `history`: um turno sem
         eles conta como `OTHER` e sem insistência.
+        Quando as perguntas que restam (`total - index + 1`) não passam dos tipos obrigatórios
+        (`TRACE`, `EDGE_CASE`, `DECISION`) que ainda faltam no `history`, um `kind` fora deles é
+        recusado com 502 `LLM_INVALID_OUTPUT`. `followUp: true` também é recusado assim sem
+        turno anterior, depois de resposta vazia, logo depois de outra insistência ou com
+        âncora que não cruza as linhas da `anchor` anterior no mesmo arquivo (ou sem ela).
       requestBody:
         required: true
         content:
@@ -170,6 +175,10 @@ paths:
         DEF-06) contam como sem conteúdo. Se todas as respostas estiverem vazias ou só com
         espaços, os 5 critérios e o `score` saem 0, sem trechos e com uma justificativa fixa no
         idioma do pedido, qualquer que seja a nota do modelo.
+        Uma resposta que contradiz o código enviado (DEF-17) baixa a nota de
+        `CODE_UNDERSTANDING`, que fica abaixo do peso e cita essa resposta nos `quotes`; a
+        saída do modelo que fere isso é recusada com 502 `LLM_INVALID_OUTPUT`. A lista de
+        contradições não sai na resposta.
       requestBody:
         required: true
         content:
