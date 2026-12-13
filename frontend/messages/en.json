@@ -1109,19 +1109,6 @@
       "linkedin": "Add to LinkedIn",
       "status": "Status"
     },
-    "linkedinData": {
-      "title": "Details for LinkedIn",
-      "hint": "If the LinkedIn form opens empty, copy each field from here.",
-      "name": "Name",
-      "issuer": "Issuing organization",
-      "issued": "Issue date",
-      "expires": "Expiration date",
-      "credentialId": "Credential ID",
-      "credentialUrl": "Credential URL",
-      "copy": "Copy {field}",
-      "copied": "Copied: {field}",
-      "copyError": "Could not copy."
-    },
     "status": {
       "VALID": "Valid",
       "REVOKED": "Revoked",

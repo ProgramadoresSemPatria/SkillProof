@@ -394,13 +394,13 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Acceptance Criteria**:
 
-1. WHEN o candidato usa "Adicionar ao LinkedIn" num certificado Válido THEN o sistema SHALL abrir em nova aba o formulário de adicionar certificação do LinkedIn levando na URL o nome da certificação, o emissor Skillproof, o mês e o ano de emissão e de validade, o ID e a URL de verificação, AND SHALL mostrar esses mesmos dados na tela, cada um com um botão de copiar (SHARE-01)
+1. WHEN o candidato usa "Adicionar ao LinkedIn" num certificado Válido THEN o sistema SHALL abrir em nova aba o formulário de adicionar certificação do LinkedIn levando na URL o nome da certificação, o emissor Skillproof, o mês e o ano de emissão e de validade, o ID e a URL de verificação (SHARE-01)
 2. WHEN alguém abre a página "Como usamos IA" THEN o sistema SHALL mostrar as specs, o CLAUDE.md e as decisões registradas do projeto (SHARE-02)
-3. IF o certificado está Revogado ou Expirado THEN o sistema SHALL desabilitar o "Adicionar ao LinkedIn" e não mostrar os dados para o LinkedIn (SHARE-03)
+3. IF o certificado está Revogado ou Expirado THEN o sistema SHALL desabilitar o "Adicionar ao LinkedIn" (SHARE-03)
 
-**Approved**: 2026-12-13 (SHARE-01, SHARE-03) - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)"
+**Approved**: 2026-12-13 (SHARE-01, SHARE-03) - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)"; sem os dados para copiar - user: "Como é para o hackaton, tira da tela pra ficar mais clean"
 
-**Nota (2026-12-13):** a ajuda oficial do LinkedIn (https://www.linkedin.com/help/linkedin/answer/a528030) diz que o "Add to Profile" passou a usar uma URL estática e não preenche mais os dados do certificado. Os parâmetros da URL (`startTask=CERTIFICATION_NAME`, `name`, `organizationName`, `issueYear`, `issueMonth`, `expirationYear`, `expirationMonth`, `certUrl`, `certId`) são os do formato antigo e não aparecem numa documentação atual. Teste manual em 2026-12-13, logado no LinkedIn: o formulário "Adicionar licença ou certificação" abriu com nome, organização emissora, mês e ano de emissão e de expiração, código e URL da credencial preenchidos. A ajuda segue dizendo o contrário, por isso os dados continuam na tela para copiar, caso o LinkedIn mude.
+**Nota (2026-12-13):** a ajuda oficial do LinkedIn (https://www.linkedin.com/help/linkedin/answer/a528030) diz que o "Add to Profile" passou a usar uma URL estática e não preenche mais os dados do certificado. Os parâmetros da URL (`startTask=CERTIFICATION_NAME`, `name`, `organizationName`, `issueYear`, `issueMonth`, `expirationYear`, `expirationMonth`, `certUrl`, `certId`) são os do formato antigo e não aparecem numa documentação atual. Teste manual em 2026-12-13, logado no LinkedIn: o formulário "Adicionar licença ou certificação" abriu com nome, organização emissora, mês e ano de emissão e de expiração, código e URL da credencial preenchidos. A ajuda segue dizendo o contrário; se o LinkedIn mudar, o candidato preenche à mão.
 
 ---
 
