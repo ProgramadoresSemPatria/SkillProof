@@ -6,3 +6,7 @@
 // específica.
 export const LOGIN_RATE_LIMIT_TTL_MS = 60 * 1000;
 export const LOGIN_RATE_LIMIT_MAX_ATTEMPTS = 10;
+
+// Cada cadastro paga um argon2 e grava no banco: sem limite, um script cria contas sem parar.
+export const SIGNUP_RATE_LIMIT_TTL_MS = 60 * 1000;
+export const SIGNUP_RATE_LIMIT_MAX_ATTEMPTS = 5;

@@ -12,6 +12,8 @@ export interface AppConfig {
   jwtSecret: string;
   frontendOrigin: string;
   cookieSecure: boolean;
+  /** Quantos proxies confiáveis ficam na frente da API (`TRUST_PROXY`); 0 = o IP é o da conexão. O limite de login e de cadastro conta por IP. */
+  trustProxy: number;
   github: { clientId: string; clientSecret: string; callbackUrl: string; tokenKey: Buffer };
   /** Conexão direta do pg-boss: sessão longa e advisory lock não passam pelo pooler. */
   jobsDatabaseUrl: string;
@@ -70,7 +72,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const cookieSecure = cookieSecureRaw === 'true';
 
   const publicApiUrl = (env.PUBLIC_API_URL ?? `http://localhost:${port}`).replace(/\/+$/, '');
-  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret, env.CERT_SIGNING_KEY, publicApiUrl);
+  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret, env.CERT_SIGNING_KEY, publicApiUrl, env.GITHUB_TOKEN_KEY);
+
+  const trustProxy = Number(env.TRUST_PROXY ?? '0');
+  if (!Number.isInteger(trustProxy) || trustProxy < 0) {
+    throw new Error(`TRUST_PROXY deve ser um inteiro >= 0 (nº de proxies na frente da API): ${env.TRUST_PROXY}`);
+  }
 
   // Chave AES-256-GCM do token do GitHub (GH-02): 32 bytes em base64.
   const tokenKey = Buffer.from(required(env, 'GITHUB_TOKEN_KEY'), 'base64');
@@ -96,6 +103,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     jwtSecret,
     frontendOrigin,
     cookieSecure,
+    trustProxy,
     github: {
       clientId: required(env, 'GITHUB_CLIENT_ID'),
       clientSecret: required(env, 'GITHUB_CLIENT_SECRET'),

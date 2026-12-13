@@ -1,8 +1,11 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { ApiBody, ApiResponse } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { DomainError } from '../../../common/errors/domain-error';
 import { requestExample, responseExample, officialContract } from '../../../common/openapi-contract';
 import { problemSchema } from '../../../common/dto/problem.schema';
+import { SIGNUP_RATE_LIMIT_MAX_ATTEMPTS, SIGNUP_RATE_LIMIT_TTL_MS } from '../domain/login-rate-limit';
+import { LoginThrottlerGuard } from '../guards/login-throttler.guard';
 import { validateSignup } from '../domain/signup-validation';
 import { SignupService } from '../services/signup.service';
 
@@ -12,6 +15,8 @@ export class SignupController {
 
   @Post('signup')
   @HttpCode(201)
+  @UseGuards(LoginThrottlerGuard)
+  @Throttle({ default: { ttl: SIGNUP_RATE_LIMIT_TTL_MS, limit: SIGNUP_RATE_LIMIT_MAX_ATTEMPTS } })
   @ApiBody({
     schema: officialContract.components.schemas.SignupRequest,
     examples: { cadastro: { summary: 'cadastro', value: requestExample('/v1/auth/signup', 'post', 'cadastro') } },
@@ -44,6 +49,11 @@ export class SignupController {
         },
       },
     },
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Muitos cadastros a partir do mesmo IP em pouco tempo',
+    content: { 'application/problem+json': { schema: problemSchema } },
   })
   async signup(@Body() body: Record<string, unknown>) {
     const validation = validateSignup(body ?? {});

@@ -6,6 +6,9 @@ const JWT_SECRET_MIN_LENGTH = 32;
 // certificados que a verificação pública aceita como válidos, então produção nunca pode usá-la.
 export const DEV_CERT_SIGNING_KEY = 'MC4CAQAwBQYDK2VwBCIEIO9eaGTEv0IJRWBZeco1E6xWFneqQI6nGV3pa8vyCWtI';
 
+// Chave AES do token do GitHub que está no `.env.example`: quem lê o banco decifra todos os tokens se ela for a de produção.
+export const DEV_GITHUB_TOKEN_KEY = 'ZGV2LWtleS1kZXYta2V5LWRldi1rZXktZGV2LWtleSE=';
+
 // Em produção, cookie sem Secure, front em HTTP ou segredo JWT curto violam
 // o contrato de sessão (httpOnly/Secure/SameSite=Lax; assinatura difícil de
 // forjar); a exceção vale só para dev local.
@@ -16,6 +19,7 @@ export function assertProductionSafe(
   jwtSecret: string,
   certSigningKey?: string,
   publicApiUrl?: string,
+  githubTokenKey?: string,
 ): void {
   if (nodeEnv !== 'production') return;
 
@@ -30,6 +34,9 @@ export function assertProductionSafe(
   }
   if (certSigningKey === DEV_CERT_SIGNING_KEY) {
     throw new Error('CERT_SIGNING_KEY não pode ser a chave de dev do repositório em produção (NODE_ENV=production)');
+  }
+  if (githubTokenKey === DEV_GITHUB_TOKEN_KEY) {
+    throw new Error('GITHUB_TOKEN_KEY não pode ser a chave de dev do repositório em produção (NODE_ENV=production)');
   }
   if (publicApiUrl !== undefined && isLoopbackUrl(publicApiUrl)) {
     throw new Error(`PUBLIC_API_URL precisa ser uma URL pública em produção (o GitHub não entrega webhook para localhost) (NODE_ENV=production): ${publicApiUrl}`);

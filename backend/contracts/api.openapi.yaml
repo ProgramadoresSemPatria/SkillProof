@@ -342,6 +342,12 @@ paths:
                     details:
                       fields:
                         - { field: email, code: INVALID_EMAIL }
+        '429':
+          description: Muitos cadastros a partir do mesmo IP em pouco tempo (5 por minuto)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '409':
           description: E-mail já cadastrado (AUTH-02)
           content:

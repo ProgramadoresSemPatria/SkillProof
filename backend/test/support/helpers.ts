@@ -219,6 +219,7 @@ export function storedEvaluation(scores: [number, number, number, number, number
  */
 export async function signupSession(app: INestApplication, body: { name: string; email: string; password: string }) {
   const server = app.getHttpServer();
+  app.get(getStorageToken()).onApplicationShutdown();
   const created = await request(server).post('/v1/auth/signup').send(body);
   if (created.status !== 201) {
     throw new Error(`signup falhou: ${created.status} ${JSON.stringify(created.body)}`);
