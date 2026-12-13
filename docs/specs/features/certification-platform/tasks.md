@@ -2416,8 +2416,8 @@ T98 → T100
 
 **Done when**:
 
-- [ ] e2e `DEF-15`: o pedido da 2ª pergunta leva `anchor`, `kind` e `followUp` da 1ª, e o turno gravado traz os campos da resposta do `ai`
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e `DEF-15`: o pedido da 2ª pergunta leva `anchor`, `kind` e `followUp` da 1ª, e o turno gravado traz os campos da resposta do `ai`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (unit 331; e2e 536, com 2 novos; nenhum removido)
 
 **Tests**: e2e
 **Gate**: full
