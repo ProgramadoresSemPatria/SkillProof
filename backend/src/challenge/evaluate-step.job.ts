@@ -5,7 +5,7 @@ import { APP_CONFIG } from '../config/config.module';
 import { timing } from '../config/domain/timing';
 import { GithubApiError } from '../github/github-error';
 import { GithubService } from '../github/github.service';
-import { decryptToken } from '../github/token-crypto';
+import { GithubTokenRevokedError, GithubTokenService } from '../github/github-token.service';
 import type { AttemptJob } from '../jobs/jobs.service';
 import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_EVALUATE_STEP_QUEUE } from '../jobs/queues';
@@ -32,6 +32,7 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
     private readonly jobs: JobsService,
     private readonly prisma: PrismaService,
     private readonly github: GithubService,
+    private readonly tokens: GithubTokenService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -41,6 +42,17 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
 
   /** Idempotente: reavaliar um envio já decidido não faz nada; `PENDING_PIPELINE` e `PIPELINE_NOT_FOUND` podem ser decididos depois. */
   async evaluate(submissionId: string, now = new Date()): Promise<void> {
+    try {
+      await this.decide(submissionId, now);
+    } catch (error) {
+      // CHAL-06: token recusado (401). O envio fica como estava e a tela pede a reconexão do GitHub, que
+      // devolve o envio à fila; repetir agora ou alertar o admin não adianta.
+      if (!(error instanceof GithubTokenRevokedError)) throw error;
+      this.logger.warn(`envio ${submissionId} não avaliado: token do GitHub recusado`);
+    }
+  }
+
+  private async decide(submissionId: string, now: Date): Promise<void> {
     const submission = await this.prisma.stepSubmission.findUnique({
       where: { id: submissionId },
       include: { challengeRun: { include: { attempt: { include: { user: { include: { github: true } } } } } } },
@@ -53,8 +65,9 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
     const content = loadChallengeContent(run.attempt.track);
     const step = content.steps.find((s) => s.number === submission.step);
     if (!step) throw new Error(`Etapa ${submission.step} não existe em content/${content.dir}`);
-    const token = decryptToken(account.tokenEncrypted, this.config.github.tokenKey);
     const { repoOwner: owner, repoName: repo } = run;
+    // Toda chamada ao GitHub passa pelo token do candidato: um 401 marca o token como recusado.
+    const gh = <T>(call: (token: string) => Promise<T>) => this.tokens.run(account, call);
 
     // CHAL-10: a lista é de permissões e cumulativa: a etapa N pode tocar os arquivos das etapas 1 a N.
     const allowedFiles = [...new Set(content.steps.filter((s) => s.number <= submission.step).flatMap((s) => s.allowedFiles))];
@@ -63,7 +76,7 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
     const first = push ? null : await this.prisma.stepSubmission.findFirst({ where: { challengeRunId: run.id, sha: submission.sha }, orderBy: { createdAt: 'asc' } });
     let changedFiles: string[];
     try {
-      changedFiles = await this.github.compareChangedFiles(token, owner, repo, run.baseSha, submission.sha);
+      changedFiles = await gh((token) => this.github.compareChangedFiles(token, owner, repo, run.baseSha!, submission.sha));
     } catch (error) {
       // Repositório apagado ou SHA que sumiu num force-push: o estado do candidato, não uma falha nossa. Não repete nem alerta o admin.
       if (!(error instanceof GithubApiError && error.kind === 'NOT_FOUND')) throw error;
@@ -86,9 +99,9 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
     let workflowRunId: number | null = null;
     let runCreatedAt: Date | null = null;
     if (verdict.status !== 'REJECTED_FILES' && verdict.status !== 'IGNORED_LATE') {
-      const ghRun = await this.github.findGradeRun(token, owner, repo, submission.sha);
+      const ghRun = await gh((token) => this.github.findGradeRun(token, owner, repo, submission.sha));
       const done = ghRun?.status === 'completed' && (ghRun.conclusion === 'success' || ghRun.conclusion === 'failure');
-      const results = ghRun && done ? await this.github.readResults(token, owner, repo, ghRun.id) : null;
+      const results = ghRun && done ? await gh((token) => this.github.readResults(token, owner, repo, ghRun.id)) : null;
       tests = results?.steps.find((s) => s.step === submission.step)?.tests ?? null;
       verdict = judgeSubmission({ ...input, run: ghRun, results: results && { sha: results.sha, tests: tests ?? [] } });
       workflowRunId = ghRun?.id ?? null;

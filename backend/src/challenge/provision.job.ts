@@ -6,7 +6,8 @@ import { isLoopbackUrl } from '../config/domain/public-url';
 import { timing } from '../config/domain/timing';
 import { GithubApiError } from '../github/github-error';
 import { GithubService } from '../github/github.service';
-import { decryptToken, encryptToken } from '../github/token-crypto';
+import { GithubTokenService } from '../github/github-token.service';
+import { encryptToken } from '../github/token-crypto';
 import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
@@ -46,6 +47,7 @@ export class ProvisionJob implements OnApplicationBootstrap {
     private readonly jobs: JobsService,
     private readonly prisma: PrismaService,
     private readonly github: GithubService,
+    private readonly tokens: GithubTokenService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -65,7 +67,8 @@ export class ProvisionJob implements OnApplicationBootstrap {
 
     let step: ProvisionStep = 'REPO';
     try {
-      await this.createAll(run, account, (s) => (step = s));
+      // Um 401 marca o token como recusado (`GithubTokenService`): a tela pede a reconexão do GitHub.
+      await this.tokens.run(account, (token) => this.createAll(run, token, (s) => (step = s)));
     } catch (error) {
       const github = error instanceof GithubApiError ? error : null;
       if ((!github || retryable(step, github)) && (data.retry ?? 0) < this.config.jobsRetryDelaysSeconds.length) {
@@ -82,11 +85,10 @@ export class ProvisionJob implements OnApplicationBootstrap {
 
   private async createAll(
     run: NonNullable<Awaited<ReturnType<ProvisionJob['load']>>>,
-    account: { login: string; tokenEncrypted: Uint8Array },
+    token: string,
     mark: (step: ProvisionStep) => void,
   ) {
     const { tokenKey } = this.config.github;
-    const token = decryptToken(account.tokenEncrypted, tokenKey);
     const content = loadChallengeContent(run.attempt.track);
     const variant = content.variants.find((v) => v.id === run.variant);
     if (!variant) throw new Error(`Variante ${run.variant} não existe em content/${content.dir}`);

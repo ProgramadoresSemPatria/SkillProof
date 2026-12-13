@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { EvaluateStepJob } from '../src/challenge/evaluate-step.job';
 import { createApp } from '../src/create-app';
 import { GithubService } from '../src/github/github.service';
+import { GithubTokenService } from '../src/github/github-token.service';
 import { loadChallengeContent } from '../src/review/challenge-content';
 import { encryptedGhToken, mockEvaluation } from './support/github-mocks';
 import { resetDb, waitFor, signupSession } from './support/helpers';
@@ -258,6 +259,42 @@ describe('T39 enviar etapa', () => {
 
     expect(res.status).toBe(503);
     expect(await prisma.stepSubmission.count()).toBe(0);
+  });
+
+  const githubAccount = () => prisma.githubAccount.findUniqueOrThrow({ where: { userId } });
+  const challengeState = () => request(app.getHttpServer()).get('/v1/attempts/current/challenge').set('Cookie', cookie);
+
+  it('CHAL-06 CHAL-21 sem push e com o token recusado (401), o envio responde GITHUB_TOKEN_REVOKED e o estado pede a reconexão', async () => {
+    nock('https://api.github.com').get('/repos/ana/skillproof-ai-engineer-7f3a').reply(401, { message: 'Bad credentials' });
+
+    const res = await submit(1);
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('GITHUB_TOKEN_REVOKED');
+    expect(await prisma.stepSubmission.count()).toBe(0);
+    expect((await githubAccount()).tokenRevokedAt).not.toBeNull();
+    expect((await challengeState()).body.githubTokenRevoked).toBe(true);
+  });
+
+  it('CHAL-06 token recusado (401) ao avaliar: o envio segue aguardando, sem alerta ao admin, e o estado pede a reconexão', async () => {
+    nock('https://api.github.com').get(`${ROOT}/compare/${BASE}...${SHA_1}`).query(true).reply(401, { message: 'Bad credentials' });
+
+    const done = await evaluate(1, SHA_1);
+
+    expect(done).toMatchObject({ status: 'PENDING_PIPELINE', decidedAt: null });
+    expect(await prisma.adminAlert.count()).toBe(0);
+    expect((await githubAccount()).tokenRevokedAt).not.toBeNull();
+    expect((await challengeState()).body.githubTokenRevoked).toBe(true);
+  });
+
+  it('CHAL-06 um 401 com o token antigo não marca o token novo de quem já reconectou', async () => {
+    const old = await githubAccount();
+    await prisma.githubAccount.update({ where: { userId }, data: { tokenEncrypted: encryptedGhToken('gho_novo') } });
+
+    await app.get(GithubTokenService).markRevoked(old);
+
+    expect((await githubAccount()).tokenRevokedAt).toBeNull();
+    expect((await challengeState()).body.githubTokenRevoked).toBe(false);
   });
 
   it('CHAL-23 enviar de novo sem push novo avalia o SHA mais recente já registrado', async () => {

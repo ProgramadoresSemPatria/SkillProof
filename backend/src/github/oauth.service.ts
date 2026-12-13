@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/config';
+import { JobsService } from '../jobs/jobs.service';
+import { CHALLENGE_EVALUATE_STEP_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
 import { encryptToken } from './token-crypto';
 
@@ -15,6 +17,7 @@ export class GithubOAuthService {
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly prisma: PrismaService,
+    private readonly jobs: JobsService,
   ) {}
 
   authorizeUrl(state: string): string {
@@ -40,7 +43,8 @@ export class GithubOAuthService {
       return 'GITHUB_IN_USE';
     }
 
-    const data = { githubId, login: githubUser.login, tokenEncrypted: encryptToken(githubUser.token, this.config.github.tokenKey) };
+    // Token novo: some a marca de recusado (CHAL-06).
+    const data = { githubId, login: githubUser.login, tokenEncrypted: encryptToken(githubUser.token, this.config.github.tokenKey), tokenRevokedAt: null };
     try {
       await this.prisma.githubAccount.upsert({ where: { userId }, create: { userId, ...data }, update: data });
     } catch (error) {
@@ -50,7 +54,23 @@ export class GithubOAuthService {
       }
       throw error;
     }
+    await this.reevaluatePending(userId);
     return 'connected';
+  }
+
+  /**
+   * CHAL-06: um envio que esperava o pipeline pode ter parado num 401 do token antigo. Com o token novo, a
+   * avaliação volta à fila agora, sem esperar o tempo-limite do pipeline. A avaliação é idempotente:
+   * um envio já decidido não muda.
+   */
+  private async reevaluatePending(userId: string) {
+    const pending = await this.prisma.stepSubmission.findMany({
+      where: { status: 'PENDING_PIPELINE', challengeRun: { closedAt: null, attempt: { userId, status: 'CHALLENGE' } } },
+      select: { id: true, challengeRun: { select: { attemptId: true } } },
+    });
+    for (const submission of pending) {
+      await this.jobs.send(CHALLENGE_EVALUATE_STEP_QUEUE, { attemptId: submission.challengeRun.attemptId, submissionId: submission.id });
+    }
   }
 
   private async fetchGithubUser(code: string): Promise<{ id: number; login: string; token: string } | null> {

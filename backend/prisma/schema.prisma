@@ -89,6 +89,7 @@ model GithubAccount {
   githubId       BigInt @unique // GH-04
   login          String
   tokenEncrypted Bytes // AES-256-GCM (GH-02)
+  tokenRevokedAt DateTime? // 401 do GitHub com este token; reconectar volta a null (CHAL-06)
 
   user User @relation(fields: [userId], references: [id])
 }

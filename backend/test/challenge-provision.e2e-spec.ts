@@ -214,7 +214,8 @@ describe('T37 provisionar o desafio', () => {
     expect(await prisma.adminAlert.count()).toBe(0);
 
     const state = await request(app.getHttpServer()).get('/v1/attempts/current/challenge').set('Cookie', cookie);
-    expect(state.body).toMatchObject({ status: 'PROVISION_FAILED', provisionError: { code: 'GITHUB_TOKEN_REVOKED', message: 'Bad credentials' } });
+    expect(state.body).toMatchObject({ status: 'PROVISION_FAILED', githubTokenRevoked: true, provisionError: { code: 'GITHUB_TOKEN_REVOKED', message: 'Bad credentials' } });
+    expect((await prisma.githubAccount.findUniqueOrThrow({ where: { userId } })).tokenRevokedAt).not.toBeNull();
   });
 
   it('CHAL-02 a branch do repo novo ainda não existe (404): o job é repetido e a provisão termina READY, sem pausar a tentativa', async () => {

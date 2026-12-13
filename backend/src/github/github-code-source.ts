@@ -1,11 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { APP_CONFIG } from '../config/config.module';
-import type { AppConfig } from '../config/config';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ChallengeCodeSource, RepoFileEntry, RepoRef } from '../review/challenge-code-source';
 import { GithubApiError } from './github-error';
+import { type GithubTokenOwner, GithubTokenService } from './github-token.service';
 import { GithubService } from './github.service';
-import { decryptToken } from './token-crypto';
 
 const TOKEN_TTL_MS = 5 * 60_000;
 
@@ -14,35 +12,39 @@ const TOKEN_TTL_MS = 5 * 60_000;
 export class GithubCodeSource implements ChallengeCodeSource {
   // Uma revisão lê dezenas de arquivos do mesmo repositório: o token é resolvido uma vez por repositório.
   // shortcut: cache em memória por réplica, sem invalidar quando o usuário reconecta o GitHub (vence em 5 min), subir quando houver mais de uma réplica ou a troca de token precisar valer na hora.
-  private readonly tokens = new Map<string, { token: string; expiresAt: number }>();
+  private readonly owners = new Map<string, { owner: GithubTokenOwner; expiresAt: number }>();
 
   constructor(
-    @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly prisma: PrismaService,
     private readonly github: GithubService,
+    private readonly tokens: GithubTokenService,
   ) {}
 
-  async listFiles(ref: RepoRef): Promise<RepoFileEntry[]> {
-    return this.github.listTree(await this.token(ref), ref.owner, ref.name, ref.sha);
+  listFiles(ref: RepoRef): Promise<RepoFileEntry[]> {
+    return this.withToken(ref, (token) => this.github.listTree(token, ref.owner, ref.name, ref.sha));
   }
 
-  async readFile(ref: RepoRef, path: string): Promise<string> {
-    return this.github.readFile(await this.token(ref), ref.owner, ref.name, ref.sha, path);
+  readFile(ref: RepoRef, path: string): Promise<string> {
+    return this.withToken(ref, (token) => this.github.readFile(token, ref.owner, ref.name, ref.sha, path));
   }
 
-  private async token({ owner, name }: RepoRef): Promise<string> {
+  /** Um 401 marca o token como recusado e sobe com `alertKind` próprio: o admin vê que é preciso reconectar (CHAL-06). */
+  private async withToken<T>(ref: RepoRef, call: (token: string) => Promise<T>): Promise<T> {
+    return this.tokens.run(await this.owner(ref), call);
+  }
+
+  private async owner({ owner, name }: RepoRef): Promise<GithubTokenOwner> {
     const key = `${owner}/${name}`;
-    const cached = this.tokens.get(key);
-    if (cached && cached.expiresAt > Date.now()) return cached.token;
+    const cached = this.owners.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.owner;
 
     const run = await this.prisma.challengeRun.findFirst({
       where: { repoOwner: owner, repoName: name },
-      select: { attempt: { select: { user: { select: { github: { select: { tokenEncrypted: true } } } } } } },
+      select: { attempt: { select: { user: { select: { github: { select: { userId: true, tokenEncrypted: true } } } } } } },
     });
-    const stored = run?.attempt.user.github?.tokenEncrypted;
-    if (!stored) throw new GithubApiError(`sem token do GitHub para ${owner}/${name}`, 'UNAUTHORIZED', null, false);
-    const token = decryptToken(stored, this.config.github.tokenKey);
-    this.tokens.set(key, { token, expiresAt: Date.now() + TOKEN_TTL_MS });
-    return token;
+    const account = run?.attempt.user.github;
+    if (!account) throw new GithubApiError(`sem token do GitHub para ${owner}/${name}`, 'UNAUTHORIZED', null, false);
+    this.owners.set(key, { owner: account, expiresAt: Date.now() + TOKEN_TTL_MS });
+    return account;
   }
 }

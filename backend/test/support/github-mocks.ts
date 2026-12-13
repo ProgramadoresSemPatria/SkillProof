@@ -15,8 +15,8 @@ export function tokenKey() {
   return Buffer.from(process.env.GITHUB_TOKEN_KEY!, 'base64');
 }
 
-export function encryptedGhToken() {
-  return encryptToken(GH_TOKEN, tokenKey());
+export function encryptedGhToken(token = GH_TOKEN) {
+  return encryptToken(token, tokenKey());
 }
 
 export interface ProvisionCapture {

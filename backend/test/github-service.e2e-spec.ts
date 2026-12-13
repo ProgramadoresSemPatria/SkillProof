@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/config/config';
 import { GithubCodeSource } from '../src/github/github-code-source';
 import { GithubApiError } from '../src/github/github-error';
+import { GithubTokenService } from '../src/github/github-token.service';
 import { GithubService } from '../src/github/github.service';
 import { encryptToken } from '../src/github/token-crypto';
 import { resetDb } from './support/helpers';
@@ -216,7 +217,7 @@ describe('T36 cliente do GitHub (CHAL-02, CHAL-04, CHAL-12)', () => {
 describe('T36 GithubCodeSource (REV-01)', () => {
   const prisma = new PrismaClient();
   const tokenKey = Buffer.alloc(32, 9);
-  const source = new GithubCodeSource({ github: { tokenKey } } as AppConfig, prisma as never, github);
+  const source = new GithubCodeSource(prisma as never, github, new GithubTokenService({ github: { tokenKey } } as AppConfig, prisma as never));
   const ref = { owner: 'ana', name: 'r', sha: SHA };
 
   beforeAll(async () => {

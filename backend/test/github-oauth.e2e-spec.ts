@@ -3,9 +3,11 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
 import nock from 'nock';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app';
 import { decryptToken } from '../src/github/token-crypto';
+import { JobsService } from '../src/jobs/jobs.service';
+import { CHALLENGE_EVALUATE_STEP_QUEUE } from '../src/jobs/queues';
 
 const TOKEN_KEY = Buffer.from(process.env.GITHUB_TOKEN_KEY!, 'base64');
 
@@ -105,6 +107,28 @@ describe('T26 conectar GitHub (OAuth)', () => {
 
     const me = await request(app.getHttpServer()).get('/v1/me').set('Cookie', session);
     expect(me.body.github).toEqual({ login: 'ana-dev' });
+  });
+
+  it('CHAL-06 reconectar limpa a marca de token recusado e devolve à fila os envios que esperavam o pipeline', async () => {
+    await prisma.githubAccount.create({ data: { userId, githubId: 4242n, login: 'ana-dev', tokenEncrypted: Buffer.from('velho'), tokenRevokedAt: new Date() } });
+    const attempt = await prisma.attempt.create({ data: { userId, track: 'AI_ENGINEER', status: 'CHALLENGE', challengeTries: 1 } });
+    const run = await prisma.challengeRun.create({ data: { attemptId: attempt.id, tryNumber: 1, seed: 's', variant: 'a', provisionStatus: 'READY' } });
+    const waiting = await prisma.stepSubmission.create({ data: { challengeRunId: run.id, step: 1, sha: '1'.repeat(40), status: 'PENDING_PIPELINE' } });
+    await prisma.stepSubmission.create({ data: { challengeRunId: run.id, step: 1, sha: '2'.repeat(40), status: 'REJECTED_TESTS', decidedAt: new Date() } });
+    const send = vi.spyOn(app.get(JobsService), 'send').mockResolvedValue(null);
+    try {
+      mockGithub({ id: 4242, login: 'ana-dev' });
+      const { state, cookies } = await connect();
+
+      await callback(cookies, { code: 'good-code', state });
+
+      expect((await prisma.githubAccount.findUniqueOrThrow({ where: { userId } })).tokenRevokedAt).toBeNull();
+      expect(send.mock.calls).toEqual([[CHALLENGE_EVALUATE_STEP_QUEUE, { attemptId: attempt.id, submissionId: waiting.id }]]);
+    } finally {
+      send.mockRestore();
+      await prisma.stepSubmission.deleteMany();
+      await prisma.challengeRun.deleteMany();
+    }
   });
 
   it.each([

@@ -1,10 +1,8 @@
-import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import type { AppConfig } from '../config/config';
-import { APP_CONFIG } from '../config/config.module';
 import { GithubApiError } from '../github/github-error';
 import { GithubService } from '../github/github.service';
-import { decryptToken } from '../github/token-crypto';
+import { GithubTokenService } from '../github/github-token.service';
 import type { AttemptJob } from '../jobs/jobs.service';
 import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_RECORD_PIPELINE_QUEUE } from '../jobs/queues';
@@ -31,7 +29,7 @@ export class RecordPipelineJob implements OnApplicationBootstrap {
     private readonly jobs: JobsService,
     private readonly prisma: PrismaService,
     private readonly github: GithubService,
-    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly tokens: GithubTokenService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -49,15 +47,17 @@ export class RecordPipelineJob implements OnApplicationBootstrap {
 
     // O horário da leitura vale como versão: uma leitura mais antiga que chega depois não sobrescreve a mais nova.
     const readAt = new Date();
-    const token = decryptToken(account.tokenEncrypted, this.config.github.tokenKey);
     const { repoOwner: owner, repoName: repo } = run;
     const content = loadChallengeContent(run.attempt.track);
     let view: PipelineView;
     try {
-      const ghRun = await this.github.findGradeRun(token, owner, repo, sha);
-      const done = ghRun?.status === 'completed' && (ghRun.conclusion === 'success' || ghRun.conclusion === 'failure');
-      const results = ghRun && done ? await this.github.readResults(token, owner, repo, ghRun.id) : null;
-      view = pipelineFromGithub({ sha, run: ghRun, results, steps: content.steps });
+      // Um 401 marca o token como recusado e cai no aviso abaixo: a tela pede a reconexão do GitHub.
+      view = await this.tokens.run(account, async (token) => {
+        const ghRun = await this.github.findGradeRun(token, owner, repo, sha);
+        const done = ghRun?.status === 'completed' && (ghRun.conclusion === 'success' || ghRun.conclusion === 'failure');
+        const results = ghRun && done ? await this.github.readResults(token, owner, repo, ghRun.id) : null;
+        return pipelineFromGithub({ sha, run: ghRun, results, steps: content.steps });
+      });
     } catch (error) {
       if (error instanceof GithubApiError && error.kind === 'NOT_FOUND') view = { status: 'NOT_FOUND', steps: [] };
       else {

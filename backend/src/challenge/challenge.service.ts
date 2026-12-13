@@ -17,7 +17,7 @@ import { isPipelineView, pipelineOf } from './domain/pipeline';
 import { challengeStatus, stepState, submissionView } from './domain/step-submission';
 import { timing } from '../config/domain/timing';
 import { GithubService } from '../github/github.service';
-import { decryptToken } from '../github/token-crypto';
+import { GithubTokenRevokedError, GithubTokenService } from '../github/github-token.service';
 import type { CloseJobData } from './close.job';
 import type { EvaluateStepJobData } from './evaluate-step.job';
 import type { Locale } from '../review/domain/review';
@@ -40,6 +40,7 @@ export class ChallengeService {
     private readonly prisma: PrismaService,
     private readonly jobs: JobsService,
     private readonly github: GithubService,
+    private readonly tokens: GithubTokenService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -142,10 +143,11 @@ export class ChallengeService {
   /** CHAL-21: sem nenhum push registrado (webhook apagado), o SHA vem da branch padrão do repositório. */
   private async defaultBranchSha(userId: string, run: ChallengeRun): Promise<string> {
     const account = await this.prisma.githubAccount.findUniqueOrThrow({ where: { userId } });
-    const token = decryptToken(account.tokenEncrypted, this.config.github.tokenKey);
     try {
-      return (await this.github.getDefaultBranchHead(token, run.repoOwner!, run.repoName!)).sha;
-    } catch {
+      return (await this.tokens.run(account, (token) => this.github.getDefaultBranchHead(token, run.repoOwner!, run.repoName!))).sha;
+    } catch (error) {
+      // CHAL-06: com o token recusado, tentar de novo não resolve; a tela pede a reconexão do GitHub.
+      if (error instanceof GithubTokenRevokedError) throw new DomainError(409, 'GITHUB_TOKEN_REVOKED', 'O GitHub recusou o token salvo; reconecte o GitHub');
       // Sem o SHA não há o que avaliar; o candidato tenta de novo, e nada foi gasto.
       throw new DomainError(503, 'SERVICE_UNAVAILABLE', 'GitHub indisponível');
     }
@@ -163,7 +165,7 @@ export class ChallengeService {
     // ATT-09/ATT-10: pausada, `status` segue o do desafio e o cliente decide pelo `paused`.
     const paused = attempt.status === 'PAUSED';
     const effectiveStatus = paused ? (attempt.pausedFrom ?? attempt.status) : attempt.status;
-    const base = { maxTries: 2, githubLogin: github?.login ?? null, pausedFrom: attempt.pausedFrom, paused: paused ? pausedInfo(attempt) : null, serverTime: now.toISOString() };
+    const base = { maxTries: 2, githubLogin: github?.login ?? null, githubTokenRevoked: github?.tokenRevokedAt != null, pausedFrom: attempt.pausedFrom, paused: paused ? pausedInfo(attempt) : null, serverTime: now.toISOString() };
     if (!run) {
       // Antes da etapa do desafio (ainda na teoria) não há o que mostrar; pausada na etapa do desafio, vale como não iniciado.
       if (effectiveStatus !== 'CHALLENGE') throw new DomainError(409, 'STAGE_NOT_AVAILABLE', 'Etapa ainda não liberada', { status: attempt.status });

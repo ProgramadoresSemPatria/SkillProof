@@ -1,15 +1,13 @@
-import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { transition } from '../attempts/domain/attempt-state';
 import { GithubService } from '../github/github.service';
-import { decryptToken } from '../github/token-crypto';
+import { GithubTokenRevokedError, GithubTokenService } from '../github/github-token.service';
 import { IntegrityService } from '../integrity/integrity.service';
 import { type AttemptJob, JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_CLOSE_QUEUE, DEADLINE_CHALLENGE_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnalysisService } from '../review/analysis.service';
 import type { Locale } from '../review/domain/review';
-import type { AppConfig } from '../config/config';
-import { APP_CONFIG } from '../config/config.module';
 import { concentration, finalShaOf } from './domain/close';
 import { EvaluateStepJob } from './evaluate-step.job';
 
@@ -30,10 +28,10 @@ export class CloseJob implements OnApplicationBootstrap {
     private readonly jobs: JobsService,
     private readonly prisma: PrismaService,
     private readonly github: GithubService,
+    private readonly tokens: GithubTokenService,
     private readonly evaluator: EvaluateStepJob,
     private readonly integrity: IntegrityService,
     private readonly analysis: AnalysisService,
-    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   async onApplicationBootstrap() {
@@ -83,16 +81,23 @@ export class CloseJob implements OnApplicationBootstrap {
   }
 
   /** INT-02: só sinaliza, nunca muda nota. Falha do GitHub não impede o encerramento: o sinal fica sem registrar, com alerta. */
-  private async signalConcentratedCommit(run: { id: string; attemptId: string; repoOwner: string | null; repoName: string | null; baseSha: string | null; attempt: { user: { github: { tokenEncrypted: Uint8Array } | null } } }, finalSha: string | null) {
+  private async signalConcentratedCommit(run: { id: string; attemptId: string; repoOwner: string | null; repoName: string | null; baseSha: string | null; attempt: { user: { github: { userId: string; tokenEncrypted: Uint8Array } | null } } }, finalSha: string | null) {
     const account = run.attempt.user.github;
     if (!finalSha || !run.repoOwner || !run.repoName || !run.baseSha || !account) return;
     try {
-      const token = decryptToken(account.tokenEncrypted, this.config.github.tokenKey);
-      const result = concentration(await this.github.commitLineCounts(token, run.repoOwner, run.repoName, run.baseSha, finalSha));
+      const { repoOwner, repoName, baseSha } = run;
+      const result = concentration(await this.tokens.run(account, (token) => this.github.commitLineCounts(token, repoOwner, repoName, baseSha, finalSha)));
       if (result.concentrated) await this.integrity.recordConcentratedCommit(run.attemptId, { sha: finalSha, percent: Math.round(result.percent) });
     } catch (error) {
       this.logger.warn(`INT-02 não calculado para ${run.id}: ${error instanceof Error ? error.message : String(error)}`);
-      await this.prisma.adminAlert.create({ data: { attemptId: run.attemptId, kind: 'GITHUB_UNAVAILABLE', message: 'Sinal de commit concentrado (INT-02) não calculado: GitHub indisponível' } });
+      const revoked = error instanceof GithubTokenRevokedError;
+      await this.prisma.adminAlert.create({
+        data: {
+          attemptId: run.attemptId,
+          kind: revoked ? error.alertKind : 'GITHUB_UNAVAILABLE',
+          message: `Sinal de commit concentrado (INT-02) não calculado: ${revoked ? 'o GitHub recusou o token do candidato' : 'GitHub indisponível'}`,
+        },
+      });
     }
   }
 }
