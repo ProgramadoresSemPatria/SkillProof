@@ -6,7 +6,7 @@ trilha (AD-009).
 ## Publicação
 
 ```bash
-templates/publish.sh ai-engineer   # e full-stack, data-engineer
+templates/publish.sh ai-engineer   # e full-stack, data-engineer, demo
 ```
 
 O script publica os arquivos versionados da pasta no `HEAD` em
@@ -20,6 +20,7 @@ mudam. Os templates de hoje:
 | AI Engineer | `matheuscostabeber/skillproof-template-ai-engineer` |
 | Full Stack | `matheuscostabeber/skillproof-template-full-stack` |
 | Data Engineer | `matheuscostabeber/skillproof-template-data-engineer` |
+| Demo (`DEMO_MODE=true`) | `<dono>/skillproof-template-demo` |
 
 ## Soluções de referência
 
@@ -218,3 +219,35 @@ O `.github/workflows/grade.yml` constrói as duas imagens e roda tudo sem rede:
 - `STEPS.md` com os marcadores trocados: `{{variant}}`, `{{seed}}`, `{{delimiter}}`,
   `{{decimalSeparator}}` e `{{dateFormat}}`. Os status válidos ficam só no
   `skillproof.config.json`.
+
+## `demo`
+
+Desafio do modo demo (DEMO-04): o mesmo para qualquer trilha, bem mais fácil, sem limite de
+tempo e sem modelo de linguagem. O conteúdo é `content/demo/`; o `DEMO_MODE=true` o escolhe e o
+repositório sai de `skillproof-template-demo`. O dono do template vem de
+`CHALLENGE_TEMPLATE_OWNER`.
+
+### Interface que o grader testa (HTTP, porta 8000)
+
+| Rota | Pedido | Resposta |
+|---|---|---|
+| `GET /health` | | `{"status":"ok"}` |
+| `POST /add` | `{"a","b"}` | `{"result"}` |
+| `POST /slugify` | `{"text"}` | `{"slug"}` |
+| `POST /stats` | `{"numbers"}` | `{"min","max","mean"}`; lista vazia: 400 |
+
+Uma etapa não implementada responde 501 `{"error":"NOT_IMPLEMENTED"}`.
+
+### Issue guiada
+
+Como no GitHub Skills, o repositório do candidato ganha uma issue **Desafio SkillProof**, só de
+orientação (a nota vem do run do `grade.yml` e do artefato, AD-003):
+
+- `.github/workflows/start.yml` abre a issue com a etapa 1 no primeiro push depois da
+  configuração da plataforma (no template, com `seed` `local`, não abre nada);
+- o job `feedback` do `grade.yml`, depois dos testes, comenta a tabela de resultado do SHA e,
+  quando uma etapa passa inteira, o texto da próxima;
+- a lógica fica em `.github/scripts/guide.js` (teste: `node --test grader/unit/guide.test.js`).
+
+O job `feedback` é o único com `issues: write`. Ele roda com `continue-on-error`, então um erro
+ali não muda a conclusão do run que a plataforma lê.
