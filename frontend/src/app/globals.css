@@ -133,7 +133,7 @@ html {
   --color-canvas: #e7e5ef;
   --color-sidebar: #edecf4;
   --color-line: #d2cfdf;
-  --color-card: #f4f3f9;
+  --color-card: #f8f7fc; /* o mais claro da página, mas não branco puro: cartões se destacam do fundo sem ofuscar */
   --color-card-border: #c9c5d9;
   --color-option: #dedbea;
   --color-chip: #d5d2e4;
