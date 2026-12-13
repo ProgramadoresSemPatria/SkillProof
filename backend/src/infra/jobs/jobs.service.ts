@@ -1,11 +1,8 @@
 import { Inject, Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
 import { PgBoss, type SendOptions } from 'pg-boss';
 import { APP_CONFIG } from '../config/config.module';
-import { DEFAULT_RETRY_DELAYS_SECONDS, type AppConfig } from '../config/config';
+import type { AppConfig } from '../config/config';
 import { PauseAttemptService } from './pause-attempt.service';
-
-// REV-06: 1 execução + 3 retries com backoff 2 s/8 s/32 s. O backoff do pg-boss é base 2 com jitter, por isso o reenvio é manual.
-export const RETRY_DELAYS_SECONDS = DEFAULT_RETRY_DELAYS_SECONDS;
 
 /** Job de uma tentativa: falhas externas esgotadas pausam a tentativa em vez de reprová-la. */
 export interface AttemptJob {
@@ -23,12 +20,15 @@ export class JobsService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(JobsService.name);
   private readonly boss: PgBoss;
   private readonly retryDelays: number[];
+  private readonly pollingIntervalSeconds: number;
 
   constructor(
     @Inject(APP_CONFIG) config: AppConfig,
     private readonly pauser: PauseAttemptService,
   ) {
+    // REV-06: o backoff do pg-boss é base 2 com jitter, por isso o reenvio com 2 s/8 s/32 s é manual.
     this.retryDelays = config.jobsRetryDelaysSeconds;
+    this.pollingIntervalSeconds = config.jobsPollingIntervalSeconds;
     this.boss = new PgBoss({ connectionString: config.jobsDatabaseUrl });
     this.boss.on('error', (error) => this.logger.error(error));
   }
@@ -51,8 +51,7 @@ export class JobsService implements OnModuleInit, OnApplicationShutdown {
     await this.boss.createQueue(queue, { retryLimit: 0 });
     // createQueue não altera fila existente; zera o retry nativo de filas criadas antes do reenvio manual.
     await this.boss.updateQueue(queue, { retryLimit: 0 });
-    const polling = options.pollingIntervalSeconds ? { pollingIntervalSeconds: options.pollingIntervalSeconds } : {};
-    await this.boss.work<T>(queue, polling, async ([job]) => {
+    await this.boss.work<T>(queue, { pollingIntervalSeconds: options.pollingIntervalSeconds ?? this.pollingIntervalSeconds }, async ([job]) => {
       if (!job) {
         return;
       }
