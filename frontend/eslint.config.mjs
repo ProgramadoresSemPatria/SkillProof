@@ -7,7 +7,8 @@ const config = [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...nextVitals,
-  globalIgnores(['.next/**', 'next-env.d.ts', 'src/lib/api/generated/**']),
+  // liquid-glass: código de terceiros copiado sem alterações.
+  globalIgnores(['.next/**', 'next-env.d.ts', 'src/lib/api/generated/**', 'src/components/liquid-glass/**']),
 ];
 
 export default config;
