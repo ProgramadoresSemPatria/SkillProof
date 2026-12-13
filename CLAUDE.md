@@ -25,6 +25,7 @@ lado em silêncio.
 ```
 frontend/                      Next.js: apresentação e design
 backend/                       NestJS: estado, regras e fila
+                               src/{features,common,infra} (AD-015)
 ai/                            FastAPI: sem estado e sem banco
 backend/contracts/             contrato HTTP da API
 ai/contracts/                  contrato HTTP do serviço de IA
