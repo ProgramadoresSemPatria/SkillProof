@@ -4,12 +4,12 @@ type LogoProps = {
 
 /**
  * Logo "Código aprovado" (design/exports/12-logo.png, opção C): os colchetes de `</>` em roxo,
- * com um check verde no lugar da barra, e o nome em branco. O tamanho segue o font-size.
+ * com um check verde no lugar da barra, e o nome na cor de texto do tema (branco no escuro). O tamanho segue o font-size.
  */
 export function Logo({ className = '' }: LogoProps) {
   return (
     <span
-      className={`inline-flex items-center gap-[0.35em] font-brand font-semibold tracking-[-0.035em] text-white ${className}`}
+      className={`inline-flex items-center gap-[0.35em] font-brand font-semibold tracking-[-0.035em] text-fg ${className}`}
     >
       <svg viewBox="0 0 100 60" className="h-[0.9em] w-auto" aria-hidden="true" focusable="false">
         <path

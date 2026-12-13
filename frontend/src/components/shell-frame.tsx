@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { CloseIcon, MenuIcon } from './icons';
 import { LogoutButton } from './logout-button';
+import { ThemeToggle } from './theme-toggle';
 
 interface ShellFrameProps {
   /** Link com a logo: fica no topo do menu e, no celular, também na barra do topo. */
@@ -98,6 +99,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-17 shrink-0 items-center gap-2 border-b border-line px-2 md:px-8">
           <div className="md:hidden">{brand}</div>
+          <ThemeToggle className="ml-auto" />
           <button
             ref={openButton}
             type="button"
@@ -105,7 +107,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
             aria-label={t('openMenu')}
             aria-expanded={open}
             aria-controls={menuId}
-            className="ml-auto flex size-10 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
+            className="flex size-10 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
           >
             <MenuIcon />
           </button>
