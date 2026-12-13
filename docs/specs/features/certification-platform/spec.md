@@ -400,7 +400,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Approved**: 2026-12-13 (SHARE-01, SHARE-03) - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)"
 
-**Nota (2026-12-13):** a ajuda oficial do LinkedIn (https://www.linkedin.com/help/linkedin/answer/a528030) diz que o "Add to Profile" passou a usar uma URL estática e não preenche mais os dados do certificado. Os parâmetros da URL (`startTask=CERTIFICATION_NAME`, `name`, `organizationName`, `issueYear`, `issueMonth`, `expirationYear`, `expirationMonth`, `certUrl`, `certId`) são os do formato antigo e não foram confirmados numa documentação atual: o LinkedIn pode preencher ou ignorar. Por isso os dados também aparecem na tela para copiar.
+**Nota (2026-12-13):** a ajuda oficial do LinkedIn (https://www.linkedin.com/help/linkedin/answer/a528030) diz que o "Add to Profile" passou a usar uma URL estática e não preenche mais os dados do certificado. Os parâmetros da URL (`startTask=CERTIFICATION_NAME`, `name`, `organizationName`, `issueYear`, `issueMonth`, `expirationYear`, `expirationMonth`, `certUrl`, `certId`) são os do formato antigo e não aparecem numa documentação atual. Teste manual em 2026-12-13, logado no LinkedIn: o formulário "Adicionar licença ou certificação" abriu com nome, organização emissora, mês e ano de emissão e de expiração, código e URL da credencial preenchidos. A ajuda segue dizendo o contrário, por isso os dados continuam na tela para copiar, caso o LinkedIn mude.
 
 ---
 
