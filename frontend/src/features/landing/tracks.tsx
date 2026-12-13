@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { Container, LEAD, SECTION_TITLE, SectionLabel } from './ui';
 
 /** As três roles da spec (ATT-01). A escolha da trilha acontece depois do login, em /tracks. */
@@ -24,41 +25,38 @@ export function Tracks() {
         </div>
         <ul data-cards="" className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {TRACKS.map((track) => (
-            <li
-              key={track.key}
-              className={`flex flex-col gap-[22px] rounded-card border bg-card p-7 sm:p-8 ${
-                track.featured ? 'border-purple' : 'border-card-border'
-              }`}
-            >
-              <div className="flex min-h-[26px] items-center justify-between gap-3">
-                <span className="font-mono text-[0.8125rem] text-fg-muted">{t('role')}</span>
-                {track.featured ? (
-                  <span className="rounded-full bg-purple-soft px-2.5 py-1 text-caption font-semibold text-lilac">
-                    {t('featured')}
-                  </span>
-                ) : null}
-              </div>
-              <h3 className="font-display text-[1.875rem] leading-tight font-semibold tracking-[-0.015em] text-fg">
-                {track.name}
-              </h3>
-              <ul className="flex flex-wrap gap-2">
-                {track.topics.map((topic) => (
-                  <li
-                    key={topic}
-                    className="rounded-full border border-card-border px-3 py-1.5 text-[0.8125rem] text-fg-muted"
-                  >
-                    {t(`topics.${track.key}.${topic}`)}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href="/signup"
-                className="mt-auto text-[0.9375rem] font-semibold text-lilac transition-colors hover:text-lilac-soft"
-              >
-                {t('cta')}
-                <span className="sr-only">: {track.name}</span>
-                <span aria-hidden="true"> →</span>
-              </Link>
+            <li key={track.key}>
+              <GlassCard className={`flex h-full flex-col gap-[22px] rounded-card p-7 sm:p-8 ${track.featured ? 'border border-purple' : ''}`}>
+                <div className="flex min-h-[26px] items-center justify-between gap-3">
+                  <span className="font-mono text-[0.8125rem] text-fg-muted">{t('role')}</span>
+                  {track.featured ? (
+                    <span className="rounded-full bg-purple-soft px-2.5 py-1 text-caption font-semibold text-lilac">
+                      {t('featured')}
+                    </span>
+                  ) : null}
+                </div>
+                <h3 className="font-display text-[1.875rem] leading-tight font-semibold tracking-[-0.015em] text-fg">
+                  {track.name}
+                </h3>
+                <ul className="flex flex-wrap gap-2">
+                  {track.topics.map((topic) => (
+                    <li
+                      key={topic}
+                      className="rounded-full border border-card-border px-3 py-1.5 text-[0.8125rem] text-fg-muted"
+                    >
+                      {t(`topics.${track.key}.${topic}`)}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/signup"
+                  className="mt-auto text-[0.9375rem] font-semibold text-lilac transition-colors hover:text-lilac-soft"
+                >
+                  {t('cta')}
+                  <span className="sr-only">: {track.name}</span>
+                  <span aria-hidden="true"> →</span>
+                </Link>
+              </GlassCard>
             </li>
           ))}
         </ul>

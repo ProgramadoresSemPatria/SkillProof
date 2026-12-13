@@ -129,6 +129,12 @@ describe('página inicial', () => {
     expect(screen.queryByText(/4 minutos por resposta/)).not.toBeInTheDocument();
   });
 
+  it('DEMO-01 sem limite de tempo, a faixa diz "sem limite" em vez de um prazo de dias', async () => {
+    await renderHomeFor('pt-BR,pt;q=0.9', { ...DEMO_CONFIG, timing: { ...DEMO_CONFIG.timing, challengeSeconds: 365 * 86400 } });
+    expect(screen.getByText('sem limite de tempo no code challenge, num repositório seu')).toBeInTheDocument();
+    expect(screen.queryByText('365 d')).not.toBeInTheDocument();
+  });
+
   it('não promete que falha técnica pausa durante o code challenge', async () => {
     await renderHomeFor('pt-BR,pt;q=0.9');
     expect(screen.getByText('Falha técnica não tira nota')).toBeInTheDocument();

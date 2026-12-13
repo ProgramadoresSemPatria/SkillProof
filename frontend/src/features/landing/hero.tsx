@@ -1,9 +1,8 @@
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { PRIMARY_BUTTON } from '@/features/challenge/styles';
 import type { LandingFacts } from './facts';
 import { HeroDefenseFrame } from './frames';
+import { StartButton } from './start-button';
 import { ArrowIcon, Container } from './ui';
 import { VerifyDisclosure } from './verify-disclosure';
 
@@ -33,10 +32,10 @@ export function Hero({ facts }: { facts: LandingFacts }) {
           </p>
           {/* `relative z-10`: o campo do código abre por cima da tela ao lado, mesmo com as duas animadas. */}
           <div className={`${ENTER} relative z-10 flex flex-wrap items-start gap-3 pt-1 [animation-delay:300ms]`}>
-            <Link href="/signup" className={PRIMARY_BUTTON}>
+            <StartButton>
               {t('actions.start')}
               <ArrowIcon />
-            </Link>
+            </StartButton>
             <VerifyDisclosure label={t('actions.verify')} />
           </div>
         </div>

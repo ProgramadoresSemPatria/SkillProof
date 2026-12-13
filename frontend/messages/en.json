@@ -38,6 +38,10 @@
         "value": "{duration}",
         "label": "of coding challenge, in a repository of yours"
       },
+      "challengeUnlimited": {
+        "value": "∞",
+        "label": "no time limit on the coding challenge, in a repository of yours"
+      },
       "questions": {
         "value": "{count}",
         "label": "questions about your own code"

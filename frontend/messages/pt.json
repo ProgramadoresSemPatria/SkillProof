@@ -38,6 +38,10 @@
         "value": "{duration}",
         "label": "de code challenge, num repositório seu"
       },
+      "challengeUnlimited": {
+        "value": "∞",
+        "label": "sem limite de tempo no code challenge, num repositório seu"
+      },
       "questions": {
         "value": "{count}",
         "label": "perguntas sobre o seu próprio código"
