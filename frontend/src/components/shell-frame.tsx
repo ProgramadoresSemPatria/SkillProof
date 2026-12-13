@@ -61,7 +61,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
 
   return (
     <div className="relative isolate min-h-dvh md:flex">
-      <AmbientAura />
+      <AmbientAura calm />
       <a
         href={`#${MAIN_ID}`}
         onClick={focusMain}

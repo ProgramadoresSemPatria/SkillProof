@@ -20,10 +20,10 @@ function LoginScreen({ next }: { next: string }) {
 
   return (
     <div className="relative isolate min-h-dvh">
-      <AmbientAura />
+      <AmbientAura calm />
       <PublicHeader prompt={t('noAccount')} actionLabel={t('signup')} actionHref="/signup" />
       <main className="mx-auto w-[28.75rem] max-w-full px-4 pt-8 pb-16 sm:px-0 sm:pt-[4.625rem]">
-        <GlassCard {...GLASS} className="rounded-card p-6 sm:p-9">
+        <GlassCard {...GLASS} live className="rounded-card p-6 sm:p-9">
           <h1 className="mb-[1.125rem] font-title text-[1.875rem] leading-9 font-bold">{t('title')}</h1>
           <LoginForm next={next} />
         </GlassCard>
