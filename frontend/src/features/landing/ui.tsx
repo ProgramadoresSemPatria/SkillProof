@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 
 /**
  * Peças comuns da landing. Os títulos usam a serifa
@@ -63,15 +64,15 @@ type ProductFrameProps = {
 /** Moldura das telas do produto: barra com título e etiqueta, conteúdo abaixo. */
 export function ProductFrame({ title, tag, children }: ProductFrameProps) {
   return (
-    <figure className="overflow-hidden rounded-card border border-card-border bg-card">
-      <figcaption className="flex items-center justify-between gap-3 border-b border-card-border px-[18px] py-3">
+    <GlassCard role="group" aria-label={title} className="overflow-hidden rounded-card">
+      <div className="flex items-center justify-between gap-3 border-b border-card-border px-[18px] py-3">
         <span className="text-[0.8125rem] text-fg-muted">{title}</span>
         {tag ? (
           <span className="shrink-0 rounded-md bg-option px-2 py-[3px] font-mono text-[0.6875rem] whitespace-nowrap text-fg-muted">{tag}</span>
         ) : null}
-      </figcaption>
+      </div>
       {children}
-    </figure>
+    </GlassCard>
   );
 }
 
