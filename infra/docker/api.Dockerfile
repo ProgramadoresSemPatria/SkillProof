@@ -18,7 +18,12 @@ RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile
 COPY backend/tsconfig.json backend/tsconfig.build.json ./
 COPY backend/src src
 RUN pnpm exec prisma generate && pnpm build
+
+# Com as dev deps (prisma, tsx): o docker-compose usa este estágio para migrar o banco e rodar o content:sync.
+FROM build AS tools
+
 # Só as dependências de produção; o client do Prisma já gerado é copiado junto.
+FROM build AS prod
 RUN pnpm prune --prod
 
 FROM node:22-bookworm-slim
@@ -26,7 +31,7 @@ ENV NODE_ENV=production
 # O engine do Prisma precisa do openssl, que a imagem slim não traz.
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=build /repo/backend/node_modules node_modules
+COPY --from=prod /repo/backend/node_modules node_modules
 COPY --from=build /repo/backend/dist dist
 COPY --from=build /repo/backend/package.json package.json
 COPY backend/assets assets

@@ -1,0 +1,99 @@
+# Sobe tudo com `docker compose up --build`: migrate -> ai -> api -> web, todos na rede `skillproof`.
+# O banco é o Neon (sem Postgres local): defina DATABASE_URL (pooler, com `?sslmode=require&pgbouncer=true`) e
+# DATABASE_URL_UNPOOLED (conexão direta, só `?sslmode=require`) num `.env` da raiz. Sem elas o compose nem inicia.
+# Web em http://localhost:3000, API em http://localhost:3001. Também no `.env` da raiz, opcionais:
+# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, ANTHROPIC_API_KEY, DEMO_MODE...; os demais padrões são os de dev do backend/.env.example.
+# Os content/*/questions.yaml (com o gabarito, fora do git) precisam existir na pasta `content/` para o sync.
+name: skillproof
+
+x-db: &db
+  DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL (Neon, pooler) no .env da raiz}
+  DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED:?defina DATABASE_URL_UNPOOLED (Neon, conexão direta) no .env da raiz}
+
+services:
+  # Roda uma vez e sai: aplica as migrations e grava as questões. A api só sobe se ele terminar sem erro.
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: tools
+    command: sh -c "pnpm exec prisma migrate deploy && pnpm content:sync /content"
+    environment: *db
+    volumes:
+      - ./content:/content:ro
+    networks: [skillproof]
+
+  ai:
+    build:
+      context: .
+      dockerfile: infra/docker/ai.Dockerfile
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      REVIEW_MODEL: ${REVIEW_MODEL:-claude-haiku-5-5}
+      INTERVIEW_MODEL: ${INTERVIEW_MODEL:-claude-haiku-5-5}
+      EVALUATE_MODEL: ${EVALUATE_MODEL:-claude-haiku-5-5}
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [skillproof]
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      <<: *db
+      # A imagem tem NODE_ENV=production, que recusa as chaves de dev e o cookie sem Secure; aqui é dev local.
+      NODE_ENV: development
+      PORT: 3001
+      DEMO_MODE: ${DEMO_MODE:-false}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-troque-em-producao}
+      FRONTEND_ORIGIN: http://localhost:3000
+      COOKIE_SECURE: 'false'
+      TRUST_PROXY: 0
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-troque-pelo-client-id-do-oauth-app}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-troque-pelo-client-secret-do-oauth-app}
+      GITHUB_CALLBACK_URL: http://localhost:3000/api/v1/github/callback
+      GITHUB_TOKEN_KEY: ${GITHUB_TOKEN_KEY:-ZGV2LWtleS1kZXYta2V5LWRldi1rZXktZGV2LWtleSE=}
+      AI_SERVICE_URL: http://ai:8000
+      LLM_COST_CEILING_USD: ${LLM_COST_CEILING_USD:-0.15}
+      CHALLENGE_TEMPLATE_OWNER: ${CHALLENGE_TEMPLATE_OWNER:-matheuscostabeber}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:3001}
+      CERT_SIGNING_KEY: ${CERT_SIGNING_KEY:-MC4CAQAwBQYDK2VwBCIEIO9eaGTEv0IJRWBZeco1E6xWFneqQI6nGV3pa8vyCWtI}
+      CERT_SIGNING_KEY_ID: ${CERT_SIGNING_KEY_ID:-skp-dev}
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3001/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    ports:
+      - '127.0.0.1:3001:3001'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      ai:
+        condition: service_healthy
+    networks: [skillproof]
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        API_URL: http://api:3001
+    environment:
+      API_URL: http://api:3001
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [skillproof]
+
+networks:
+  skillproof:
