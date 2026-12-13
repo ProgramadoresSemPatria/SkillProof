@@ -10,10 +10,12 @@ import hashlib
 import json
 import re
 import unicodedata
-from typing import Annotated
+from enum import StrEnum
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
+from pydantic.json_schema import SkipJsonSchema
 
 from app.dependencies import get_llm, interview_model
 from app.errors import ERROR_RESPONSES
@@ -28,9 +30,29 @@ QUESTION_MAX_OUTPUT_TOKENS = 1_000
 # ------------------------------------------------------------------ contrato
 
 
+class DefenseQuestionKind(StrEnum):
+    """Tipo da pergunta (DEF-15)."""
+
+    TRACE = "TRACE"
+    EDGE_CASE = "EDGE_CASE"
+    DECISION = "DECISION"
+    OTHER = "OTHER"
+
+
+def _no_default(schema: dict[str, Any]) -> None:
+    schema.pop("default", None)
+
+
 class DefenseTurn(CamelModel):
     question: str
     answer: str
+    # Opcionais: turnos gravados antes do DEF-15 não têm os três campos. O `default` fica fora
+    # do schema publicado: o cliente TypeScript gerado marcaria o campo como obrigatório.
+    anchor: LineRange | SkipJsonSchema[None] = Field(default=None, json_schema_extra=_no_default)
+    kind: DefenseQuestionKind = Field(
+        default=DefenseQuestionKind.OTHER, json_schema_extra=_no_default
+    )
+    follow_up: bool = Field(default=False, json_schema_extra=_no_default)
 
 
 class DefenseQuestionRequest(CamelModel):
@@ -51,14 +73,18 @@ class Anchor(LineRange):
 class DefenseQuestionResponse(CamelModel):
     question: str
     anchor: Anchor
+    kind: DefenseQuestionKind
+    follow_up: bool
     usage: Usage
 
 
 class QuestionOutput(CamelModel):
-    """O que o Claude gera: a pergunta e a âncora, sem `snippet` nem `usage`."""
+    """O que o Claude gera: pergunta, âncora, tipo e insistência, sem `snippet` nem `usage`."""
 
     question: str
     anchor: LineRange
+    kind: DefenseQuestionKind
+    follow_up: bool
 
 
 # -------------------------------------------------------------------- prompt
@@ -170,6 +196,8 @@ def _build_response(
             end_line=output.anchor.end_line,
             snippet=snippet,
         ),
+        kind=output.kind,
+        follow_up=output.follow_up,
         usage=usage,
     )
 

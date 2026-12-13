@@ -124,6 +124,10 @@ paths:
         Uma pergunta igual a uma do `history` ou de `previousQuestions`, ignorando espaços,
         quebras de linha e maiúsculas, é recusada com 502 `LLM_INVALID_OUTPUT` e cai no retry.
         Uma pergunta nova sobre o mesmo trecho é aceita.
+        Cada pergunta sai com o tipo (`kind`, DEF-15) e com `followUp` quando insiste no trecho
+        da pergunta anterior (DEF-16). O `backend` grava os dois no turno e os devolve no
+        `history`, junto com a `anchor`. Os três campos são opcionais no `history`: um turno sem
+        eles conta como `OTHER` e sem insistência.
       requestBody:
         required: true
         content:
@@ -534,6 +538,14 @@ components:
               answer:
                 type: string
                 description: Vazia quando o tempo acabou (DEF-06)
+              anchor:
+                $ref: '#/components/schemas/LineRange'
+                description: Trecho que a pergunta citou, para conferir a insistência (DEF-16)
+              kind:
+                $ref: '#/components/schemas/DefenseQuestionKind'
+              followUp:
+                type: boolean
+                description: A pergunta insistiu no trecho da anterior (DEF-16)
         previousQuestions:
           type: array
           description: Perguntas da tentativa anterior da defesa, para não repetir (DEF-12). Vazio na 1ª.
@@ -547,13 +559,26 @@ components:
           minimum: 1
           description: 6, ou 3 no modo demo
 
+    DefenseQuestionKind:
+      type: string
+      description: |
+        Tipo da pergunta da defesa (DEF-15): `TRACE` rastrear a execução de um trecho para uma
+        entrada dada; `EDGE_CASE` contrafactual ou caso de borda; `DECISION` decisão e alternativa
+        descartada; `OTHER` qualquer outra.
+      enum: [TRACE, EDGE_CASE, DECISION, OTHER]
+
     DefenseQuestionResponse:
       type: object
-      required: [question, anchor, usage]
+      required: [question, anchor, kind, followUp, usage]
       properties:
         question: { type: string }
         anchor:
           $ref: '#/components/schemas/Anchor'
+        kind:
+          $ref: '#/components/schemas/DefenseQuestionKind'
+        followUp:
+          type: boolean
+          description: A pergunta volta ao trecho da anterior, pedindo algo concreto (DEF-16)
         usage:
           $ref: '#/components/schemas/Usage'
 
@@ -759,6 +784,8 @@ components:
           startLine: 3
           endLine: 6
           snippet: "def retrieve(query: str, k: int = 4) -> list[Chunk]:\n    vec = embed(query)\n    hits = index.search(vec, k=k)\n    return [h for h in hits if h.score >= 0.72]"
+        kind: EDGE_CASE
+        followUp: false
         usage:
           inputTokens: 17900
           outputTokens: 140

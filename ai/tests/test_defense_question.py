@@ -1,10 +1,14 @@
-"""T46: `POST /v1/defense/question` (DEF-04, DEF-12). Casos tirados do exemplo do contrato."""
+"""T46, T96: `POST /v1/defense/question` (DEF-04, DEF-12, DEF-15, DEF-16).
+
+Casos tirados do exemplo do contrato.
+"""
 
 from collections.abc import Iterator
 from copy import deepcopy
 from typing import Any
 
 import pytest
+from anthropic import transform_schema
 from fastapi.testclient import TestClient
 
 from app.defense_question import DefenseQuestionRequest, generate_question
@@ -30,9 +34,15 @@ USAGE = LLMUsage(
 
 
 def model_output(**changes: Any) -> dict[str, Any]:
-    """O que o Claude gera: a pergunta e a âncora sem `snippet` (o código copia o trecho)."""
+    """O que o Claude gera: pergunta, tipo, insistência e âncora sem `snippet` (o código copia)."""
     anchor = {k: v for k, v in RESPONSE_EXAMPLE["anchor"].items() if k != "snippet"}
-    return {"question": RESPONSE_EXAMPLE["question"], "anchor": anchor, **changes}
+    return {
+        "question": RESPONSE_EXAMPLE["question"],
+        "anchor": anchor,
+        "kind": RESPONSE_EXAMPLE["kind"],
+        "followUp": RESPONSE_EXAMPLE["followUp"],
+        **changes,
+    }
 
 
 def question_request(**changes: Any) -> DefenseQuestionRequest:
@@ -105,6 +115,34 @@ async def test_def_04_pergunta_vazia_e_saida_invalida() -> None:
         await generate_question(fake(model_output(question="  ")), question_request(), model=MODEL)
 
     assert error.value.code == "LLM_INVALID_OUTPUT"
+
+
+# ------------------------------------- DEF-15, DEF-16: tipo e insistência (T96)
+
+
+async def test_def_15_kind_e_follow_up_gerados_pelo_modelo_saem_na_resposta() -> None:
+    output = model_output(kind="TRACE", followUp=False)
+
+    response = await generate_question(fake(output), question_request(), model=MODEL)
+
+    dumped = response.model_dump(by_alias=True)
+    assert dumped["kind"] == "TRACE"
+    assert dumped["followUp"] is False
+
+
+async def test_def_15_o_schema_pedido_ao_claude_exige_kind_e_follow_up() -> None:
+    llm = fake()
+
+    await generate_question(llm, question_request(), model=MODEL)
+
+    schema = transform_schema(llm.calls[0].output_type)
+    assert {"question", "anchor", "kind", "followUp"} <= set(schema["required"])
+    assert schema["$defs"]["DefenseQuestionKind"]["enum"] == [
+        "TRACE",
+        "EDGE_CASE",
+        "DECISION",
+        "OTHER",
+    ]
 
 
 # ------------------------------------------------- DEF-12: sem repetir pergunta (#95)
@@ -313,6 +351,41 @@ def test_def_04_200_devolve_a_resposta_do_contrato_em_camel_case(client: TestCli
 
     assert response.status_code == 200
     assert response.json() == RESPONSE_EXAMPLE
+
+
+def test_def_15_historico_sem_anchor_kind_e_follow_up_continua_aceito(client: TestClient) -> None:
+    use_llm(fake())
+    body = deepcopy(REQUEST_EXAMPLE)
+    body["history"] = [{"question": t["question"], "answer": t["answer"]} for t in body["history"]]
+
+    response = client.post("/v1/defense/question", json=body)
+
+    assert response.status_code == 200
+    assert response.json() == RESPONSE_EXAMPLE
+
+
+def test_def_16_historico_com_anchor_kind_e_follow_up_e_aceito(client: TestClient) -> None:
+    use_llm(fake())
+    body = deepcopy(REQUEST_EXAMPLE)
+    body["history"][0].update(
+        anchor={"path": "src/retriever.py", "startLine": 3, "endLine": 6},
+        kind="DECISION",
+        followUp=False,
+    )
+
+    response = client.post("/v1/defense/question", json=body)
+
+    assert response.status_code == 200
+
+
+def test_def_15_kind_fora_do_enum_no_historico_e_422(client: TestClient) -> None:
+    use_llm(fake())
+    body = deepcopy(REQUEST_EXAMPLE)
+    body["history"][0]["kind"] = "QUIZ"
+
+    response = client.post("/v1/defense/question", json=body)
+
+    assert response.status_code == 422
 
 
 def test_def_04_o_modelo_vem_de_interview_model(

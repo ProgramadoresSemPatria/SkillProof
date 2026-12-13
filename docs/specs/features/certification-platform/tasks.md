@@ -2331,9 +2331,9 @@ T98 → T100
 
 **Done when**:
 
-- [ ] O teste de contrato passa com os campos novos; a resposta do exemplo sai igual ao exemplo, com `kind` e `followUp`
-- [ ] Pedido sem `anchor`, `kind` e `followUp` no `history` continua aceito (API antiga)
-- [ ] Gate passa: `cd ai && uv run pytest` (182 testes antes; nenhum removido)
+- [x] O teste de contrato passa com os campos novos; a resposta do exemplo sai igual ao exemplo, com `kind` e `followUp`
+- [x] Pedido sem `anchor`, `kind` e `followUp` no `history` continua aceito (API antiga)
+- [x] Gate passa: `cd ai && uv run pytest` (182 testes antes, 187 depois; nenhum removido)
 
 **Tests**: unit
 **Gate**: quick
