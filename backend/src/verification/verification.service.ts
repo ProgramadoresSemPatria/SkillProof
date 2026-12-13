@@ -9,7 +9,7 @@ import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { type Locale, isStoredReviewCriteria } from '../review/domain/review';
-import { type ChallengeContent, loadChallengeContent } from '../review/challenge-content';
+import { type ChallengeContent, loadRunContent } from '../review/challenge-content';
 import { buildEvidence } from './domain/evidence';
 
 const PUBLIC_KEY_URL = '/.well-known/skillproof-signing-key';
@@ -24,9 +24,9 @@ export class VerificationService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  private content(track: Parameters<typeof loadChallengeContent>[0]): ChallengeContent | null {
+  private content(track: Parameters<typeof loadRunContent>[0], repoName: string | null): ChallengeContent | null {
     try {
-      return loadChallengeContent(track, this.config.demoMode);
+      return loadRunContent(track, repoName, this.config.demoMode);
     } catch (error) {
       this.logger.warn(`Sem conteúdo do desafio para ${track}: ${error instanceof Error ? error.message : String(error)}`);
       return null;
@@ -58,14 +58,14 @@ export class VerificationService {
     };
   }
 
-  private async evidence(attemptId: string, track: Parameters<typeof loadChallengeContent>[0], locale: Locale) {
+  private async evidence(attemptId: string, track: Parameters<typeof loadRunContent>[0], locale: Locale) {
     const [attempt, theory, run, defense, timeline] = await Promise.all([
       this.prisma.attempt.findUniqueOrThrow({ where: { id: attemptId }, select: { theoryScore: true, challengeScore: true, defenseScore: true } }),
       this.prisma.theorySession.findFirst({ where: { attemptId, finishedAt: { not: null } }, orderBy: { tryNumber: 'desc' }, select: { answers: true, questions: true } }),
       this.prisma.challengeRun.findFirst({
         where: { attemptId, review: { isNot: null } },
         orderBy: { tryNumber: 'desc' },
-        select: { repoUrl: true, finalSha: true, review: true, submissions: { select: { step: true, status: true, testResults: true, createdAt: true } } },
+        select: { repoUrl: true, repoName: true, finalSha: true, review: true, submissions: { select: { step: true, status: true, testResults: true, createdAt: true } } },
       }),
       this.prisma.defenseSession.findFirst({ where: { attemptId, evaluation: { not: Prisma.DbNull } }, orderBy: { tryNumber: 'desc' }, select: { evaluation: true, turns: true } }),
       this.prisma.timelineEvent.findMany({ where: { attemptId }, select: { kind: true, at: true, data: true } }),
@@ -94,7 +94,7 @@ export class VerificationService {
       this.logger.error({ event: 'verification_evidence_corrupted', attemptId, corrupted });
       return null;
     }
-    const content = this.content(track);
+    const content = this.content(track, run.repoName);
     return buildEvidence(
       {
         scores: { theory: attempt.theoryScore, challenge: attempt.challengeScore, defense: attempt.defenseScore },

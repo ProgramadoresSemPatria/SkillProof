@@ -10,7 +10,7 @@ import { APP_CONFIG } from '../config/config.module';
 import { JobsService } from '../jobs/jobs.service';
 import { CHALLENGE_CLOSE_QUEUE, CHALLENGE_EVALUATE_STEP_QUEUE, CHALLENGE_PIPELINE_TIMEOUT_QUEUE, CHALLENGE_PROVISION_QUEUE } from '../jobs/queues';
 import { PrismaService } from '../prisma/prisma.service';
-import { loadChallengeContent, statementFor } from '../review/challenge-content';
+import { loadChallengeContent, loadRunContent, statementFor } from '../review/challenge-content';
 import { decodeProvisionError, fillSteps, pickVariant, seedFrom } from './domain/provision';
 import { PASS_MARK, POINTS_PER_STEP } from '../results/domain/scores';
 import { isPipelineView, pipelineOf } from './domain/pipeline';
@@ -180,7 +180,7 @@ export class ChallengeService {
       run.closedAt ? this.prisma.timelineEvent.findFirst({ where: { attemptId: attempt.id, kind: 'CHALLENGE_CLOSED', at: run.closedAt } }) : null,
     ]);
     const status = challengeStatus({ ...run, attemptStatus: effectiveStatus, challengeScore: attempt.challengeScore }, PASS_MARK);
-    const content = loadChallengeContent(attempt.track, this.config.demoMode);
+    const content = loadRunContent(attempt.track, run.repoName, this.config.demoMode);
     const variant = pickVariant(run.seed, content.variants);
     const steps = content.steps.map((step) => {
       const own = submissions.filter((s) => s.step === step.number);

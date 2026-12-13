@@ -32,6 +32,14 @@ export function loadChallengeContent(track: Track, demoMode = false, dir = CONTE
   return content;
 }
 
+/**
+ * Conteúdo do desafio de uma tentativa. O repositório já criado diz qual foi (`skillproof-demo-…`), então ligar ou
+ * desligar o `DEMO_MODE` não troca o desafio de quem já começou; sem repositório, vale o modo atual.
+ */
+export function loadRunContent(track: Track, repoName: string | null, demoMode: boolean): ChallengeContent {
+  return loadChallengeContent(track, repoName ? repoName.startsWith(`skillproof-${DEMO_DIR}-`) : demoMode);
+}
+
 // O conteúdo só muda num deploy, e o estado do desafio é consultado várias vezes por minuto.
 const cache = new Map<string, ChallengeContent>();
 
