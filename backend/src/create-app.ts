@@ -9,6 +9,7 @@ import type { AppConfig } from './infra/config/config';
 import { APP_CONFIG } from './infra/config/config.module';
 import { ProblemDetailsFilter } from './common/filters/problem-details.filter';
 import { officialContract } from './common/openapi-contract';
+import { securityHeaders } from './common/security-headers';
 import { swaggerSubmitMethods } from './infra/config/domain/swagger-read-only';
 
 export async function createApp() {
@@ -21,13 +22,7 @@ export async function createApp() {
     ],
   });
   app.use(cookieParser());
-  // Cabeçalhos baratos que valem para toda resposta da API (sem CSP: o Swagger usa script inline).
-  app.use((_req: unknown, res: { setHeader(name: string, value: string): void }, next: () => void) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    next();
-  });
+  app.use(securityHeaders);
   app.useGlobalFilters(new ProblemDetailsFilter());
 
   const config = app.get<AppConfig>(APP_CONFIG);
