@@ -19,7 +19,7 @@
 ![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)
 ![uv](https://img.shields.io/badge/uv-Python-DE5FE9?logo=uv&logoColor=white)
 
-**Estado:** a jornada inteira roda no backend: cadastro, sessão, vínculo com o GitHub, teoria, desafio de código (repositório do candidato, webhook e nota do `grade.yml`), análise, defesa, resultado, certificado, verificação pública e painel do admin. Ainda **planejados**: exportar o certificado como Open Badges 3.0 (AD-013) e o deploy (Azure Container Apps e Neon). Veja [Estado das rotas](#estado-das-rotas).
+**Estado:** a jornada inteira roda no backend: cadastro, sessão, vínculo com o GitHub, teoria, desafio de código (repositório do candidato, webhook e nota do `grade.yml`), análise, defesa, resultado, certificado, verificação pública e painel do admin; todas as rotas do [contrato da API](backend/contracts/api.openapi.yaml) têm controller no Nest. Ainda **planejados**: exportar o certificado como Open Badges 3.0 (AD-013) e o deploy (Azure Container Apps e Neon).
 
 <details>
 <summary>Sumário</summary>
@@ -39,12 +39,6 @@
   - [Backend de verdade](#backend-de-verdade)
   - [Serviço de IA](#serviço-de-ia)
   - [Admin e certificado de demonstração](#admin-e-certificado-de-demonstração)
-- [Usar a API](#usar-a-api)
-  - [Criar conta e abrir sessão](#criar-conta-e-abrir-sessão)
-  - [Começar uma tentativa](#começar-uma-tentativa)
-  - [Verificar um certificado](#verificar-um-certificado)
-  - [Chamar o serviço de IA](#chamar-o-serviço-de-ia)
-- [Estado das rotas](#estado-das-rotas)
 - [Testes e CI](#testes-e-ci)
 - [Regras do projeto](#regras-do-projeto)
 - [Documentação](#documentação)
@@ -213,17 +207,32 @@ sequenceDiagram
     C->>W: escolhe a trilha
     W->>A: POST /v1/attempts
     A->>Q: agenda o prazo de cada questão
-    C->>A: responde a teoria (uma por vez)
-    Note over C,G: desafio: push no repositório do candidato, 3 etapas
-    G-->>A: webhook + run do grade.yml no SHA
+    A-->>W: tentativa criada (THEORY)
+    W-->>C: primeira questão
+    loop 15 questões
+        C->>A: responde a questão
+        A-->>C: próxima questão ou, na última, a nota da teoria
+    end
+
+    C->>A: vincula o GitHub (OAuth)
+    A->>G: cria o repositório do template com o token do candidato e instala o webhook
+    C->>G: push da etapa (3 etapas)
+    G->>G: roda o grade.yml no SHA
+    G-->>A: webhook de push
+    A->>G: lê o run do grade.yml e o artefato skillproof-results no SHA
+    G-->>A: resultado dos testes
     A->>Q: analysis.run
     Q->>I: POST /v1/review (código, testes, rubrica)
     I-->>A: nota 0-40, citações, pontos de investigação
-    loop 6 perguntas
+
+    loop 6 perguntas (3 no modo demo)
         A->>I: POST /v1/defense/question
+        I-->>A: pergunta
+        A-->>C: mostra a pergunta
         C->>A: POST /v1/attempts/current/defense/answer
     end
     A->>I: POST /v1/defense/evaluate
+    I-->>A: notas por critério
     A->>Q: results.finalize e certificates.issue
     A-->>C: certificado assinado e /verify/{código}
 ```
@@ -264,7 +273,7 @@ Abra <http://localhost:3000>. Para escolher o exemplo, mande o header `Prefer: e
 
 ```bash
 cd backend
-cp -n .env.example .env                  # variáveis em "Variáveis de ambiente do backend"
+cp -n .env.example .env                  # as variáveis estão comentadas no .env.example
 docker compose up -d postgres-dev
 pnpm exec prisma migrate deploy          # com o Postgres aceitando conexões na 5432
 pnpm content:sync                        # carrega o conteúdo (veja abaixo)
@@ -296,28 +305,6 @@ pnpm seed:demo-certificate                                                    # 
 ```
 
 O segundo comando cria uma pessoa fictícia aprovada e emite o certificado pelo caminho real (a senha é sorteada e aparece uma vez), para ver a verificação e o PDF sem refazer o fluxo.
-
-## Estado das rotas
-
-| Área | Rotas | Estado |
-|---|---|---|
-| Saúde e configuração | `GET /v1/health`, `GET /v1/config` | ✅ |
-| Conta e sessão | `POST /v1/auth/signup`, `login`, `refresh`, `logout`, `GET /v1/me` | ✅ |
-| GitHub | `GET /v1/github/connect`, `GET /v1/github/callback` | ✅ |
-| Tentativa | `POST /v1/attempts`, `GET /v1/attempts/current` | ✅ |
-| Teoria | `POST …/theory/start`, `GET …/theory`, `POST …/theory/answer` | ✅ |
-| Desafio | `GET …/challenge`, `POST …/challenge/start`, `retry-provision`, `steps/{n}/submit`, `finish` | ✅ |
-| Webhook do GitHub | `POST /webhooks/github` | ✅ |
-| Análise | `GET …/analysis` | ✅ |
-| Defesa | `GET …/defense`, `POST …/defense/start`, `POST …/defense/answer` | ✅ |
-| Sinais de integridade | `POST …/signals` | ✅ |
-| Resultado | `GET …/result` | ✅ |
-| Certificados | `GET /v1/certificates/{code}/pdf`, `GET /.well-known/skillproof-signing-key` | ✅ |
-| Certificados do usuário | `GET /v1/certificates/mine` | ✅ |
-| Verificação pública | `GET /v1/verify/{code}` | ✅ |
-| Admin | `GET /v1/admin/attempts`, `GET …/{id}`, `POST …/{id}/resume`, `POST /v1/admin/certificates/{code}/revoke`, `POST /v1/admin/users/{id}/reset-cooldown` | ✅ |
-
-`…` = `/v1/attempts/current`. Todas as rotas do contrato têm controller no Nest. A exportação Open Badges 3.0 (AD-013) ainda não tem rota nem contrato.
 
 ## Testes e CI
 
