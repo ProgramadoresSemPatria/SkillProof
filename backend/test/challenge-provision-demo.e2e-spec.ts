@@ -48,7 +48,8 @@ describe('DEMO-04 provisionar o desafio do modo demo', () => {
   });
 
   it('cria o repositório de skillproof-template-demo, com a variante do demo, e mostra as etapas do demo', async () => {
-    const gh = mockProvision({ template: 'demo' });
+    // O STEPS.md do template de demo usa os marcadores da variante do demo, não o {{topK}} do mock padrão.
+    const gh = mockProvision({ template: 'demo', steps: 'Variante `{{variant}}` · seed `{{seed}}` · separador {{separator}}' });
 
     await request(app.getHttpServer()).post('/v1/attempts/current/challenge/start').set('Cookie', cookie).send({ acceptTerms: true });
     await waitFor(async () => (await prisma.challengeRun.findFirst({ where: { attemptId, provisionStatus: 'READY' } })) ?? false);
@@ -58,6 +59,7 @@ describe('DEMO-04 provisionar o desafio do modo demo', () => {
     const config = JSON.parse(files['skillproof.config.json']!);
     expect(['-', '_']).toContain(config.slug.separator);
     expect(config.retrieval).toBeUndefined();
+    expect(files['STEPS.md']).toMatch(/separador [-_]/);
 
     const state = await request(app.getHttpServer()).get('/v1/attempts/current/challenge').set('Cookie', cookie).set('Accept-Language', 'pt-BR');
     expect(state.body.steps.map((s: { title: string }) => s.title)).toEqual(['Soma', 'Slug', 'Estatísticas']);

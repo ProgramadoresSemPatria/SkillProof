@@ -9,7 +9,7 @@ export const TEMPLATE_CONFIG = JSON.stringify({ seed: 'local', variant: 'local',
 export const TEMPLATE_STEPS = 'Variante `{{variant}}` · seed `{{seed}}` · topK {{topK}}';
 
 const api = () => nock('https://api.github.com', { reqheaders: { authorization: `token ${GH_TOKEN}` } });
-const REPO = /^\/repos\/ana\/(skillproof-ai-engineer-[0-9a-f]{4})/;
+const REPO = /^\/repos\/ana\/(skillproof-(?:ai-engineer|demo)-[0-9a-f]{4})/;
 
 export function tokenKey() {
   return Buffer.from(process.env.GITHUB_TOKEN_KEY!, 'base64');
@@ -30,7 +30,7 @@ export interface ProvisionCapture {
 
 /** O GitHub que a T37 enxerga: cria o repo, lê o template, grava a configuração e cria o webhook. */
 /** `branchMisses`: quantas leituras da branch respondem 404 antes de ela existir (o GitHub demora a materializar a `main` do repo novo). */
-export function mockProvision({ webhook = 'ok' as 'ok' | 'invalid', repo = true, branchMisses = 0, template = 'ai-engineer' } = {}): ProvisionCapture {
+export function mockProvision({ webhook = 'ok' as 'ok' | 'invalid', repo = true, branchMisses = 0, template = 'ai-engineer', steps = TEMPLATE_STEPS } = {}): ProvisionCapture {
   const seen: ProvisionCapture = { calls: [] };
   if (repo) {
     api()
@@ -51,7 +51,7 @@ export function mockProvision({ webhook = 'ok' as 'ok' | 'invalid', repo = true,
     .get(new RegExp(`${REPO.source}/branches/main$`))
     .reply(200, () => ({ commit: { sha: BASE_SHA_TEMPLATE } }));
   api().get(new RegExp(`${REPO.source}/contents/skillproof\\.config\\.json`)).query(true).reply(200, TEMPLATE_CONFIG);
-  api().get(new RegExp(`${REPO.source}/contents/STEPS\\.md`)).query(true).reply(200, TEMPLATE_STEPS);
+  api().get(new RegExp(`${REPO.source}/contents/STEPS\\.md`)).query(true).reply(200, steps);
   api().get(new RegExp(`${REPO.source}/git/ref/heads%2Fmain`)).reply(200, { object: { sha: BASE_SHA_TEMPLATE } });
   api().get(new RegExp(`${REPO.source}/git/commits/${BASE_SHA_TEMPLATE}`)).reply(200, { sha: BASE_SHA_TEMPLATE, tree: { sha: 't0' } });
   api()
