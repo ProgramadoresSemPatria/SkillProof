@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { CountUp } from './count-up';
 import { formatClock, type LandingFacts } from './facts';
 import { ProductFrame } from './ui';
 import { useFormatDuration } from './use-format-duration';
@@ -69,14 +70,22 @@ export function HeroDefenseFrame({ facts }: { facts: LandingFacts }) {
     >
       {/* Uma coluna só: no hero a tela ocupa metade da largura. A pergunta cita o trecho, que vem logo abaixo. */}
       <div className="flex flex-col gap-4 p-5 sm:p-6">
+        {/* Quem olha a landing pela primeira vez entende de cara que é um exemplo e quem fala em cada bloco. */}
+        <p className="rounded-option border border-dashed border-card-border px-4 py-2.5 text-small leading-normal text-fg-muted">
+          <span className="font-semibold text-fg">{t('exampleLabel')}</span> {t('explainer')}
+        </p>
         <div className="flex flex-col gap-1.5">
-          <span className="text-caption text-fg-muted">{t('counter', { current: Math.min(3, total), total })}</span>
+          <span className="flex items-center gap-2 text-caption text-fg-muted">
+            <span className="rounded-full bg-purple-soft px-2 py-0.5 font-semibold text-lilac">{t('asker')}</span>
+            {t('counter', { current: Math.min(3, total), total })}
+          </span>
           <p className="rounded-[4px_14px_14px_14px] border border-card-border bg-option px-[18px] py-4 text-[0.9375rem] leading-[1.6] text-fg">
             {t.rich('question', {
               code: (chunks: ReactNode) => <code className="font-mono text-code text-lilac">{chunks}</code>,
             })}
           </p>
         </div>
+        <span className="-mb-2 text-caption text-fg-muted">{t('snippet')}</span>
         <div className="overflow-hidden rounded-option border border-card-border">
           <div className="border-b border-card-border px-4 py-2.5 font-mono text-caption text-fg-muted">
             src/retriever.py · @a1c9e3f
@@ -94,7 +103,8 @@ export function HeroDefenseFrame({ facts }: { facts: LandingFacts }) {
             <CodeLine number={47} tokens={['    ', kw('return'), ' rerank(query, hits)[:k]']} />
           </pre>
         </div>
-        <div className="flex justify-end">
+        <div className="flex flex-col items-end gap-1.5">
+          <span className="rounded-full bg-pass-bg px-2 py-0.5 text-caption font-semibold text-pass">{t('you')}</span>
           <p className="max-w-[440px] rounded-[14px_4px_14px_14px] border border-purple/35 bg-purple-soft px-[18px] py-4 text-[0.9375rem] leading-[1.6] text-fg">
             {t('answer')}
           </p>
@@ -217,12 +227,13 @@ export function DefenseRubricFrame() {
   return (
     <ProductFrame title={t('title')} tag={t('tag')}>
       <ul data-bars="" className="flex flex-col gap-[18px] p-5 sm:p-6">
-        {DEFENSE_CRITERIA.map((criterion) => (
+        {DEFENSE_CRITERIA.map((criterion, index) => (
           <li key={criterion.key} className="flex flex-col gap-2">
             <div className="flex justify-between gap-4 text-small">
               <span className="text-fg-muted">{t(`criteria.${criterion.key}`)}</span>
               <span className="font-mono text-fg">
-                {criterion.score}
+                {/* Mesmo tempo e curva das barras (`landing-motion.tsx`: 0,9 s, power3.out, 0,08 s entre uma e outra, a partir de 80% da tela). */}
+                <CountUp value={String(criterion.score)} duration={900} delay={index * 80} rootMargin="0px 0px -20% 0px" />
                 <span className="text-fg-muted">/{criterion.max}</span>
               </span>
             </div>

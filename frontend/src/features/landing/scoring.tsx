@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { CountUp } from './count-up';
 import type { LandingFacts } from './facts';
 import { Container, LEAD, RuledPoint, SECTION_TITLE, SectionLabel } from './ui';
 import { useFormatDuration } from './use-format-duration';
@@ -50,14 +51,17 @@ export function Scoring({ facts }: { facts: LandingFacts }) {
             em sequência (`data-bars`), como partes de um total: a cor é uma camada (`data-bar`) atrás do número, que
             não deforma. */}
         <div data-bars="" className="grid grid-cols-[2fr_4fr_4fr] gap-x-2 gap-y-5 md:gap-y-2.5">
-          {PARTS.map((part) => (
+          {PARTS.map((part, index) => (
             <div
               key={part.key}
               aria-hidden="true"
               className="relative flex h-14 items-center overflow-hidden rounded-lg px-3 font-mono text-[0.9375rem] font-medium text-canvas sm:px-4"
             >
               <span data-bar="" className={`absolute inset-0 ${part.bar}`} />
-              <span className="relative">{facts.weights[part.key]}%</span>
+              {/* Conta junto com o enchimento da barra: mesma duração, curva e atraso entre uma e outra (`landing-motion.tsx`). */}
+              <span className="relative">
+                <CountUp value={`${facts.weights[part.key]}%`} duration={900} delay={index * 80} rootMargin="0px 0px -20% 0px" />
+              </span>
             </div>
           ))}
           {PARTS.map((part) => (

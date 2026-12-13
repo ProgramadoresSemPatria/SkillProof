@@ -26,7 +26,12 @@
       "question": "In <code>retriever.py</code>, lines 42 to 47, you filter chunks with a fixed similarity cutoff of 0.25. What happens with short questions, and how would you tune that cutoff?",
       "answer": "Short questions produce embeddings with lower scores, so the cutoff drops useful context. I would replace the fixed value with a per-query percentile…",
       "codeComment": "fixed similarity cutoff",
-      "remaining": "{time} left"
+      "remaining": "{time} left",
+      "exampleLabel": "Defense example.",
+      "explainer": "The AI reads the code you delivered and asks about it; you answer in writing.",
+      "asker": "The AI asks",
+      "snippet": "A snippet from your repository, quoted in the question",
+      "you": "You answer"
     },
     "stats": {
       "label": "The certification in numbers",
