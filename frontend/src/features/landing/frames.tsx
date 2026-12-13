@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { CountUp } from './count-up';
 import { formatClock, type LandingFacts } from './facts';
 import { ProductFrame } from './ui';
 import { useFormatDuration } from './use-format-duration';
@@ -217,12 +218,13 @@ export function DefenseRubricFrame() {
   return (
     <ProductFrame title={t('title')} tag={t('tag')}>
       <ul data-bars="" className="flex flex-col gap-[18px] p-5 sm:p-6">
-        {DEFENSE_CRITERIA.map((criterion) => (
+        {DEFENSE_CRITERIA.map((criterion, index) => (
           <li key={criterion.key} className="flex flex-col gap-2">
             <div className="flex justify-between gap-4 text-small">
               <span className="text-fg-muted">{t(`criteria.${criterion.key}`)}</span>
               <span className="font-mono text-fg">
-                {criterion.score}
+                {/* Mesmo tempo e curva das barras (`landing-motion.tsx`: 0,9 s, power3.out, 0,08 s entre uma e outra, a partir de 80% da tela). */}
+                <CountUp value={String(criterion.score)} duration={900} delay={index * 80} rootMargin="0px 0px -20% 0px" />
                 <span className="text-fg-muted">/{criterion.max}</span>
               </span>
             </div>
