@@ -23,9 +23,11 @@ ficam no app consumidor; use `pnpm --dir backend` ou `pnpm --dir frontend`.
 **Run ai**: `cd ai && uv run pytest -v`
 **Run web**: `pnpm --dir frontend exec vitest run --reporter=verbose`
 
-**Escopo deste plano:** todo o P1 e o painel admin (P2). Ficam fora, para depois do hackathon: modificação ao vivo na defesa (LIVE), verificação de e-mail e recuperação de senha (ACC), LinkedIn e página "Como usamos IA" (SHARE) e o P3, exceto o Open Badges 3.0 (P3-02 a P3-06), que entra na fase 15 (AD-013).
+**Escopo deste plano:** todo o P1 e o painel admin (P2). Ficam fora, para depois do hackathon: modificação ao vivo na defesa (LIVE), verificação de e-mail e recuperação de senha (ACC), LinkedIn e página "Como usamos IA" (SHARE) e o P3, exceto o Open Badges 3.0 (P3-02 a P3-06), que entra na fase 15 (AD-013), e o "Adicionar ao LinkedIn" (SHARE-01, SHARE-03), que entra na fase 17.
 
 **Fase 15 (Open Badges 3.0)**: **Approved**: 2026-12-13 - user: "aprovo a lista de tarefas da fase 15"
+
+**Fase 17 (Adicionar ao LinkedIn)**: **Approved**: 2026-12-13 - user: "pode criar a task e fazer o SHARE-01"
 
 **Convenção de nomes de teste:** todo teste que prova um critério começa pelo ID do requisito. Vitest: `it('ATT-02 bloqueia uma segunda tentativa ativa', …)`. Pytest: `def test_rev_02_justificativa_cita_arquivos(): …`. É o que os checks abaixo procuram na saída.
 
@@ -2426,6 +2428,30 @@ T98 → T100
 
 ---
 
+### Phase 17: Adicionar ao LinkedIn - tarefas
+
+#### T101: Adicionar ao LinkedIn
+
+**What**: O botão "Adicionar ao LinkedIn" da tela do certificado passa a abrir em nova aba `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME` com `name`, `organizationName=Skillproof`, `issueYear`, `issueMonth`, `expirationYear`, `expirationMonth` (meses de 1 a 12, em UTC), `certUrl` e `certId`; abaixo dele, "Dados para o LinkedIn" mostra nome da certificação, emissor, emissão, validade, ID e URL da credencial, cada um com copiar. Revogado e Expirado: botão desabilitado e sem os dados. Textos em pt e en.
+**Where**: `frontend/src/features/certificate/certificate-view.tsx` e `frontend/src/features/certificate/linkedin.ts` (novo), `frontend/messages/pt.json` e `frontend/messages/en.json` (modificar), teste em `frontend/src/app/certificate/page.test.tsx`
+**Depends on**: T83
+**Reuses**: `CopyLinkButton` e `ACTION_BUTTON` da T83, `MyCertificate` do cliente gerado
+**Requirement**: SHARE-01, SHARE-03
+**Owner**: Vandilson (Next.js); Matheus faz com o aceite do Vandilson no PR
+
+**Done when**:
+
+- [x] Teste `SHARE-01`: clicar no botão abre a URL do LinkedIn em nova aba com cada parâmetro do certificado; os dados aparecem na tela e copiar um deles põe o valor na área de transferência
+- [x] Teste `SHARE-03`: com Revogado e com Expirado o botão fica desabilitado e os dados não aparecem
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (419 de 421: os 21 da tela do certificado passam, 6 novos, nenhum removido; os 2 que falham são `AUTH-05` do login e `AUTH-01` do cadastro, instáveis já na `develop` sem esta mudança, com "Body is unusable: Body has already been read"; typecheck e lint verdes)
+
+**Tests**: unit
+**Gate**: quick-web
+
+**Commit**: `feat(web): adicionar o certificado ao linkedin`
+
+---
+
 ## Checks
 
 **C1** - WHEN um visitante envia nome, e-mail válido e senha com 8 ou mais caracteres THEN o sistema SHALL criar a conta sem abrir sessão, e o frontend SHALL levar o usuário ao login para entrar com a senha (AUTH-01, AC 1)
@@ -2828,6 +2854,12 @@ Proof: run ai | test_def_16_segunda_insistencia_seguida_e_saida_invalida PASSED
 
 **C123** - WHEN uma resposta contradiz o código do SHA final THEN o sistema SHALL reduzir a nota do critério compreensão do próprio código e citar essa resposta na justificativa do critério (DEF-17, AC 17)
 Proof: run ai | test_def_17_contradicao_com_nota_maxima_e_saida_invalida PASSED
+
+**C124** - WHEN o candidato usa "Adicionar ao LinkedIn" num certificado Válido THEN o sistema SHALL abrir em nova aba o formulário de adicionar certificação do LinkedIn levando na URL o nome da certificação, o emissor Skillproof, o mês e o ano de emissão e de validade, o ID e a URL de verificação, AND SHALL mostrar esses mesmos dados na tela, cada um com um botão de copiar (SHARE-01, AC 1)
+Proof: run web | ✓ SHARE-01
+
+**C125** - IF o certificado está Revogado ou Expirado THEN o sistema SHALL desabilitar o "Adicionar ao LinkedIn" e não mostrar os dados para o LinkedIn (SHARE-03, AC 3)
+Proof: run web | ✓ SHARE-03
 ---
 
 ## Handoff
@@ -2840,4 +2872,5 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Dispatched:** 2026-12-10 lote F4 (T26-T31) em feat/api-base-tentativa-t26-t31 a partir de 75bf29f - returned (24e06da..fea3e6a); lote F5 (T32-T35) a partir de fea3e6a - interrompido, parcial (T32-T33 em 0de8b9c; T34 revertida, T35 não iniciada). Pilha de PRs #116-#119 (stack #120); pendências na issue #121 e subissues #122-#127.
 **Settled mid-build:** 2026-12-11: Vandilson assume T49-T56 (#126); T36-T43 ficam com o Caio; a T49 lê o código por uma porta `ChallengeCodeSource` simulada nos testes, que a T36 implementa sobre o Octokit; dois PRs (T49-T53 e T21+T54-T56). Precedência do status do certificado (T21): INVALID_SIGNATURE > REVOKED > EXPIRED > VALID. - user: "sim, pode seguir assim, precedência aprovada"
 **Dispatched:** 2026-12-11 lote F8 (T49-T56 + T21) em feat/api-analise-defesa-certificado-126 a partir de aa080ca - em andamento.
+**Settled mid-build:** 2026-12-13: SHARE-01 com a URL antiga do LinkedIn e os dados para copiar, porque a ajuda do LinkedIn diz que o formulário não é mais preenchido; botão só com certificado Válido (SHARE-03). - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)"
 **Walked:** none

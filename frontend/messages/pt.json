@@ -1106,8 +1106,21 @@
       "copied": "Link copiado",
       "copyError": "Não foi possível copiar o link.",
       "openPublic": "Abrir página pública",
-      "linkedin": "LinkedIn · em breve",
+      "linkedin": "Adicionar ao LinkedIn",
       "status": "Status"
+    },
+    "linkedinData": {
+      "title": "Dados para o LinkedIn",
+      "hint": "Se o formulário do LinkedIn abrir vazio, copie cada campo daqui.",
+      "name": "Nome",
+      "issuer": "Organização emissora",
+      "issued": "Data de emissão",
+      "expires": "Data de expiração",
+      "credentialId": "ID da credencial",
+      "credentialUrl": "URL da credencial",
+      "copy": "Copiar {field}",
+      "copied": "Copiado: {field}",
+      "copyError": "Não foi possível copiar."
     },
     "status": {
       "VALID": "Válido",
