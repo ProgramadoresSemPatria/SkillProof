@@ -1005,6 +1005,7 @@ paths:
                     tryNumber: 0
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: null
                     variant: null
                     deadlineAt: null
@@ -1022,6 +1023,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: null
                     variant: 7f3k
                     deadlineAt: null
@@ -1039,6 +1041,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: null
                     variant: 7f3k
                     deadlineAt: null
@@ -1059,6 +1062,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: true
                     repo: null
                     variant: 7f3k
                     deadlineAt: null
@@ -1084,6 +1088,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: *challenge-repo
                     variant: 7f3k
                     deadlineAt: '2026-12-12T15:36:00Z'
@@ -1130,6 +1135,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: *challenge-repo
                     variant: 7f3k
                     deadlineAt: '2026-12-12T15:36:00Z'
@@ -1174,6 +1180,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: *challenge-repo
                     variant: 7f3k
                     deadlineAt: '2026-12-12T15:36:00Z'
@@ -1213,6 +1220,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo:
                       owner: anaribeiro
                       name: skillproof-ai-engineer-7f3k
@@ -1274,6 +1282,7 @@ paths:
                     tryNumber: 2
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo:
                       owner: anaribeiro
                       name: skillproof-ai-engineer-9q2m
@@ -1330,6 +1339,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: *challenge-repo
                     variant: 7f3k
                     deadlineAt: '2026-12-12T15:36:00Z'
@@ -1367,6 +1377,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: *challenge-repo
                     variant: 7f3k
                     deadlineAt: null
@@ -1441,6 +1452,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: null
                     variant: 7f3k
                     deadlineAt: null
@@ -1495,6 +1507,7 @@ paths:
                     tryNumber: 1
                     maxTries: 2
                     githubLogin: anaribeiro
+                    githubTokenRevoked: false
                     repo: null
                     variant: 7f3k
                     deadlineAt: null
@@ -1554,7 +1567,7 @@ paths:
         '404':
           $ref: '#/components/responses/NoActiveAttempt'
         '409':
-          description: Etapa não é a atual (`STEP_NOT_CURRENT`), desafio encerrado ou tentativa pausada
+          description: Etapa não é a atual (`STEP_NOT_CURRENT`), desafio encerrado, tentativa pausada ou token do GitHub recusado ao buscar o SHA da branch padrão (`GITHUB_TOKEN_REVOKED`, CHAL-21); nada foi gasto
           content:
             application/problem+json:
               schema:
@@ -1567,6 +1580,12 @@ paths:
                     status: 409
                     code: STEP_NOT_CURRENT
                     details: { currentStep: 2 }
+                token-revogado:
+                  value:
+                    type: about:blank
+                    title: O GitHub recusou o token salvo; reconecte o GitHub
+                    status: 409
+                    code: GITHUB_TOKEN_REVOKED
         '503':
           description: Sem push registrado e o GitHub não respondeu ao buscar o SHA da branch padrão (CHAL-21); nada foi gasto
           content:
@@ -2781,6 +2800,7 @@ components:
         - GITHUB_OAUTH_FAILED
         - GITHUB_IN_USE
         - GITHUB_NOT_CONNECTED
+        - GITHUB_TOKEN_REVOKED
         - NO_ACTIVE_ATTEMPT
         - STAGE_NOT_AVAILABLE
         - ATTEMPT_ALREADY_ACTIVE
@@ -3135,7 +3155,7 @@ components:
 
     ChallengeState:
       type: object
-      required: [status, tryNumber, maxTries, githubLogin, repo, variant, deadlineAt, provisionError, currentStep, steps, lastPush, closed, pausedFrom, paused, serverTime]
+      required: [status, tryNumber, maxTries, githubLogin, githubTokenRevoked, repo, variant, deadlineAt, provisionError, currentStep, steps, lastPush, closed, pausedFrom, paused, serverTime]
       properties:
         status:
           type: string
@@ -3149,6 +3169,12 @@ components:
         githubLogin:
           type: [string, 'null']
           description: '`null` bloqueia o início (CHAL-01)'
+        githubTokenRevoked:
+          type: boolean
+          description: |
+            O GitHub recusou o token salvo (401) numa chamada da API (criação do repositório, avaliação,
+            pipeline, envio). Tentar de novo não resolve: o candidato reconecta o GitHub
+            (`/v1/github/connect`), o que volta a `false` e reavalia os envios que esperavam o pipeline.
         repo:
           oneOf:
             - $ref: '#/components/schemas/Repo'
@@ -3983,7 +4009,7 @@ components:
               id: { type: string, format: uuid }
               kind:
                 type: string
-                enum: [AI_UNAVAILABLE, GITHUB_UNAVAILABLE, CLAUDE_UNAVAILABLE, COST_CEILING]
+                enum: [AI_UNAVAILABLE, GITHUB_UNAVAILABLE, GITHUB_TOKEN_REVOKED, CLAUDE_UNAVAILABLE, COST_CEILING]
               message: { type: string }
               createdAt: { type: string, format: date-time }
               resolvedAt: { type: [string, 'null'], format: date-time }
@@ -4120,6 +4146,7 @@ components:
         tryNumber: 1
         maxTries: 2
         githubLogin: anaribeiro
+        githubTokenRevoked: false
         repo:
           owner: anaribeiro
           name: skillproof-ai-engineer-7f3k
@@ -4169,6 +4196,7 @@ components:
         tryNumber: 1
         maxTries: 2
         githubLogin: anaribeiro
+        githubTokenRevoked: false
         repo:
           owner: anaribeiro
           name: skillproof-ai-engineer-7f3k
@@ -4233,6 +4261,7 @@ components:
         tryNumber: 1
         maxTries: 2
         githubLogin: anaribeiro
+        githubTokenRevoked: false
         repo:
           owner: anaribeiro
           name: skillproof-ai-engineer-7f3k
