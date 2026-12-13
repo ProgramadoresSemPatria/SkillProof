@@ -308,7 +308,11 @@
           "q": "Can I get certified in more than one track?",
           "a": "No. It is one role per person: the point is to prove depth, not to collect badges."
         }
-      }
+      },
+      "list": "Frequently asked questions about the certification",
+      "previous": "Previous question",
+      "next": "Next question",
+      "close": "Close"
     },
     "cta": {
       "title": "Show what you <em>built</em>.<br></br>And explain why.",
