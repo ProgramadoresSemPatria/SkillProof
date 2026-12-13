@@ -1,4 +1,6 @@
 import { useTranslations } from 'next-intl';
+import { GLASS } from '@/components/glass';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { Container, EYEBROW, LEAD, SECTION_TITLE, SectionLabel } from './ui';
 
 const ROWS = ['forge', 'tamper', 'hardcode', 'understand', 'copy', 'certificate'] as const;
@@ -18,7 +20,7 @@ export function Integrity() {
           <h2 className={SECTION_TITLE}>{t('title')}</h2>
           <p className={LEAD}>{t('lead')}</p>
         </div>
-        <div className="min-w-0">
+        <GlassCard {...GLASS} role="group" aria-label={t('label')} className="min-w-0 rounded-card p-6 sm:p-8">
           <div aria-hidden="true" className={`hidden pb-3.5 sm:grid sm:grid-cols-[36%_1fr] sm:gap-6 ${EYEBROW}`}>
             <span>{t('columns.attempt')}</span>
             <span>{t('columns.barrier')}</span>
@@ -34,7 +36,7 @@ export function Integrity() {
               </div>
             ))}
           </dl>
-        </div>
+        </GlassCard>
       </Container>
     </section>
   );
