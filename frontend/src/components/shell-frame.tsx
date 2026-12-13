@@ -60,7 +60,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
   }
 
   return (
-    <div className="relative isolate min-h-screen md:flex">
+    <div className="relative isolate min-h-dvh md:flex">
       <AmbientAura />
       <a
         href={`#${MAIN_ID}`}
@@ -90,7 +90,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
               openButton.current?.focus();
             }}
             aria-label={t('closeMenu')}
-            className="flex size-10 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
+            className="flex size-11 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
           >
             <CloseIcon />
           </button>
@@ -114,7 +114,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
             aria-label={t('openMenu')}
             aria-expanded={open}
             aria-controls={menuId}
-            className="flex size-10 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
+            className="flex size-11 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
           >
             <MenuIcon />
           </button>

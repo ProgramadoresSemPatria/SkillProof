@@ -44,7 +44,8 @@ export function Faq({ facts }: { facts: LandingFacts }) {
               </span>
             ))}
           </div>
-          <div className="flex flex-col gap-5">
+          {/* No celular a coluna sumiria a largura das pílulas (que não quebram linha): lá se fecha pelo X. */}
+          <div className="flex flex-col gap-5 max-sm:hidden">
             <GlassAccordionPrevious aria-label={t('previous')} />
             <GlassAccordionNext aria-label={t('next')} />
           </div>

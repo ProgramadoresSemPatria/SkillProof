@@ -90,7 +90,7 @@ export function HeroDefenseFrame({ facts }: { facts: LandingFacts }) {
           <div className="border-b border-card-border px-4 py-2.5 font-mono text-caption text-fg-muted">
             src/retriever.py · @a1c9e3f
           </div>
-          <pre className="overflow-x-auto bg-canvas py-3 font-mono text-code leading-[22px]">
+          <pre className="overflow-x-auto bg-canvas py-3 font-mono text-code leading-[22px] [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)]">
             <CodeLine number={42} tokens={[kw('def'), ' ', { kind: 'fn', text: 'retrieve' }, '(query: str, k: int = ', num('5'), '):']} />
             <CodeLine number={43} tokens={['    emb = embed(query)']} />
             <CodeLine number={44} tokens={['    hits = index.search(emb, top_k=k * ', num('2'), ')']} />

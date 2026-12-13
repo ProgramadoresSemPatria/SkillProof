@@ -5,7 +5,21 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useId, useState } from 'react';
 import { PRIMARY_BUTTON } from '@/features/challenge/styles';
 
-/** Campo "Conferir": leva a `/verify/<código>`, com o código em maiúsculas e sem espaços. */
+/**
+ * Aceita o código como a pessoa digita ou cola: qualquer caixa, com espaços, traços de outro tipo ou sem traços, e
+ * as letras que o alfabeto do código não tem (O, I, L) trocadas pelos números parecidos.
+ */
+export function normalizeCode(raw: string): string {
+  const compact = raw
+    .replace(/[\s\u2010-\u2015_-]+/g, '')
+    .toUpperCase()
+    .replace(/O/g, '0')
+    .replace(/[IL]/g, '1');
+  const match = /^SKP([0-9A-Z]{4})([0-9A-Z]{4})$/.exec(compact);
+  return match ? `SKP-${match[1]}-${match[2]}` : compact;
+}
+
+/** Campo "Conferir": leva a `/verify/<código>`. */
 export function CodeForm({ defaultCode = '' }: { defaultCode?: string }) {
   const t = useTranslations('Verify.form');
   const router = useRouter();
@@ -14,7 +28,7 @@ export function CodeForm({ defaultCode = '' }: { defaultCode?: string }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const normalized = code.trim().toUpperCase();
+    const normalized = normalizeCode(code);
     if (normalized) {
       router.push(`/verify/${encodeURIComponent(normalized)}`);
     }

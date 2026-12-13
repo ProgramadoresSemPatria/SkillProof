@@ -294,11 +294,11 @@
           "a": "Only for the coding challenge. The platform creates a repository of yours from a template, and the score comes from the tests that run on it. Theory and defense do not use GitHub."
         },
         "ai": {
-          "q": "Can I use AI in the coding challenge?",
+          "q": "Can I use AI in the challenge?",
           "a": "Yes, use the tools you would use at work. What the evaluation measures is whether you understand what you delivered: the defense asks about your own code."
         },
         "score": {
-          "q": "How is the final score calculated?",
+          "q": "How is the score calculated?",
           "a": "Theory {theory}%, coding challenge {challenge}% and defense {defense}%. To pass, the final score must be {finalMinimum} or more and no stage can fall below {stageMinimum}."
         },
         "retry": {
@@ -306,11 +306,11 @@
           "a": "Below {stageMinimum} in a stage, you retake it once; a second failure ends the attempt."
         },
         "verify": {
-          "q": "How does a company check my certificate?",
+          "q": "How do companies verify it?",
           "a": "With the certificate code, on the public verification page. The certificate is signed with Ed25519 and is valid for 2 years."
         },
         "oneRole": {
-          "q": "Can I get certified in more than one track?",
+          "q": "Can I take another track?",
           "a": "No. It is one role per person: the point is to prove depth, not to collect badges."
         }
       },
