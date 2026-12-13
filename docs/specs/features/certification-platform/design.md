@@ -360,6 +360,7 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 
 | | Normal | `DEMO_MODE=true` |
 | --- | --- | --- |
+| Questões da teoria | 15 | 5 |
 | Questão da teoria | 3 min | sem limite (1 ano) |
 | Desafio | 1 h | sem limite (1 ano) |
 | Janela para iniciar a defesa | 24 h | sem limite (1 ano) |
@@ -368,6 +369,13 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 | Carência | 3 dias | 0 |
 
 `GET /config` informa o modo; o web mostra o selo "Modo demo" em todas as telas (DEMO-02).
+
+Além dos tempos, o modo demo troca o desafio (DEMO-04): qualquer trilha usa `content/demo/` e o
+template `skillproof-template-demo` (soma, slug e estatísticas, sem LLM), escolhido por
+`loadChallengeContent(track, demoMode)`. O repositório do candidato ganha a issue "Desafio
+SkillProof" (`start.yml` e o job `feedback` do `grade.yml`), só como orientação: a nota segue vindo
+do run e do artefato (AD-003). A revisão e a defesa continuam no serviço `ai`, com o Claude real
+(DEMO-05), então o `ai` precisa da `ANTHROPIC_API_KEY`.
 
 ### Infraestrutura (AD-004)
 
