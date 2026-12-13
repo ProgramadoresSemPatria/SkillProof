@@ -1,10 +1,8 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Logo } from '@/components/logo';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { HideOnScroll } from './hide-on-scroll';
-import { GLASS } from './ui';
 import { SectionLink } from './section-link';
 
 /** Âncoras das seções, na ordem da página. Os ids ficam em português, como no design. */
@@ -19,9 +17,7 @@ export function LandingHeader() {
   const t = useTranslations('Home');
 
   return (
-    // Barra flutuante de vidro: `live` repinta o fundo a cada quadro, porque o conteúdo rola por trás dela.
     <HideOnScroll className="sticky top-3 z-40 px-3 sm:px-6">
-      <GlassCard {...GLASS} live className="mx-auto max-w-[1200px] rounded-full">
         <div className="mx-auto flex min-h-[60px] w-full items-center gap-6 px-5 sm:px-7">
           <Link href="/" className="shrink-0">
             <Logo className="text-title-3" />
@@ -43,7 +39,6 @@ export function LandingHeader() {
             </Link>
           </div>
         </div>
-      </GlassCard>
     </HideOnScroll>
   );
 }
