@@ -4,7 +4,7 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
-import { encryptToken } from '../src/github/token-crypto';
+import { encryptToken } from '../src/features/github/token-crypto';
 import { resetDb } from './support/helpers';
 import { tokenKey } from './support/github-mocks';
 

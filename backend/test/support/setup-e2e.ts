@@ -1,5 +1,5 @@
 import { config } from 'dotenv';
-import { isSameDatabaseTarget } from '../../src/config/domain/db-url';
+import { isSameDatabaseTarget } from '../../src/infra/config/domain/db-url';
 
 // Carrega o `.env` do backend e aponta DATABASE_URL para o banco exclusivo de
 // e2e (DATABASE_URL_E2E). Se a variável estiver ausente ou apontar para o

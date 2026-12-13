@@ -4,9 +4,9 @@ import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app';
-import { DefenseService } from '../src/defense/defense.service';
-import { JobsService } from '../src/jobs/jobs.service';
-import { DEFENSE_EVALUATE_QUEUE, DEFENSE_QUESTION_QUEUE, RESULTS_FINALIZE_QUEUE } from '../src/jobs/queues';
+import { DefenseService } from '../src/features/defense/services/defense.service';
+import { JobsService } from '../src/infra/jobs/jobs.service';
+import { DEFENSE_EVALUATE_QUEUE, DEFENSE_QUESTION_QUEUE, RESULTS_FINALIZE_QUEUE } from '../src/infra/jobs/queues';
 import { CANDIDATE_FILES, FakeCodeSource, evaluateResponse, nockAi, questionResponse, resetDb, seedDefense, signupSession, turn, useCodeSource, waitFor } from './support/helpers';
 
 vi.setConfig({ testTimeout: 60_000 });

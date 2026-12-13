@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
-import { loadChallengeContent } from '../src/review/challenge-content';
+import { loadChallengeContent } from '../src/features/review/sources/challenge-content';
 import { encryptedGhToken } from './support/github-mocks';
 import { resetDb, signupSession } from './support/helpers';
 

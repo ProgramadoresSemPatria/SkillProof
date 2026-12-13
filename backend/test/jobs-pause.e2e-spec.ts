@@ -1,9 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AiCallError } from '../src/ai-client/call';
+import { AiCallError } from '../src/infra/ai-client/call';
 import { createApp } from '../src/create-app';
-import { JobsService } from '../src/jobs/jobs.service';
+import { JobsService } from '../src/infra/jobs/jobs.service';
 
 // Sem espera entre retries, para o teste não depender do backoff real.
 const FAST_RETRY = [0, 0, 0];

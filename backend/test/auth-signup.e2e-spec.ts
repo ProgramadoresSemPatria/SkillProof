@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { HashingService } from '../src/auth/hashing.service';
+import { HashingService } from '../src/features/auth/services/hashing.service';
 import { createApp } from '../src/create-app';
 
 describe('auth signup', () => {

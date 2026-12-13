@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { stringify } from 'yaml';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ContentError, syncContent } from '../src/content/sync';
+import { ContentError, syncContent } from '../src/infra/content/sync';
 
 // Conteúdo de teste gerado aqui: o `content/` real é de outro dono (T65, T67, T69).
 const question = (n: number) => ({

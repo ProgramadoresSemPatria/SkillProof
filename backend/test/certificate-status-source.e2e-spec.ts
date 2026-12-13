@@ -2,9 +2,9 @@ import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { canonicalize, hashPayload, signPayload } from '../src/certificates/domain/signing';
-import { IssueService } from '../src/certificates/issue.service';
-import { SigningKeyService } from '../src/certificates/signing-key.service';
+import { canonicalize, hashPayload, signPayload } from '../src/features/certificates/domain/signing';
+import { IssueService } from '../src/features/certificates/services/issue.service';
+import { SigningKeyService } from '../src/features/certificates/services/signing-key.service';
 import { createApp } from '../src/create-app';
 import { resetDb, seedDefense, signupSession } from './support/helpers';
 

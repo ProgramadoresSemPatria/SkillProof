@@ -3,8 +3,8 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
-import { AdminGuard } from '../src/auth/guards';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { AdminGuard } from '../src/features/auth/guards/guards';
+import { PrismaService } from '../src/infra/prisma/prisma.service';
 
 function fakeContext(user: { sub: string; role: 'USER' | 'ADMIN' } | undefined): ExecutionContext {
   return {

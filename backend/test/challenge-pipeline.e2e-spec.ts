@@ -4,12 +4,12 @@ import { PrismaClient } from '@prisma/client';
 import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EvaluateStepJob } from '../src/challenge/evaluate-step.job';
-import { RecordPipelineJob } from '../src/challenge/record-pipeline.job';
+import { EvaluateStepJob } from '../src/features/challenge/jobs/evaluate-step.job';
+import { RecordPipelineJob } from '../src/features/challenge/jobs/record-pipeline.job';
 import { createApp } from '../src/create-app';
-import { timing } from '../src/config/domain/timing';
-import { encryptToken } from '../src/github/token-crypto';
-import { loadChallengeContent } from '../src/review/challenge-content';
+import { timing } from '../src/common/domain/timing';
+import { encryptToken } from '../src/features/github/token-crypto';
+import { loadChallengeContent } from '../src/features/review/sources/challenge-content';
 import { encryptedGhToken, mockEvaluation, tokenKey } from './support/github-mocks';
 import { resetDb, waitFor, signupSession } from './support/helpers';
 

@@ -7,13 +7,13 @@
   },
   "description": "API NestJS do SkillProof: estado, regras e fila.",
   "scripts": {
-    "generate:ai": "openapi-typescript ../ai/contracts/ai.openapi.yaml -o src/ai-client/generated/schema.ts",
+    "generate:ai": "openapi-typescript ../ai/contracts/ai.openapi.yaml -o src/infra/ai-client/generated/schema.ts",
     "build": "pnpm generate:ai && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "start:dev": "pnpm build && (trap 'kill 0' EXIT INT TERM; tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch --env-file=.env dist/main.js & wait)",
     "typecheck": "pnpm generate:ai && tsc --noEmit",
     "lint": "eslint .",
-    "content:sync": "tsx src/content/sync.ts",
+    "content:sync": "tsx src/infra/content/sync.ts",
     "seed": "tsx prisma/seed.ts",
     "seed:demo-certificate": "tsx --env-file=.env prisma/seed-demo-certificate.ts",
     "test": "pnpm generate:ai && vitest run --project unit && vitest run --project e2e"
