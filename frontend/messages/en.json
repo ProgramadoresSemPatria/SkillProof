@@ -618,6 +618,7 @@
       "tries": "{current} of {max}",
       "triesHint": "Failing the same stage twice starts a waiting period before a new attempt.",
       "repoTitle": "Repository",
+      "repoEmpty": "Created in your GitHub when you start the code challenge.",
       "openRepo": "Open on GitHub"
     },
     "cooldown": {

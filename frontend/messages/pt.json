@@ -618,6 +618,7 @@
       "tries": "{current} de {max}",
       "triesHint": "Reprovar duas vezes na mesma etapa abre uma espera antes de uma nova tentativa.",
       "repoTitle": "Repositório",
+      "repoEmpty": "Criado no seu GitHub quando você começar o code challenge.",
       "openRepo": "Abrir no GitHub"
     },
     "cooldown": {
