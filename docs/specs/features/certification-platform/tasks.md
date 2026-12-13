@@ -222,7 +222,7 @@ T80 → T81
 T81 → T82
 T82 → T83
 T83 → T84
-T84 → T90
+T84 → T102
 ```
 
 ### Phase 14: Infra e entrega
@@ -2065,7 +2065,7 @@ T98 → T100
 
 ---
 
-#### T90: Botões da página inicial
+#### T102: Botões da página inicial
 
 **What**: Na página inicial, os botões Criar conta (`/signup`), Entrar (`/login`) e Verificar um certificado, que abre o campo do código e leva a `/verify/<código>`. A landing completa da captura 01 (como funciona, trilhas, exemplo de certificado) e o atalho para o dashboard do usuário logado ficam para uma tarefa futura.
 **Where**: `frontend/src/app/page.tsx`
@@ -2199,7 +2199,7 @@ T98 → T100
 **Depends on**: T89
 **Reuses**: T11
 **Requirement**: P3-02, P3-03, P3-04, P3-05
-**Owner**: Caio (NestJS)
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
@@ -2221,7 +2221,7 @@ T98 → T100
 **Depends on**: T90
 **Reuses**: T20
 **Requirement**: P3-02, P3-03, P3-04, P3-06
-**Owner**: Caio (NestJS)
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
@@ -2242,7 +2242,7 @@ T98 → T100
 **Depends on**: T91
 **Reuses**: T20, `jose`
 **Requirement**: P3-02
-**Owner**: Caio (NestJS)
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
@@ -2263,7 +2263,7 @@ T98 → T100
 **Depends on**: T92
 **Reuses**: T91
 **Requirement**: P3-03, P3-04
-**Owner**: Caio (NestJS)
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
@@ -2284,7 +2284,7 @@ T98 → T100
 **Depends on**: T93
 **Reuses**: T21, T91, T92, `resolveCertificate()`
 **Requirement**: P3-02, P3-05, P3-06
-**Owner**: Caio (NestJS)
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
@@ -2873,4 +2873,5 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Settled mid-build:** 2026-12-11: Vandilson assume T49-T56 (#126); T36-T43 ficam com o Caio; a T49 lê o código por uma porta `ChallengeCodeSource` simulada nos testes, que a T36 implementa sobre o Octokit; dois PRs (T49-T53 e T21+T54-T56). Precedência do status do certificado (T21): INVALID_SIGNATURE > REVOKED > EXPIRED > VALID. - user: "sim, pode seguir assim, precedência aprovada"
 **Dispatched:** 2026-12-11 lote F8 (T49-T56 + T21) em feat/api-analise-defesa-certificado-126 a partir de aa080ca - em andamento.
 **Settled mid-build:** 2026-12-13: SHARE-01 com a URL antiga do LinkedIn e os dados para copiar, porque a ajuda do LinkedIn diz que o formulário não é mais preenchido; botão só com certificado Válido (SHARE-03). - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)". Depois do teste manual que preencheu o formulário, os dados para copiar saíram da tela. - user: "Como é para o hackaton, tira da tela pra ficar mais clean"
+**Settled mid-build:** 2026-12-13: Matheus assume T90-T94 do Open Badges no lugar do Caio; a T90 antiga (Botões da página inicial) passa a ser T102, para o Open Badges ficar com T90-T95. - user: "que o Caio iria implementar mas agora eu que irei implementar", "E rererente a task T90 mais antiga, renumere ela"
 **Walked:** none
