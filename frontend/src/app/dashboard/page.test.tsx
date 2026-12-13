@@ -137,9 +137,13 @@ describe('dashboard', () => {
     fetchMock.mockResolvedValue(Response.json(EM_ANDAMENTO));
     await renderDashboard();
 
+    // A trilha fica num `<span>` de destaque: o título é conferido pelo nome do cabeçalho.
     expect(
-      await screen.findByText(/Sua certificação AI Engineer está na etapa 2 de 3 do code challenge/),
+      await screen.findByRole('heading', {
+        name: /Sua certificação AI Engineer está na etapa 2 de 3 do code challenge/,
+      }),
     ).toBeInTheDocument();
+    expect(screen.getByText('AI Engineer', { selector: 'h2 span' })).toHaveClass('text-lilac');
     // 15:36:00 menos 14:57:48 do servidor
     expect(screen.getByRole('timer')).toHaveTextContent('38:12');
     expect(screen.getByRole('link', { name: 'Continuar code challenge' })).toHaveAttribute(
@@ -161,6 +165,81 @@ describe('dashboard', () => {
     expect(await screen.findByRole('link', { name: 'Continuar code challenge' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Refazer/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/não atingiu o mínimo/)).not.toBeInTheDocument();
+  });
+
+  it('o bloco da etapa traz o nome da etapa com maiúscula e a etapa do desafio', async () => {
+    fetchMock.mockResolvedValue(Response.json(EM_ANDAMENTO));
+    await renderDashboard();
+
+    expect(await screen.findByText('Code challenge · Etapa 2 de 3')).toBeInTheDocument();
+  });
+
+  it('na teoria o bloco mostra só o nome da etapa, com maiúscula', async () => {
+    const attempt: NonNullable<Me['activeAttempt']> = {
+      ...ATTEMPT,
+      status: 'THEORY',
+      currentStage: 'THEORY',
+      challenge: null,
+    };
+    fetchMock.mockResolvedValue(Response.json({ ...EM_ANDAMENTO, activeAttempt: attempt }));
+    await renderDashboard();
+
+    expect(await screen.findByText('Avaliação teórica', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.queryByText(/· Etapa/)).not.toBeInTheDocument();
+  });
+
+  const pushWith = (pipeline: Schemas['LastPush']['pipeline'], afterDeadline = false): Me => ({
+    ...EM_ANDAMENTO,
+    activeAttempt: {
+      ...ATTEMPT,
+      challenge: {
+        ...ATTEMPT.challenge!,
+        lastPush: { sha: 'a1c9e3f'.padEnd(40, '0'), receivedAt: '2026-12-12T14:50:00Z', afterDeadline, pipeline },
+      },
+    },
+  });
+
+  it('com o pipeline do último push concluído mostra os testes que passam na etapa atual', async () => {
+    const tests = Array.from({ length: 7 }, (_, i) => ({ name: `test_${i}`, passed: i < 4 }));
+    fetchMock.mockResolvedValue(
+      Response.json(
+        pushWith({
+          status: 'COMPLETED',
+          steps: [
+            { step: 1, passed: 6, total: 6, tests: [] },
+            { step: 2, passed: 4, total: 7, tests },
+          ],
+        }),
+      ),
+    );
+    await renderDashboard();
+
+    expect(await screen.findByText('4 de 7 testes passando no último push')).toBeInTheDocument();
+  });
+
+  it.each(['PENDING', 'RUNNING'] as const)(
+    'com o pipeline do último push em %s avisa que os testes estão rodando',
+    async (status) => {
+      fetchMock.mockResolvedValue(Response.json(pushWith({ status, steps: [] })));
+      await renderDashboard();
+
+      expect(await screen.findByText('Testes do último push em execução')).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['sem resultado confiável', pushWith({ status: 'NOT_FOUND', steps: [] })],
+    ['ainda sem pipeline', pushWith(null)],
+    [
+      'num push depois do prazo',
+      pushWith({ status: 'COMPLETED', steps: [{ step: 2, passed: 7, total: 7, tests: [] }] }, true),
+    ],
+  ])('%s o bloco não mostra testes do último push', async (_, me) => {
+    fetchMock.mockResolvedValue(Response.json(me));
+    await renderDashboard();
+
+    await screen.findByText('Code challenge · Etapa 2 de 3');
+    expect(screen.queryByText(/último push/)).not.toBeInTheDocument();
   });
 
   it.each([
