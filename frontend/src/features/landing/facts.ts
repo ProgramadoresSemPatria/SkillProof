@@ -1,8 +1,9 @@
+import { UNLIMITED_SECONDS } from '@/features/dashboard/use-countdown';
 import type { PublicConfig } from '@/lib/config';
 
 /**
  * Os números que a landing afirma (prazos, quantidades, pesos, notas mínimas). Vêm do GET /v1/config, que
- * já aplica o `DEMO_MODE` (DEMO-01): no ambiente de demo a página mostra os prazos encurtados de verdade.
+ * já aplica o `DEMO_MODE` (DEMO-01): no ambiente de demo a página mostra os prazos do demo de verdade.
  */
 export type LandingFacts = {
   theoryQuestionCount: number;
@@ -77,8 +78,11 @@ export function durationParts(seconds: number): { unit: DurationUnit; count: num
   return { unit: 'seconds', count: seconds };
 }
 
-/** Relógio "mm:ss" das telas de exemplo. */
+/** Relógio "mm:ss" das telas de exemplo; `∞` para o prazo sem limite do modo demo. */
 export function formatClock(seconds: number): string {
+  if (seconds >= UNLIMITED_SECONDS) {
+    return '∞';
+  }
   const safe = Math.max(0, Math.round(seconds));
   const minutes = Math.floor(safe / 60);
   return `${String(minutes).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
