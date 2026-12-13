@@ -45,7 +45,6 @@
   - [Verificar um certificado](#verificar-um-certificado)
   - [Chamar o serviço de IA](#chamar-o-serviço-de-ia)
 - [Estado das rotas](#estado-das-rotas)
-- [Variáveis de ambiente do backend](#variáveis-de-ambiente-do-backend)
 - [Testes e CI](#testes-e-ci)
 - [Regras do projeto](#regras-do-projeto)
 - [Documentação](#documentação)
@@ -242,7 +241,7 @@ Ligar o modo troca o desafio de toda tentativa: use uma conta nova, porque as te
 
 ## Executar localmente
 
-Pré-requisitos: **Node.js 22+**, **pnpm 12.16.1**, **Python 3.12+** e **uv**; **Docker com Compose** para o backend de verdade.
+Pré-requisitos: **Node.js 22+**, **pnpm 12.16.1**, **Python 3.12+** e **uv**; **Docker** só para o backend de verdade.
 
 ```bash
 pnpm --dir frontend install --frozen-lockfile
@@ -250,93 +249,53 @@ pnpm --dir backend install --frozen-lockfile
 (cd ai && uv sync --frozen)
 ```
 
-<table>
-<tbody valign=top align=left>
-<tr><th>
-
-Só a interface
-
-</th><td width=100%>
-
-O mock do Prism responde com os exemplos do contrato. Não precisa de banco nem de chaves.
-
-</td></tr>
-<tr><th>
-
-Backend de verdade
-
-</th><td>
-
-Postgres no Docker, migrations do Prisma e as variáveis do [`.env.example`](backend/.env.example).
-
-</td></tr>
-<tr><th>
-
-Serviço de IA
-
-</th><td>
-
-`GET /healthz` sobe sem chave. Revisão e defesa reais pedem `ANTHROPIC_API_KEY` e o modelo de cada rota.
-
-</td></tr>
-</tbody>
-</table>
-
 ### Frontend com o contrato simulado
 
-```bash
-# Terminal 1: mock do contrato em http://127.0.0.1:4010
-pnpm mock:api
+Não precisa de banco nem de chaves: o [Prism](https://github.com/stoplightio/prism) responde com os exemplos do contrato.
 
-# Terminal 2: frontend apontando para o mock
-API_URL=http://127.0.0.1:4010 pnpm --dir frontend dev
+```bash
+pnpm mock:api                                          # http://127.0.0.1:4010
+API_URL=http://127.0.0.1:4010 pnpm --dir frontend dev  # em outro terminal
 ```
 
-Abra <http://localhost:3000>. O mock escolhe o exemplo nomeado pelo header `Prefer: example=<nome>` (por exemplo, `tentativa-pausada`).
+Abra <http://localhost:3000>. Para escolher o exemplo, mande o header `Prefer: example=<nome>` (por exemplo, `tentativa-pausada`).
 
 ### Backend de verdade
 
 ```bash
 cd backend
-cp -n .env.example .env
+cp -n .env.example .env                  # variáveis em "Variáveis de ambiente do backend"
 docker compose up -d postgres-dev
-# Quando o Postgres aceitar conexões na porta 5432:
-pnpm exec prisma migrate deploy
-pnpm build
-node --env-file=.env dist/main.js
+pnpm exec prisma migrate deploy          # com o Postgres aceitando conexões na 5432
+pnpm content:sync                        # carrega o conteúdo (veja abaixo)
+pnpm build && node --env-file=.env dist/main.js
 ```
-
-Para a teoria funcionar, carregue o conteúdo com `pnpm content:sync <pasta>`: ele exige `questions.yaml` (40+ questões) em cada trilha, e essas questões vêm do repositório privado. O formato está em [`content/_example/questions.yaml`](content/_example/questions.yaml).
-
-Sem argumento, `pnpm content:sync` lê a pasta `content/` e também valida `content/demo` (que não tem `questions.yaml`).
-
-A API sobe em <http://localhost:3001>; o Swagger fica em <http://localhost:3001/v1/docs> e reflete o [contrato oficial](backend/contracts/api.openapi.yaml). Em produção (`NODE_ENV=production`) o Swagger é só leitura.
-
-Em outro terminal, na raiz:
 
 ```bash
-curl http://localhost:3001/v1/health
-API_URL=http://localhost:3001 pnpm --dir frontend dev
+API_URL=http://localhost:3001 pnpm --dir frontend dev   # na raiz, em outro terminal
 ```
+
+A API sobe em <http://localhost:3001> (`GET /v1/health`) e o Swagger em <http://localhost:3001/v1/docs>, que reflete o [contrato oficial](backend/contracts/api.openapi.yaml) e é só leitura em produção.
+
+O `content:sync` lê `content/`. A teoria exige um `questions.yaml` com 40+ questões por trilha, que vem do repositório privado (formato em [`content/_example/questions.yaml`](content/_example/questions.yaml)); o `content/demo` não precisa dele.
 
 ### Serviço de IA
 
 ```bash
-pnpm --dir ai dev                  # uvicorn em http://localhost:8000
-curl http://localhost:8000/healthz # {"status":"ok"}
+pnpm --dir ai dev   # http://localhost:8000, GET /healthz
 ```
 
-Os modelos nunca ficam no código: vêm de `REVIEW_MODEL`, `INTERVIEW_MODEL` e `EVALUATE_MODEL`.
+Sobe sem chave. Revisão e defesa reais pedem `ANTHROPIC_API_KEY` e os modelos `REVIEW_MODEL`, `INTERVIEW_MODEL` e `EVALUATE_MODEL` (nunca fixos no código).
 
 ### Admin e certificado de demonstração
 
 ```bash
 cd backend
-ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='uma-senha-forte' pnpm seed   # cria o admin do ambiente
+ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='uma-senha-forte' pnpm seed   # admin do ambiente
 pnpm seed:demo-certificate                                                    # só em ambiente local
 ```
 
-O segundo comando cria uma pessoa fictícia que passou pelas três etapas e emite o certificado pelo caminho real (a senha é sorteada e aparece uma vez), para ver a página de verificação e o PDF sem refazer o fluxo.
+O segundo comando cria uma pessoa fictícia aprovada e emite o certificado pelo caminho real (a senha é sorteada e aparece uma vez), para ver a verificação e o PDF sem refazer o fluxo.
 
 ## Estado das rotas
 
@@ -359,29 +318,6 @@ O segundo comando cria uma pessoa fictícia que passou pelas três etapas e emit
 | Admin | `GET /v1/admin/attempts`, `GET …/{id}`, `POST …/{id}/resume`, `POST /v1/admin/certificates/{code}/revoke`, `POST /v1/admin/users/{id}/reset-cooldown` | ✅ |
 
 `…` = `/v1/attempts/current`. Todas as rotas do contrato têm controller no Nest. A exportação Open Badges 3.0 (AD-013) ainda não tem rota nem contrato.
-
-## Variáveis de ambiente do backend
-
-O modelo completo, com comentários, está em [`backend/.env.example`](backend/.env.example). No `ai`, as variáveis são `ANTHROPIC_API_KEY`, `REVIEW_MODEL`, `INTERVIEW_MODEL` e `EVALUATE_MODEL`.
-
-| Variável | Obrigatória | Para que serve |
-|---|---|---|
-| `DATABASE_URL` / `DATABASE_URL_UNPOOLED` | sim | Postgres da API; a sem pooler serve às migrations e ao pg-boss |
-| `DATABASE_URL_E2E` | nos e2e | banco exclusivo dos testes e2e, que apagam dados |
-| `JWT_SECRET`, `FRONTEND_ORIGIN` | sim | assinatura do access token e origem aceita pelo CORS |
-| `COOKIE_SECURE` | não | `true` em produção (HTTPS) |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL` | sim | OAuth App do GitHub |
-| `GITHUB_TOKEN_KEY` | sim | chave AES-256-GCM do token do candidato (`openssl rand -base64 32`) |
-| `AI_SERVICE_URL` | sim | endereço interno do `ai` |
-| `LLM_COST_CEILING_USD` | não | teto de custo de IA por tentativa; padrão `0.15` |
-| `CERT_SIGNING_KEY`, `CERT_SIGNING_KEY_ID` | sim | chave Ed25519 (PKCS#8 em base64) e o id dela; produção recusa a chave de dev |
-| `CHALLENGE_TEMPLATE_OWNER` | não | conta dona dos repositórios `skillproof-template-<trilha>` (AD-009); padrão `matheuscostabeber` |
-| `PUBLIC_API_URL` | em produção | origem pública da API, para onde o GitHub entrega o webhook; padrão `http://localhost:<PORT>`, e produção recusa `localhost` |
-| `DEMO_MODE` | não | [modo demo](#modo-demo): sem limite de tempo, 5 questões de teoria, 3 perguntas na defesa, desafio fácil e carência zero |
-| `PORT` | não | porta da API; padrão `3001` |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | só no `pnpm seed` | admin do ambiente; nunca no código |
-
-Trocar `CERT_SIGNING_KEY_ID` faz os certificados antigos aparecerem com assinatura inválida: não há rotação de chave.
 
 ## Testes e CI
 
