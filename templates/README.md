@@ -238,16 +238,15 @@ repositório sai de `skillproof-template-demo`. O dono do template vem de
 
 Uma etapa não implementada responde 501 `{"error":"NOT_IMPLEMENTED"}`.
 
-### Issue guiada
+### Repositório guiado (como o GitHub Skills)
 
-Todos os templates têm o mesmo guia (`start.yml`, o job `feedback` e `.github/scripts/guide.cjs`, uma cópia em cada, porque cada template vira um repositório separado). Como no GitHub Skills, o repositório do candidato ganha uma issue **Desafio SkillProof**, só de
-orientação (a nota vem do run do `grade.yml` e do artefato, AD-003):
+Todos os templates têm o mesmo guia, uma cópia em cada, porque cada template vira um repositório separado. O repositório do candidato segue o modelo do GitHub Skills e é só orientação (a nota vem do run do `grade.yml` e do artefato, AD-003):
 
-- `.github/workflows/start.yml` abre a issue com a etapa 1 no primeiro push depois da
-  configuração da plataforma (no template, com `seed` `local`, não abre nada);
-- o job `feedback` do `grade.yml`, depois dos testes, comenta a tabela de resultado do SHA e,
-  quando uma etapa passa inteira, o texto da próxima;
+- `README.md` leva o candidato à issue **Desafio SkillProof** (botão "Ir para o exercício") e diz como abrir o Codespaces;
+- `.github/steps/1-step.md`, `2-step.md` e `3-step.md` guardam o texto de cada etapa, com marcadores `{{nome}}` que a plataforma preenche no commit de configuração (como no `STEPS.md`);
+- `.github/workflows/start.yml` (Step 0) abre a issue no primeiro push depois da configuração (no template, com `seed` `local`, não abre nada). A issue traz o botão **Open in GitHub Codespaces** bem visível e o texto da etapa 1, e desliga os workflows das etapas 2 e 3;
+- `.github/workflows/{1,2,3}-step.yml` rodam depois de cada run do `grade.yml` (`workflow_run`), baixam o artefato `skillproof-results`, comentam na issue a tabela de testes da etapa e, quando ela passa inteira, postam o texto da próxima, ligam o workflow dela e desligam o próprio;
+- `.devcontainer/devcontainer.json` prepara o Codespaces (imagem, dependências, porta e arquivos abertos);
 - a lógica fica em `.github/scripts/guide.cjs` (teste: `node --test grader/unit/guide.test.cjs`).
 
-O job `feedback` é o único com `issues: write`. Ele roda com `continue-on-error`, então um erro
-ali não muda a conclusão do run que a plataforma lê.
+O `grade.yml` não muda: continua com um job e só `contents: read`. As permissões de `issues: write` e `actions: write` ficam nos workflows de guia, que rodam depois e só leem o artefato; um erro neles não altera a conclusão do run que a plataforma lê. Ligar e desligar workflows é só orientação: quem libera a etapa é a plataforma.
