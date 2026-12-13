@@ -240,7 +240,7 @@ Uma etapa não implementada responde 501 `{"error":"NOT_IMPLEMENTED"}`.
 
 ### Issue guiada
 
-Como no GitHub Skills, o repositório do candidato ganha uma issue **Desafio SkillProof**, só de
+O `ai-engineer` tem o mesmo guia (`start.yml`, o job `feedback` e `.github/scripts/guide.js`); as outras trilhas ainda não. Como no GitHub Skills, o repositório do candidato ganha uma issue **Desafio SkillProof**, só de
 orientação (a nota vem do run do `grade.yml` e do artefato, AD-003):
 
 - `.github/workflows/start.yml` abre a issue com a etapa 1 no primeiro push depois da

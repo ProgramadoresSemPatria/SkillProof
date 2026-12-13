@@ -8,7 +8,9 @@ const tag = (name) => `<!-- skillproof:${name} -->`;
 // STEPS.md em blocos: o texto de abertura e uma seção por etapa (`## Etapa N: ...`).
 function readSteps() {
   const parts = fs.readFileSync('STEPS.md', 'utf8').split(/^(?=## Etapa \d)/m);
-  return { intro: parts[0].trim(), steps: parts.slice(1).map((part) => part.trim()) };
+  // A seção `## Como rodar`, depois da última etapa, não faz parte dela.
+  const upToNextSection = (part) => part.split(/^(?=## (?!Etapa \d))/m)[0].trim();
+  return { intro: parts[0].trim(), steps: parts.slice(1).map(upToNextSection) };
 }
 
 // No template ainda não há seed: o commit de configuração da plataforma é quem a grava.

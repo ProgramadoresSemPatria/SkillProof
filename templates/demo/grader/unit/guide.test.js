@@ -6,7 +6,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 
 const guide = require('../../.github/scripts/guide.js');
-const STEPS = '# Título\n\nIntro.\n\n## Etapa 1: A\n\ntexto 1\n\n## Etapa 2: B\n\ntexto 2\n';
+const STEPS = '# Título\n\nIntro.\n\n## Etapa 1: A\n\ntexto 1\n\n## Etapa 2: B\n\ntexto 2\n\n## Como rodar\n\ncomando\n';
 
 function repo(seed) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'guide-'));
@@ -62,6 +62,7 @@ test('comenta a tabela e libera a etapa 2 uma única vez', async () => {
   await guide.report({ github, context, resultsPath });
   assert.match(comments[0].body, /abcdef1/);
   assert.match(comments[1].body, /texto 2/);
+  assert.doesNotMatch(comments[1].body, /Como rodar|comando/);
   await guide.report({ github, context, resultsPath });
   assert.equal(comments.filter((c) => c.body.includes('texto 2')).length, 1);
 });
