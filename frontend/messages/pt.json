@@ -414,6 +414,9 @@
       "retry": "Tentar de novo"
     }
   },
+  "Theme": {
+    "toggle": "Modo escuro"
+  },
   "Shell": {
     "navLabel": "Navegação principal",
     "home": "Início",

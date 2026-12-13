@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from './logo';
+import { ThemeToggle } from './theme-toggle';
 
 type PublicHeaderProps = {
   /** Pergunta ao lado do botão, por exemplo "Já tem conta?". */
@@ -16,6 +17,7 @@ export function PublicHeader({ prompt, actionLabel, actionHref }: PublicHeaderPr
         <Logo className="text-title-3" />
       </Link>
       <div className="flex items-center gap-4 text-small text-fg-muted">
+        <ThemeToggle />
         <span className="hidden sm:inline">{prompt}</span>
         <Link
           href={actionHref}

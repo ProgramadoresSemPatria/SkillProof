@@ -106,6 +106,14 @@
 - **Date**: 2026-12-13
 - **Status**: active
 
+### AD-014
+- **Decision**: O web ganha tema claro e escuro, com uma chave no topo (ícone de lua e o `Switch` do Liquid Glass UI). O escuro continua o padrão; a escolha fica no `localStorage` (`skillproof:theme`) e vira `data-theme` no `<html>`, aplicado por um script no `<head>` antes da pintura. O tema claro só troca os valores dos tokens de `globals.css`.
+- **Reason**: Pedido do Caio. As telas já usam tokens do Tailwind, então um segundo conjunto de valores cobre tudo sem mexer nos componentes.
+- **Trade-off**: O `Switch` é código de terceiros (MIT) copiado sem mudar a lógica para `frontend/src/components/liquid-glass/`, mais `@ui-sdk/core` e `@ui-sdk/react` (beta, Apache-2.0, repositório `vercel-labs/ui`) fixados na `0.1.0-beta.13`; o código copiado leva `// @ts-nocheck` e fica fora do eslint. O `pnpm` pede aprovação das "agent skills" do `@ui-sdk/core`: não foi aprovada. A cor da chave não aceita variável CSS, então é um hex fixo. O design em `frontend/design/` e o PDF do certificado continuam só escuros.
+- **Scope**: `frontend/src/lib/theme.ts`, `frontend/src/components/theme-toggle.tsx`, `frontend/src/components/liquid-glass/`, `frontend/src/app/globals.css`, `frontend/src/app/layout.tsx` e os três topos (`shell-frame`, `public-header`, `landing-header`).
+- **Date**: 2026-12-13
+- **Status**: active
+
 ## Handoff
 
 ### Vandilson
