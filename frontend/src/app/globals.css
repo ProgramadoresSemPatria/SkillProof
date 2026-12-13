@@ -69,6 +69,42 @@
   --radius-control: 10px;
   --radius-option: 12px;
   --radius-card: 16px;
+
+  /* Curva de movimento. Mais forte que as do Tailwind, que quase não se notam em entradas longas. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Entrada do hero da landing (CSS, para o título não esperar o JavaScript). `both` segura o estado inicial
+     durante o atraso. O texto sobe 28px; a tela da direita sobe 40px e cresce de 0,96 para 1. */
+  --animate-enter: enter 900ms var(--ease-out) both;
+  --animate-enter-media: enter-media 950ms var(--ease-out) 450ms both;
+  --animate-fade-in: fade-in 600ms var(--ease-out) both;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+
+  @keyframes enter-media {
+    from {
+      opacity: 0;
+      transform: translateY(40px) scale(0.96);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Serifa dos títulos da landing (Fraunces). A fonte é carregada só em `app/page.tsx`, que põe a variável
+   `--font-fraunces` no próprio contêiner e não no `<html>`: por isso `inline`, que escreve o `var()` direto no
+   utilitário `font-display` em vez de resolvê-lo no `:root`, onde a variável não existe. */
+@theme inline {
+  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
 /* O Tailwind v4 não põe o cursor de mão em botões; só os que podem ser clicados ganham. */

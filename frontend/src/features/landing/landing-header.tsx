@@ -1,0 +1,39 @@
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { Logo } from '@/components/logo';
+import { Container } from './ui';
+
+/** Âncoras das seções, na ordem da página. Os ids ficam em português, como no design. */
+export const SECTION_LINKS = [
+  { href: '#como', key: 'how' },
+  { href: '#nota', key: 'scoring' },
+  { href: '#empresas', key: 'companies' },
+  { href: '#trilhas', key: 'tracks' },
+] as const;
+
+export function LandingHeader() {
+  const t = useTranslations('Home');
+
+  return (
+    <header className="border-b border-card-border">
+      <Container className="flex min-h-[72px] items-center gap-6">
+        <Link href="/" className="shrink-0">
+          <Logo className="text-title-3" />
+        </Link>
+        <nav aria-label={t('nav.label')} className="ml-6 hidden gap-7 text-[0.9375rem] lg:flex">
+          {SECTION_LINKS.map((link) => (
+            <a key={link.key} href={link.href} className="text-fg-muted transition-colors hover:text-fg">
+              {t(`nav.${link.key}`)}
+            </a>
+          ))}
+        </nav>
+        <Link
+          href="/login"
+          className="ml-auto text-[0.9375rem] font-medium text-fg transition-colors hover:text-lilac-soft"
+        >
+          {t('actions.login')}
+        </Link>
+      </Container>
+    </header>
+  );
+}
