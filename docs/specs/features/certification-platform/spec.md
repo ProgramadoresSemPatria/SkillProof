@@ -394,8 +394,13 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Acceptance Criteria**:
 
-1. WHEN o candidato aprovado usa "Adicionar ao LinkedIn" THEN o sistema SHALL abrir o fluxo de adicionar certificação do LinkedIn preenchido com nome, emissor, data e URL de verificação (SHARE-01)
+1. WHEN o candidato usa "Adicionar ao LinkedIn" num certificado Válido THEN o sistema SHALL abrir em nova aba o formulário de adicionar certificação do LinkedIn levando na URL o nome da certificação, o emissor Skillproof, o mês e o ano de emissão e de validade, o ID e a URL de verificação, AND SHALL mostrar esses mesmos dados na tela, cada um com um botão de copiar (SHARE-01)
 2. WHEN alguém abre a página "Como usamos IA" THEN o sistema SHALL mostrar as specs, o CLAUDE.md e as decisões registradas do projeto (SHARE-02)
+3. IF o certificado está Revogado ou Expirado THEN o sistema SHALL desabilitar o "Adicionar ao LinkedIn" e não mostrar os dados para o LinkedIn (SHARE-03)
+
+**Approved**: 2026-12-13 (SHARE-01, SHARE-03) - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)"
+
+**Nota (2026-12-13):** a ajuda oficial do LinkedIn (https://www.linkedin.com/help/linkedin/answer/a528030) diz que o "Add to Profile" passou a usar uma URL estática e não preenche mais os dados do certificado. Os parâmetros da URL (`startTask=CERTIFICATION_NAME`, `name`, `organizationName`, `issueYear`, `issueMonth`, `expirationYear`, `expirationMonth`, `certUrl`, `certId`) são os do formato antigo e não foram confirmados numa documentação atual: o LinkedIn pode preencher ou ignorar. Por isso os dados também aparecem na tela para copiar.
 
 ---
 
@@ -577,8 +582,9 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | LIVE-02 | P2: Modificação ao vivo | - | Pending |
 | ACC-01 | P2: Conta | - | Pending |
 | ACC-02 | P2: Conta | - | Pending |
-| SHARE-01 | P2: LinkedIn / IA no dev | - | Pending |
+| SHARE-01 | P2: LinkedIn / IA no dev | T101 | Pending |
 | SHARE-02 | P2: LinkedIn / IA no dev | - | Pending |
+| SHARE-03 | P2: LinkedIn / IA no dev | T101 | Pending |
 | P3-01 | P3: Voz | - | Pending |
 | P3-02 | P3: Open Badges | Tasks | Pending |
 | P3-03 | P3: Open Badges | Tasks | Pending |

@@ -376,6 +376,15 @@ Ponto de partida: a IA continua permitida em todo o processo, e a defesa é o qu
 - **Resposta vaga: insistir uma vez.** Quando a resposta é genérica (serviria para qualquer código) ou vazia de conteúdo técnico, a pergunta seguinte volta ao mesmo trecho pedindo algo concreto (linha, valor, caso). No máximo uma insistência por trecho, para não gastar a defesa num ponto só. Resposta vazia por tempo esgotado não conta como vaga (DEF-06). - user: "Insistir 1 vez (Recomendado)"
 - **"Ache o bug" fica para depois.** Mostrar um trecho alterado exige um campo novo no contrato do `ai` e da api e mudança na tela da defesa; hoje a âncora é sempre copiada do arquivo real. Vai para Deferred Ideas. - user: "Fica para depois (Recomendado)"
 
+### Adicionar ao LinkedIn, SHARE-01 (2026-12-13)
+
+Ponto de partida: a ajuda oficial do LinkedIn diz que o "Add to Profile" usa uma URL estática e não preenche mais os dados do certificado; o SHARE-01 pedia o formulário preenchido.
+
+- **URL antiga e dados para copiar.** O botão abre `linkedin.com/profile/add` com os parâmetros do formato antigo (o LinkedIn pode preencher ou ignorar) e a tela mostra nome da certificação, emissor, emissão, validade, ID e URL da credencial, cada um com copiar. - user: "URL antiga + copiar (Recomendado)". Descartados: trocar por um post no LinkedIn (share-offsite); os dois botões.
+- **Só com certificado Válido.** Revogado e Expirado deixam o botão desabilitado e escondem os dados: não se divulga uma credencial que a verificação pública mostra como inválida. - user: "Só com Válido (Recomendado)"
+- **Emissor por nome, sem `organizationId`.** O Skillproof não tem página de empresa no LinkedIn; o emissor vai como `organizationName=Skillproof`, sem logo.
+- **Fica no web, sem contrato novo.** Todos os dados já vêm em `GET /v1/certificates/mine` (`MyCertificate`).
+
 ## Specific References
 
 - PDF "Hackaton Borderless" (sugestões, não fonte de verdade): GitHub Skills como inspiração de fluxo; AI Technical Defense; rubrica da defesa; Context Analyzer / Technical Interviewer / Evaluation Engine.
@@ -384,4 +393,5 @@ Ponto de partida: a IA continua permitida em todo o processo, e a defesa é o qu
 
 - Defesa por voz (P3).
 - Open Badges 3.0: `credentialStatus` (lista de revogação), chave própria e imagem do badge com a credencial embutida (AD-013).
+- Imagem de prévia (Open Graph) em `/verify/<código>`, para o link do certificado aparecer como cartão no LinkedIn e em outras redes (2026-12-13).
 - Pergunta "ache o bug" na defesa: trecho do código do candidato com uma alteração sutil, perguntando o que mudou e o que causa (2026-12-13).
