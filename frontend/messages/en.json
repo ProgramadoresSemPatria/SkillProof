@@ -524,7 +524,18 @@
     },
     "hint": "Each stage allows one retry. Failing the same stage twice opens a waiting period.",
     "start": "Start with theory",
-    "startError": "We couldn't start the track. Please try again."
+    "startError": "We couldn't start the track. Please try again.",
+    "blocked": {
+      "ATTEMPT_ACTIVE": "You already have the {track} certification in progress. You can choose again once it ends.",
+      "COOLDOWN": "You can start a new attempt on {date}.",
+      "CERTIFIED": "You already hold the {track} certificate. Once issued, the track is final.",
+      "generic": "You cannot start a new attempt right now.",
+      "cta": "Go to home",
+      "tags": {
+        "active": "In progress",
+        "certified": "Certified"
+      }
+    }
   },
   "Theory": {
     "eyebrow": "Theory assessment",
