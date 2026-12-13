@@ -17,7 +17,7 @@ const REVEAL_ZONE = 90; // px do topo da janela: o mouse aqui chama a barra de v
  * some depois de IDLE_MS sem movimento, rolagem ou tecla, e volta quando o ponteiro passa pela faixa onde ela ficaria.
  */
 export function HideOnScroll({ className, children }: { className?: string; children: ReactNode }) {
-  // Por que está escondida: a ociosidade sobe devagar e some aos poucos; a rolagem, mais rápido, para não ficar para trás do conteúdo.
+  // Por que está escondida: na ociosidade a barra primeiro sobe até quase sair da tela e só então esmaece (opacidade com atraso). No Tailwind 4 o `-translate-y-*` usa a propriedade `translate`, não `transform`: é ela que tem de estar na transição; na rolagem é tudo junto e mais rápido, para não ficar para trás do conteúdo.
   const [hidden, setHidden] = useState<false | 'scroll' | 'idle'>(false);
   const [raised, setRaised] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -85,13 +85,13 @@ export function HideOnScroll({ className, children }: { className?: string; chil
       ref={ref}
       data-raised={raised}
       inert={hidden !== false}
-      className={`${className ?? ''} will-change-transform motion-reduce:transition-none ${
+      className={`${className ?? ''} will-change-[translate,opacity] motion-reduce:transition-none ${
         // Saída lenta e que desacelera ao chegar; a entrada é um pouco mais curta, para a barra estar ali quando a pessoa a procura.
         hidden === 'idle'
-          ? '-translate-y-[calc(100%+1.5rem)] opacity-0 [transition:transform_1400ms_cubic-bezier(0.45,0,0.15,1),opacity_1100ms_ease-in-out]'
+          ? '-translate-y-[calc(100%+1.5rem)] opacity-0 [transition:translate_1300ms_cubic-bezier(0.4,0,0.2,1),opacity_400ms_ease-in_900ms]'
           : hidden
-            ? '-translate-y-[calc(100%+1rem)] opacity-0 transition-[transform,opacity] duration-[750ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
-            : 'transition-[transform,opacity] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+            ? '-translate-y-[calc(100%+1rem)] opacity-0 transition-[translate,opacity] duration-[750ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
+            : 'transition-[translate,opacity] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
       }`}
     >
       {/* `live` repinta o fundo a cada quadro, porque o conteúdo rola por trás da barra. */}
