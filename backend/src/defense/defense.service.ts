@@ -24,6 +24,7 @@ import type { Locale } from '../review/domain/review';
 import {
   DEFENSE_RUBRIC,
   type StoredTurn,
+  historyTurn,
   allTurnsClosed,
   closedTurns,
   defenseStatus,
@@ -214,7 +215,7 @@ export class DefenseService {
       files,
       investigationPoints: run.review.investigationPoints as AiSchemas['InvestigationPoint'][],
       // Respostas do candidato seguem como dados; o `ai` as delimita no prompt (DEF-10).
-      history: turns.map((turn) => ({ question: turn.question, answer: turn.answer })),
+      history: turns.map(historyTurn),
       previousQuestions: previous ? turnsOf(previous).map((turn) => turn.question) : [],
       index: index + 1,
       total: session.totalQuestions,
@@ -222,7 +223,17 @@ export class DefenseService {
     const result = await unwrapAi(this.ai.POST('/v1/defense/question', { body }));
     await this.budget.record(attemptId, result.usage);
 
-    const turn: StoredTurn = { index: index + 1, question: result.question, anchor: result.anchor, answer: '', answeredAt: null, expired: false, locale: lang };
+    const turn: StoredTurn = {
+      index: index + 1,
+      question: result.question,
+      anchor: result.anchor,
+      answer: '',
+      answeredAt: null,
+      expired: false,
+      locale: lang,
+      kind: result.kind,
+      followUp: result.followUp,
+    };
     // DEF-05: os 4 minutos (60 s no demo) contam a partir de agora, quando a pergunta existe para o candidato.
     const deadlineAt = new Date(Date.now() + this.timing.defenseAnswerMs);
     const saved = await this.prisma.defenseSession.updateMany({

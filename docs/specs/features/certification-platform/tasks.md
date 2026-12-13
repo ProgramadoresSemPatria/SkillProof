@@ -11,6 +11,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 **Design**: `docs/specs/features/certification-platform/design.md`
 **Status**: Approved
 **Approved**: 2026-12-09 - user: "ok, pode ajustar as dependências e eu aprovo o plano"
+**Approved**: 2026-12-13 (Phase 16, T96-T100; aprovada como Phase 15, T90-T94, e renumerada depois do merge do Open Badges) - user: "aprovado, pode commitar e começar pelo T90"
 **Atualização AD-007**: cada serviço tem dependências e lockfile próprios. Referências
 abaixo a `packages/` e Turborepo são históricas: clientes
 ficam no app consumidor; use `pnpm --dir backend` ou `pnpm --dir frontend`.
@@ -239,6 +240,17 @@ T90 → T91 → T92
 T92 → T93
 T93 → T94
 T94 → T95
+```
+
+### Phase 16: Defesa: tipos de pergunta e consistência com o código
+
+Acrescentada em 2026-12-13 (DEF-15..17, `context.md`, "Defesa: tipos de pergunta e consistência com o código"). Contrato primeiro (T96); as regras do `ai` (T97-T99) dependem dele; a API (T100) passa a gravar e enviar os campos novos.
+
+```
+T96 → T97
+T97 → T98
+T96 → T99
+T98 → T100
 ```
 
 ---
@@ -2306,6 +2318,114 @@ T94 → T95
 
 ---
 
+### Phase 16: Defesa: tipos de pergunta e consistência com o código - tarefas
+
+#### T96: Contrato da pergunta da defesa com tipo e insistência
+
+**What**: `DefenseQuestionKind` (`TRACE`, `EDGE_CASE`, `DECISION`, `OTHER`) e `followUp` na saída de `POST /v1/defense/question`; `anchor`, `kind` e `followUp` opcionais em cada item do `history`; exemplos do contrato e modelos Pydantic atualizados, e o `kind` e o `followUp` que o modelo gera passados adiante, ainda sem regra.
+**Where**: `ai/contracts/ai.openapi.yaml` e `ai/app/defense_question.py` (modificar)
+**Depends on**: None
+**Reuses**: `Anchor`/`LineRange` de `ai/app/schemas.py`, teste de contrato da T44
+**Requirement**: DEF-15, DEF-16
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] O teste de contrato passa com os campos novos; a resposta do exemplo sai igual ao exemplo, com `kind` e `followUp`
+- [x] Pedido sem `anchor`, `kind` e `followUp` no `history` continua aceito (API antiga)
+- [x] Gate passa: `cd ai && uv run pytest` (182 testes antes, 187 depois; nenhum removido)
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(contracts): tipo e insistência na pergunta da defesa`
+
+---
+
+#### T97: Mínimo de cada tipo de pergunta
+
+**What**: O `ai` calcula os tipos obrigatórios que faltam no `history` e as perguntas que restam; o prompt lista os tipos e, quando as que restam não passam dos que faltam, exige um deles; o código recusa um `kind` fora da lista com `LLM_INVALID_OUTPUT`.
+**Where**: `ai/app/defense_question.py` (modificar)
+**Depends on**: T96
+**Reuses**: `_invalid` de `ai/app/review.py`
+**Requirement**: DEF-15
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Testes `test_def_15_*`: com 6 perguntas e nenhum tipo coberto, a 3ª pergunta é livre e a 4ª pergunta tem de ser de um dos que faltam (corrigido na execução: pela regra `total - index + 1`, na 4ª restam 3 perguntas para 3 tipos); com `total` 3 as três são obrigatórias; `kind` fora da lista vira saída inválida e 502; turno sem `kind` conta como `OTHER`; o prompt traz os tipos e os que faltam
+- [x] Gate passa: `cd ai && uv run pytest` (187 testes antes, 195 depois; nenhum removido)
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(ai): exigir o mínimo de cada tipo de pergunta na defesa`
+
+---
+
+#### T98: Insistir uma vez na resposta vaga
+
+**What**: O prompt manda insistir no mesmo trecho quando a última resposta não traz detalhe concreto, e o código recusa `followUp: true` sem turno anterior, com resposta anterior vazia, logo depois de outra insistência ou com âncora que não cruza as linhas da anterior.
+**Where**: `ai/app/defense_question.py` (modificar)
+**Depends on**: T97
+**Reuses**: `_build_response` da T46
+**Requirement**: DEF-16
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Testes `test_def_16_*`: insistência no mesmo trecho depois de resposta com conteúdo é aceita; insistência na 1ª pergunta, depois de resposta vazia, depois de outra insistência ou em outro trecho vira saída inválida; o prompt traz a regra; insistência respeita o tipo obrigatório do DEF-15
+- [x] Gate passa: `cd ai && uv run pytest` (195 testes antes, 209 depois; nenhum removido)
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(ai): insistir uma vez na resposta vaga da defesa`
+
+---
+
+#### T99: Contradição com o código na avaliação da defesa
+
+**What**: O schema interno da avaliação ganha `contradictions[{turnIndex, quote, explanation}]`; o prompt manda baixar `CODE_UNDERSTANDING` pelas contradições e citá-las; o código recusa citação que não está na resposta, contradição com `CODE_UNDERSTANDING` no peso máximo e contradição sem a resposta nos `quotes` do critério. O contrato HTTP não muda.
+**Where**: `ai/app/defense_evaluate.py` (modificar)
+**Depends on**: T96
+**Reuses**: conferência de `quotes` da T47
+**Requirement**: DEF-17
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Testes `test_def_17_*`: contradição com nota abaixo do peso e a resposta citada é aceita; contradição com nota máxima, sem a resposta nos `quotes` ou com citação inventada vira saída inválida; o prompt traz a regra; a resposta HTTP não traz `contradictions`
+- [x] Gate passa: `cd ai && uv run pytest` (209 testes antes, 219 depois; nenhum removido)
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(ai): pesar a contradição com o código na avaliação da defesa`
+
+---
+
+#### T100: API grava e envia o tipo e a insistência
+
+**What**: O job `defense.question` grava `kind` e `followUp` no turno e envia `anchor`, `kind` e `followUp` de cada turno no `history`.
+**Where**: `backend/src/defense/defense.service.ts` (modificar), com o `StoredTurn` de `backend/src/defense/domain/defense.ts`
+**Depends on**: T98
+**Reuses**: `generateQuestion` da T52
+**Requirement**: DEF-15, DEF-16
+**Owner**: Caio (NestJS); Matheus faz com o aceite do Caio no PR
+
+**Done when**:
+
+- [x] e2e `DEF-15`: o pedido da 2ª pergunta leva `anchor`, `kind` e `followUp` da 1ª, e o turno gravado traz os campos da resposta do `ai`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (unit 331; e2e 536, com 2 novos; nenhum removido)
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): gravar e enviar o tipo das perguntas da defesa`
+
+---
+
 ## Checks
 
 **C1** - WHEN um visitante envia nome, e-mail válido e senha com 8 ou mais caracteres THEN o sistema SHALL criar a conta sem abrir sessão, e o frontend SHALL levar o usuário ao login para entrar com a senha (AUTH-01, AC 1)
@@ -2698,6 +2818,16 @@ Proof: run web | ✓ P3-05
 Proof: run api-unit | ✓ P3-06
 Proof: run api-e2e | ✓ P3-06
 
+
+**C121** - The system SHALL incluir, entre as 6 perguntas da defesa, ao menos uma de rastrear a execução de um trecho para uma entrada dada, ao menos uma contrafactual ou de caso de borda e ao menos uma sobre uma decisão e a alternativa descartada (DEF-15, AC 15)
+Proof: run ai | test_def_15_kind_fora_dos_que_faltam_e_saida_invalida PASSED
+Proof: run api-e2e | ✓ DEF-15
+
+**C122** - WHEN uma resposta não traz detalhe técnico concreto sobre o trecho citado e o trecho ainda não foi retomado THEN o sistema SHALL fazer a pergunta seguinte sobre o mesmo trecho, pedindo uma linha, um valor ou um caso (DEF-16, AC 16)
+Proof: run ai | test_def_16_segunda_insistencia_seguida_e_saida_invalida PASSED
+
+**C123** - WHEN uma resposta contradiz o código do SHA final THEN o sistema SHALL reduzir a nota do critério compreensão do próprio código e citar essa resposta na justificativa do critério (DEF-17, AC 17)
+Proof: run ai | test_def_17_contradicao_com_nota_maxima_e_saida_invalida PASSED
 ---
 
 ## Handoff

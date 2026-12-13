@@ -1,4 +1,4 @@
-"""T47: `POST /v1/defense/evaluate` (DEF-08, DEF-09, DEF-10), com casos do exemplo do contrato."""
+"""T47, T99: `POST /v1/defense/evaluate` (DEF-08..10, DEF-17), com casos do exemplo do contrato."""
 
 from collections.abc import Iterator
 from copy import deepcopy
@@ -39,14 +39,14 @@ WEIGHTS = {
 
 
 def model_output(**changes: Any) -> dict[str, Any]:
-    """O que o Claude gera: sem `maxScore`, `score` total nem `usage`."""
+    """O que o Claude gera: sem `maxScore`, `score` total nem `usage`, e com `contradictions`."""
     output = deepcopy(RESPONSE_EXAMPLE)
     for criterion in output["criteria"]:
         del criterion["maxScore"]
     for key in ("score", "usage"):
         del output[key]
     output["criteria"] = {criterion.pop("id"): criterion for criterion in output["criteria"]}
-    return {**output, **changes}
+    return {**output, "contradictions": [], **changes}
 
 
 def with_scores(scores: list[int]) -> dict[str, Any]:
@@ -340,6 +340,96 @@ async def test_def_10_o_delimitador_das_respostas_nao_pode_ser_fechado_pelo_cand
     assert prompt.count(f"</candidate_answers-{opening}>") == 1
 
 
+# ------------------------------------------- DEF-17: contradição com o código (T99)
+
+# A resposta 3 diz que o limiar "pode descartar tudo"; num código que devolvesse sempre os k
+# trechos, isso seria uma contradição. O exemplo do contrato já cita essa frase no critério.
+CONTRADICTION = {
+    "turnIndex": 3,
+    "quote": "o limiar fixo pode descartar tudo",
+    "explanation": "O código devolve sempre ao menos um trecho; o limiar não descarta tudo.",
+}
+
+
+def with_contradiction(
+    *, score: int = 18, quotes: list[dict[str, Any]] | None = None, **contradiction: Any
+) -> dict[str, Any]:
+    output = model_output(contradictions=[{**CONTRADICTION, **contradiction}])
+    criterion = output["criteria"]["CODE_UNDERSTANDING"]
+    criterion["score"] = score
+    if quotes is not None:
+        criterion["quotes"] = quotes
+    return output
+
+
+async def refused_evaluation(output: dict[str, Any]) -> LLMUpstreamError:
+    with pytest.raises(LLMUpstreamError) as error:
+        await evaluate_defense(fake(output), evaluate_request(), model=MODEL)
+    assert error.value.code == "LLM_INVALID_OUTPUT"
+    return error.value
+
+
+async def test_def_17_contradicao_com_nota_abaixo_do_peso_e_a_resposta_citada_e_aceita() -> None:
+    response = await evaluate_defense(
+        fake(with_contradiction(score=18)), evaluate_request(), model=MODEL
+    )
+
+    code = next(c for c in response.criteria if c.id == "CODE_UNDERSTANDING")
+    assert code.score == 18
+    assert [quote.turn_index for quote in code.quotes] == [3]
+    assert response.score == RESPONSE_EXAMPLE["score"] - 23 + 18
+
+
+async def test_def_17_contradicao_com_nota_maxima_e_saida_invalida() -> None:
+    error = await refused_evaluation(with_contradiction(score=25))
+
+    assert error.usage == USAGE  # a chamada recusada foi paga (#98)
+    await refused_evaluation(with_contradiction(score=40))  # acima do peso, limitada a 25
+
+
+async def test_def_17_contradicao_sem_a_resposta_nos_quotes_do_criterio_e_saida_invalida() -> None:
+    answer_1 = "Testei 200 e 800 com as perguntas do eval"
+    output = with_contradiction(turnIndex=1, quote=answer_1)
+
+    await refused_evaluation(output)
+
+    output["criteria"]["CODE_UNDERSTANDING"]["quotes"].append({"turnIndex": 1, "text": answer_1})
+    response = await evaluate_defense(fake(output), evaluate_request(), model=MODEL)
+    assert response.criteria[0].score == 18
+
+
+@pytest.mark.parametrize(
+    "contradiction",
+    [
+        {"quote": "o limiar nunca descarta nada"},
+        {"turnIndex": 1},
+        {"turnIndex": 2},
+        {"quote": "   "},
+    ],
+    ids=["citacao-inventada", "citacao-de-outra-resposta", "pergunta-que-nao-existe", "vazia"],
+)
+async def test_def_17_contradicao_com_citacao_que_nao_esta_na_resposta_e_saida_invalida(
+    contradiction: dict[str, Any],
+) -> None:
+    quotes = [{"turnIndex": 1, "text": "Testei 200"}, {"turnIndex": 3, "text": "Eu calibraria"}]
+    await refused_evaluation(with_contradiction(quotes=quotes, **contradiction))
+
+
+async def test_def_17_o_prompt_traz_a_regra_e_o_schema_pede_as_contradicoes() -> None:
+    llm = fake()
+
+    await evaluate_defense(llm, evaluate_request(), model=MODEL)
+
+    system = llm.calls[0].request.system
+    assert "contradictions" in system
+    assert "não faz" in system
+    assert "baixe CODE_UNDERSTANDING" in system
+    schema = transform_schema(llm.calls[0].output_type)
+    assert "contradictions" in schema["required"]
+    contradiction = schema["$defs"]["Contradiction"]
+    assert set(contradiction["required"]) == {"turnIndex", "quote", "explanation"}
+
+
 def _with_real_quotes(answer: str) -> dict[str, Any]:
     """Saída do modelo cujos trechos existem na 2ª resposta (índice 3) trocada em um teste."""
     output = model_output()
@@ -409,6 +499,27 @@ def test_def_09_saida_invalida_do_modelo_vira_502_com_codigo(client: TestClient)
     assert response.status_code == 502
     assert response.json()["code"] == "LLM_INVALID_OUTPUT"
     assert response.json()["usage"] == usage_json(USAGE)  # a chamada recusada foi paga (#98)
+
+
+def test_def_17_a_resposta_http_nao_traz_as_contradicoes(client: TestClient) -> None:
+    output = with_contradiction(score=RESPONSE_EXAMPLE["criteria"][0]["score"])
+    use_llm(fake(output))
+
+    response = client.post("/v1/defense/evaluate", json=REQUEST_EXAMPLE)
+
+    assert response.status_code == 200
+    assert response.json() == RESPONSE_EXAMPLE
+    assert "contradictions" not in response.text
+
+
+def test_def_17_contradicao_com_nota_maxima_vira_502_com_o_consumo(client: TestClient) -> None:
+    use_llm(fake(with_contradiction(score=25)))
+
+    response = client.post("/v1/defense/evaluate", json=REQUEST_EXAMPLE)
+
+    assert response.status_code == 502
+    assert response.json()["code"] == "LLM_INVALID_OUTPUT"
+    assert response.json()["usage"] == usage_json(USAGE)
 
 
 def test_def_09_413_para_corpo_acima_de_2_mb_no_formato_do_contrato(client: TestClient) -> None:

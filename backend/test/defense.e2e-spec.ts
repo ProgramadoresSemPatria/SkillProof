@@ -106,10 +106,54 @@ describe('T50 conduzir a defesa', () => {
 
     // Cada pedido leva o histórico até ali e os arquivos que a revisão viu (sem os omitidos), na mesma ordem.
     expect(bodies.map((b) => [b.index, b.total, b.history.length])).toEqual([[1, 6, 0], [2, 6, 1], [3, 6, 2], [4, 6, 3], [5, 6, 4], [6, 6, 5]]);
-    expect(bodies[2]!.history[1]).toEqual({ question: 'Pergunta 2 sobre o código?', answer: 'Resposta 2' });
+    expect(bodies[2]!.history[1]).toEqual({ question: 'Pergunta 2 sobre o código?', answer: 'Resposta 2', anchor: { path: 'src/retriever.py', startLine: 40, endLine: 43 }, kind: 'OTHER', followUp: false });
     expect(bodies[0]!.files.map((f: { path: string }) => f.path)).toEqual(['src/answer.py', 'src/retriever.py', 'tests/test_mine_x.py']);
     expect(bodies[0]!.previousQuestions).toEqual([]);
     expect(bodies[0]!.investigationPoints).toEqual([{ path: 'src/retriever.py', startLine: 40, endLine: 43, topic: 'Limiar fixo' }]);
+  });
+
+  it('DEF-15 o pedido da 2ª pergunta leva anchor, kind e followUp da 1ª, e o turno gravado traz os campos da resposta do ai', async () => {
+    await begin();
+    const bodies: Array<Record<string, any>> = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+    nockAi().post('/v1/defense/question').reply(200, questionResponse(1, 1_000, { kind: 'TRACE' }));
+    nockAi()
+      .post('/v1/defense/question', (body) => (bodies.push(body), true))
+      .reply(200, questionResponse(2, 1_000, { kind: 'EDGE_CASE', followUp: true }));
+
+    await start();
+    await waitQuestion(1);
+    await answer(1, 'Percorre os hits e corta abaixo de 0,72.');
+    await waitQuestion(2);
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]!.history).toEqual([
+      {
+        question: 'Pergunta 1 sobre o código?',
+        answer: 'Percorre os hits e corta abaixo de 0,72.',
+        anchor: { path: 'src/retriever.py', startLine: 40, endLine: 43 },
+        kind: 'TRACE',
+        followUp: false,
+      },
+    ]);
+    const session = await prisma.defenseSession.findFirstOrThrow({ where: { attemptId } });
+    const stored = session.turns as Array<Record<string, unknown>>;
+    expect(stored.map((t) => [t.index, t.kind, t.followUp])).toEqual([
+      [1, 'TRACE', false],
+      [2, 'EDGE_CASE', true],
+    ]);
+  });
+
+  it('DEF-15 turno gravado antes do tipo vai no history sem kind e sem followUp', async () => {
+    await begin({ defense: { startedAt: new Date(), currentIndex: 0, turns: [turn(1, 'open')], answerDeadlineAt: new Date(Date.now() + 200_000) } });
+    const bodies: Array<Record<string, any>> = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+    nockAi()
+      .post('/v1/defense/question', (body) => (bodies.push(body), true))
+      .reply(200, questionResponse(2));
+
+    expect((await answer(1)).status).toBe(202);
+    await waitQuestion(2);
+
+    expect(bodies[0]!.history).toEqual([{ question: 'Pergunta 1 sobre o código?', answer: 'Resposta 1', anchor: { path: 'src/retriever.py', startLine: 40, endLine: 43 } }]);
   });
 
   it('DEF-03 recusa responder a uma pergunta que não é a atual e valida o corpo', async () => {
