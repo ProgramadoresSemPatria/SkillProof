@@ -325,7 +325,8 @@
       "signup": "Criar conta",
       "copyright": "© {year} SkillProof",
       "motto": "Feito para quem sabe explicar o próprio código.",
-      "navLabel": "Rodapé"
+      "navLabel": "Rodapé",
+      "top": "Voltar ao topo"
     },
     "duration": {
       "long": {

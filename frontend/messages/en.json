@@ -325,7 +325,8 @@
       "signup": "Create account",
       "copyright": "© {year} SkillProof",
       "motto": "Made for people who can explain their own code.",
-      "navLabel": "Footer"
+      "navLabel": "Footer",
+      "top": "Back to top"
     },
     "duration": {
       "long": {
