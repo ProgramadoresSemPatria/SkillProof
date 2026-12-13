@@ -2,12 +2,12 @@ import { Body, Controller, HttpCode, Post, Req, UseGuards } from '@nestjs/common
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../../auth/guards/guards';
-import { LoginThrottlerGuard } from '../../auth/guards/login-throttler.guard';
+import { UserThrottlerGuard } from '../../auth/guards/user-throttler.guard';
 import { ApiContract } from '../../../common/openapi-contract';
 import { IntegrityService } from '../services/integrity.service';
 
 @Controller('attempts/current/signals')
-@UseGuards(JwtAuthGuard, LoginThrottlerGuard)
+@UseGuards(JwtAuthGuard, UserThrottlerGuard)
 export class SignalsController {
   constructor(private readonly integrity: IntegrityService) {}
 

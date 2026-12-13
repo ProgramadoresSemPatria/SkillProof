@@ -774,7 +774,7 @@ paths:
         '404':
           $ref: '#/components/responses/NoActiveAttempt'
         '429':
-          description: Mais de 120 sinais por minuto a partir do mesmo IP
+          description: Mais de 120 sinais por minuto do mesmo usuário
           content:
             application/problem+json:
               schema:
