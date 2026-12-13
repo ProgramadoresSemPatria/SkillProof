@@ -82,18 +82,18 @@ export function HideOnScroll({ className, children }: { className?: string; chil
   }, []);
 
   return (
-    // `inert` tira a barra escondida do foco do teclado e do ponteiro.
+    // `inert` tira a barra escondida do foco do teclado e do ponteiro. Com "reduzir movimento" a transição só fica mais curta: sem ela a barra sumiria de repente.
     <header
       ref={ref}
       data-raised={raised}
       inert={hidden !== false}
-      className={`${className ?? ''} will-change-[translate] motion-reduce:transition-none ${
+      className={`${className ?? ''} will-change-[translate] ${
         // `visibility` vira `hidden` só no fim da subida (atraso), para a sombra do vidro não ficar na borda de cima; ao voltar, é imediato.
         hidden === 'idle'
-          ? 'invisible -translate-y-[calc(100%+1.5rem)] [transition:translate_1600ms_cubic-bezier(0.4,0,0.2,1),visibility_0s_linear_1600ms]'
+          ? 'invisible -translate-y-[calc(100%+1.5rem)] [transition:translate_1600ms_cubic-bezier(0.4,0,0.2,1),visibility_0s_linear_1600ms] motion-reduce:[transition:translate_400ms_ease-out,visibility_0s_linear_400ms]'
           : hidden
-            ? 'invisible -translate-y-[calc(100%+1rem)] [transition:translate_750ms_cubic-bezier(0.4,0,0.2,1),visibility_0s_linear_750ms]'
-            : 'transition-[translate] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+            ? 'invisible -translate-y-[calc(100%+1rem)] [transition:translate_750ms_cubic-bezier(0.4,0,0.2,1),visibility_0s_linear_750ms] motion-reduce:[transition:translate_300ms_ease-out,visibility_0s_linear_300ms]'
+            : 'transition-[translate] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-[250ms]'
       }`}
     >
       {/* `live` repinta o fundo a cada quadro, porque o conteúdo rola por trás da barra. */}
