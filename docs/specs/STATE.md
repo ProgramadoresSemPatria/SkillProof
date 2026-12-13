@@ -104,7 +104,7 @@
 - **Trade-off**: Uma credencial exportada antes da revogação continua válida fora da plataforma até o `validUntil`; o status real fica só na `/verify/<código>`, para onde a credencial aponta. Trocar a chave invalida, de uma vez, os certificados e as credenciais exportadas, e as duas não giram em separado. Próximos passos fora do hackathon: chave própria para o Open Badges e `credentialStatus` (BitstringStatusList ou a lista de revogação da 1EdTech). Ser compatível com o Open Badges 3.0 não é ter a certificação da 1EdTech, que é paga.
 - **Scope**: `backend/contracts/api.openapi.yaml`, `backend/src/certificates/`, a tela do certificado no `frontend/`, P3-02 a P3-06 do `spec.md`, a seção "Certificado e verificação" do `design.md` e a fase 15 do `tasks.md`.
 - **Date**: 2026-12-13
-- **Status**: active
+- **Status**: superseded by AD-016
 
 ### AD-014
 - **Decision**: O web ganha tema claro e escuro, com uma chave no topo (ícone de lua e o `Switch` do Liquid Glass UI). O escuro continua o padrão; a escolha fica no `localStorage` (`skillproof:theme`) e vira `data-theme` no `<html>`, aplicado por um script no `<head>` antes da pintura. O tema claro só troca os valores dos tokens de `globals.css`.
@@ -119,6 +119,14 @@
 - **Reason**: Com 14 áreas na raiz, controller, service, job e regra pura ficavam misturados, e não se via o que é regra de negócio e o que é infraestrutura. O mesmo desenho foi usado numa cópia de trabalho do backend (`SkillProof-backend`).
 - **Trade-off**: O histórico de cada arquivo passa a ser seguido com `git log --follow`. Branches abertas que tocam o `backend/src` precisam de rebase (o git detecta os renames). As AD e o `tasks.md` anteriores citam os caminhos antigos e não foram reescritos. Fica de fora, de propósito, a camada de repositórios do Prisma (`infra/prisma/repositories`, unit-of-work e services divididos) da cópia: é uma refatoração de lógica e, se o time quiser, vira outra AD. A separação em três serviços e containers (AD-007, AD-008) não depende disto.
 - **Scope**: `backend/src`, `backend/test` e `backend/prisma` (só imports), `backend/package.json` (`generate:ai`, `content:sync`) e `backend/.gitignore` (tipos gerados da IA em `src/infra/ai-client/generated/`).
+- **Date**: 2026-12-13
+- **Status**: active
+
+### AD-016
+- **Decision**: A credencial Open Badges 3.0 é assinada em VC-JWT com **RS256** por uma chave RSA própria (`OPENBADGES_SIGNING_KEY`, PKCS#8 em base64, e `OPENBADGES_SIGNING_KEY_ID`), publicada como JWK em `GET /.well-known/skillproof-openbadges-key`; o `kid` do cabeçalho é essa URL. O `credentialSubject.id` é `urn:uuid:` + UUIDv5 do código do certificado, e o claim `sub` o espelha. O resto da AD-013 continua: sem `credentialStatus`, só certificado `VALID` é exportado, sujeito identificado pelo `IdentityObject` com hash, credencial montada na hora e sem tabela nova.
+- **Reason**: A spec oficial (1EdTech, Open Badges 3.0, v1.4.5) diz no §8.2.3 que o algoritmo do VC-JWT "MUST be RS256 as a minimum" e que outros "limitam a interoperabilidade"; a suíte de conformidade testa VC-JWT só com RS256 e EdDSA só em Data Integrity, e o §8 pede um mecanismo de prova que ela suporte. O §8.2.4.1 exige o claim `sub` igual a `credentialSubject.id`, que o design da AD-013 não tinha. A URN derivada do código é igual em todo export, não precisa de banco e não revela o e-mail (o código já é público na `evidence`).
+- **Trade-off**: Uma chave a mais para guardar: secret novo no Key Vault e no deploy (T86/T87), e o `backend` recusa a chave de dev em produção, como faz com a do certificado. Em troca, a chave do Open Badges gira separada da do certificado: trocar uma não invalida a outra. Continua valendo o trade-off da AD-013 sobre a revogação: uma credencial exportada segue válida fora da plataforma até o `validUntil`.
+- **Scope**: `backend/contracts/api.openapi.yaml`, `backend/src/features/certificates/`, `backend/src/infra/config/`, `backend/.env.example`, P3-02 e P3-07 do `spec.md`, a seção "Certificado e verificação" do `design.md` e a fase 15 do `tasks.md`. Decisão do Matheus em 2026-12-13 - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
 - **Date**: 2026-12-13
 - **Status**: active
 

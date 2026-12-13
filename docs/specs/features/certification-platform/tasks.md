@@ -234,7 +234,7 @@ T87 → T88
 T88 → T89
 ```
 
-### Phase 15: Open Badges 3.0 (AD-013)
+### Phase 15: Open Badges 3.0 (AD-013, AD-016)
 
 ```
 T89 → T90
@@ -2194,16 +2194,16 @@ T98 → T100
 
 #### T90: Contrato do Open Badges
 
-**What**: `GET /v1/openbadges/issuer`, `GET /v1/openbadges/achievements/{track}` (públicas) e `GET /v1/certificates/mine/openbadge` (sessão), com o código `CERTIFICATE_NOT_EXPORTABLE`; regerar o cliente do web.
+**What**: `GET /v1/openbadges/issuer`, `GET /v1/openbadges/achievements/{track}`, `GET /.well-known/skillproof-openbadges-key` (públicas) e `GET /v1/certificates/mine/openbadge` (sessão), com o código `CERTIFICATE_NOT_EXPORTABLE`; regerar o cliente do web.
 **Where**: `backend/contracts/api.openapi.yaml`, cliente gerado do `frontend/`
 **Depends on**: T89
 **Reuses**: T11
-**Requirement**: P3-02, P3-03, P3-04, P3-05
+**Requirement**: P3-02, P3-03, P3-04, P3-05, P3-07
 **Owner**: Matheus (NestJS)
 
 **Done when**:
 
-- [ ] As três operações e o código de erro estão no contrato, com exemplos
+- [ ] As quatro operações e o código de erro estão no contrato, com exemplos
 - [ ] `redocly lint` passa e o cliente do web foi regerado, sem edição à mão
 - [ ] Gate passa: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
 
@@ -2216,8 +2216,8 @@ T98 → T100
 
 #### T91: Montar a credencial Open Badges
 
-**What**: Função pura certificado → `OpenBadgeCredential` (contextos, `type`, `issuer`, `credentialSubject` com `IdentityObject` e o `achievement` da trilha, `validFrom`, `validUntil`, `evidence`), e as funções do `Profile` e do `Achievement`.
-**Where**: `backend/src/certificates/domain/openbadge.ts`
+**What**: Função pura certificado → `OpenBadgeCredential` (contextos, `type`, `issuer`, `credentialSubject` com `id` `urn:uuid:` (UUIDv5 do código), `IdentityObject` e o `achievement` da trilha, `validFrom`, `validUntil`, `evidence`), e as funções do `Profile` e do `Achievement`.
+**Where**: `backend/src/features/certificates/domain/openbadge.ts`
 **Depends on**: T90
 **Reuses**: T20
 **Requirement**: P3-02, P3-03, P3-04, P3-06
@@ -2225,7 +2225,7 @@ T98 → T100
 
 **Done when**:
 
-- [ ] unit: datas espelham emissão e validade; `issuer` e `achievement` citam as URLs públicas; o sujeito traz `identityHash` `sha256$…` com salt e nenhum campo com o e-mail; `evidence` aponta para `/verify/<código>`; sem `credentialStatus`
+- [ ] unit: datas espelham emissão e validade; `credentialSubject.id` é a mesma URN em dois exports do mesmo certificado; `issuer` e `achievement` citam as URLs públicas; o sujeito traz `identityHash` `sha256$…` com salt e nenhum campo com o e-mail; `evidence` aponta para `/verify/<código>`; sem `credentialStatus`
 - [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
@@ -2237,16 +2237,16 @@ T98 → T100
 
 #### T92: Assinatura VC-JWT
 
-**What**: Assinar e verificar a credencial em VC-JWT com EdDSA (`jose`), com a chave do certificado e `kid` com a URL da chave pública.
-**Where**: `backend/src/certificates/domain/vc-jwt.ts`
+**What**: Assinar e verificar a credencial em VC-JWT com RS256 (`jose`), com a chave do Open Badges e `kid` com a URL dela; a credencial é o payload, sem claim `vc`.
+**Where**: `backend/src/features/certificates/domain/vc-jwt.ts`
 **Depends on**: T91
 **Reuses**: T20, `jose`
-**Requirement**: P3-02
+**Requirement**: P3-02, P3-07
 **Owner**: Matheus (NestJS)
 
 **Done when**:
 
-- [ ] unit: o JWT confere com a chave pública; falha com a credencial alterada; `iss`, `jti`, `nbf` e `exp` batem com a credencial
+- [ ] unit: o JWT confere com a chave pública; falha com a credencial alterada; cabeçalho só com `alg: RS256`, `typ` e `kid`; `iss`, `sub`, `jti`, `nbf` e `exp` batem com a credencial
 - [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
 
 **Tests**: unit
@@ -2258,11 +2258,11 @@ T98 → T100
 
 #### T93: Emissor e achievements públicos
 
-**What**: `GET /v1/openbadges/issuer` e `GET /v1/openbadges/achievements/{track}`, sem login.
-**Where**: `backend/src/certificates/openbadges.controller.ts`
+**What**: `GET /v1/openbadges/issuer`, `GET /v1/openbadges/achievements/{track}` e `GET /.well-known/skillproof-openbadges-key`, sem login; `OPENBADGES_SIGNING_KEY` e `OPENBADGES_SIGNING_KEY_ID` no config, com a chave de dev recusada em produção.
+**Where**: `backend/src/features/certificates/controllers/openbadges.controller.ts`, `backend/src/infra/config/`, `backend/.env.example`
 **Depends on**: T92
 **Reuses**: T91
-**Requirement**: P3-03, P3-04
+**Requirement**: P3-03, P3-04, P3-07
 **Owner**: Matheus (NestJS)
 
 **Done when**:
@@ -2280,7 +2280,7 @@ T98 → T100
 #### T94: Exportar a credencial
 
 **What**: `GET /v1/certificates/mine/openbadge` devolve `{ jwt, credential }` do certificado do usuário; fora de `VALID` responde `409 CERTIFICATE_NOT_EXPORTABLE`.
-**Where**: `backend/src/certificates/`
+**Where**: `backend/src/features/certificates/`
 **Depends on**: T93
 **Reuses**: T21, T91, T92, `resolveCertificate()`
 **Requirement**: P3-02, P3-05, P3-06
@@ -2874,4 +2874,5 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Dispatched:** 2026-12-11 lote F8 (T49-T56 + T21) em feat/api-analise-defesa-certificado-126 a partir de aa080ca - em andamento.
 **Settled mid-build:** 2026-12-13: SHARE-01 com a URL antiga do LinkedIn e os dados para copiar, porque a ajuda do LinkedIn diz que o formulário não é mais preenchido; botão só com certificado Válido (SHARE-03). - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)". Depois do teste manual que preencheu o formulário, os dados para copiar saíram da tela. - user: "Como é para o hackaton, tira da tela pra ficar mais clean"
 **Settled mid-build:** 2026-12-13: Matheus assume T90-T94 do Open Badges no lugar do Caio; a T90 antiga (Botões da página inicial) passa a ser T102, para o Open Badges ficar com T90-T95. - user: "que o Caio iria implementar mas agora eu que irei implementar", "E rererente a task T90 mais antiga, renumere ela"
+**Settled mid-build:** 2026-12-13: conferida a spec oficial da 1EdTech na T90, o VC-JWT usa RS256 com chave própria do Open Badges (rota de chave nova na T90 e na T93, P3-07) e o sujeito ganha `id` `urn:uuid:` para o claim `sub` (AD-016). - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
 **Walked:** none
