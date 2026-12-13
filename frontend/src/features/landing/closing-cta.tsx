@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { StartButton } from './start-button';
-import { ArrowIcon, Container } from './ui';
+import { ArrowIcon, Container, GLASS } from './ui';
 import { VerifyDisclosure } from './verify-disclosure';
 
 export function ClosingCta() {
@@ -11,7 +11,7 @@ export function ClosingCta() {
   return (
     <section className="pb-24 sm:pb-[120px]">
       <Container>
-        <GlassCard className="flex flex-wrap items-end justify-between gap-10 rounded-[24px] p-[clamp(1.75rem,6vw,5.5rem)]">
+        <GlassCard {...GLASS} className="flex flex-wrap items-end justify-between gap-10 rounded-[24px] p-[clamp(1.75rem,6vw,5.5rem)]">
           <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-5">
             <h2 className="font-display text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.05] font-semibold tracking-[-0.025em] text-fg">
               {t.rich('cta.title', {

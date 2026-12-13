@@ -1,6 +1,9 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 
+/** Vidro mais transparente que o padrão (0,62 de cinza): com o padrão o cartão vira uma placa cinza e não se vê o fundo atrás. */
+export const GLASS = { tint: 0.3, blur: 1 } as const;
+
 /**
  * Peças comuns da landing. Os títulos usam a serifa
  * `font-display` (Fraunces), carregada só em `app/page.tsx`; o resto segue os tokens do app.
@@ -64,7 +67,7 @@ type ProductFrameProps = {
 /** Moldura das telas do produto: barra com título e etiqueta, conteúdo abaixo. */
 export function ProductFrame({ title, tag, children }: ProductFrameProps) {
   return (
-    <GlassCard role="group" aria-label={title} className="overflow-hidden rounded-card">
+    <GlassCard {...GLASS} role="group" aria-label={title} className="overflow-hidden rounded-card">
       <div className="flex items-center justify-between gap-3 border-b border-card-border px-[18px] py-3">
         <span className="text-[0.8125rem] text-fg-muted">{title}</span>
         {tag ? (
