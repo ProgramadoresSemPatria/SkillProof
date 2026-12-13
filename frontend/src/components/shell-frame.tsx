@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { AmbientAura } from './ambient-aura';
-import { GLASS } from './glass';
+import { BAR_SCRIM, GLASS } from './glass';
 import { CloseIcon, MenuIcon } from './icons';
 import { GlassCard } from './liquid-glass/glass-card';
 import { LogoutButton } from './logout-button';
@@ -103,6 +103,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Barra flutuante de vidro, como a da landing; `live` porque o conteúdo rola por trás dela. */}
         <header className="sticky top-3 z-30 shrink-0 px-2 pt-3 md:px-8">
+          <span aria-hidden="true" className={BAR_SCRIM} />
           <GlassCard {...GLASS} live className="rounded-full">
             <div className="flex h-14 items-center gap-2 px-3 md:px-5">
           <div className="md:hidden">{brand}</div>
