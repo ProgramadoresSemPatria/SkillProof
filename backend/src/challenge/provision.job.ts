@@ -67,7 +67,8 @@ export class ProvisionJob implements OnApplicationBootstrap {
       }
       if (!github) this.logger.error(error);
       // Esgotado o retry de falha transitória, ou erro que não muda sozinho (422, 404, 401): o candidato decide tentar de novo.
-      const code = github && !retryable(step, github) ? STEP_ERROR[step] : 'GITHUB_UNAVAILABLE';
+      // O 401 tem código próprio: tentar de novo com o mesmo token falharia igual, o candidato precisa reconectar o GitHub.
+      const code = github?.kind === 'UNAUTHORIZED' ? 'GITHUB_TOKEN_REVOKED' : github && !retryable(step, github) ? STEP_ERROR[step] : 'GITHUB_UNAVAILABLE';
       const message = github?.message ?? 'Erro inesperado ao criar o repositório';
       await this.prisma.challengeRun.updateMany({ where: { id: run.id, provisionStatus: 'PENDING' }, data: { provisionStatus: 'FAILED', provisionError: encodeProvisionError(code, message) } });
     }
