@@ -815,6 +815,7 @@
       "kinds": {
         "AI_UNAVAILABLE": "AI service not responding",
         "GITHUB_UNAVAILABLE": "GitHub unavailable",
+        "GITHUB_TOKEN_REVOKED": "GitHub rejected the candidate token; they need to reconnect",
         "CLAUDE_UNAVAILABLE": "AI model unavailable",
         "COST_CEILING": "AI cost ceiling reached"
       }
@@ -883,6 +884,11 @@
       "reconnect": "Reconnect GitHub",
       "retry": "Try again",
       "actionError": "Could not try again. Please retry."
+    },
+    "githubRevoked": {
+      "title": "GitHub rejected your account authorization",
+      "body": "Reconnect GitHub so your submissions can be evaluated. Submissions that were waiting are evaluated again once you reconnect.",
+      "reconnect": "Reconnect GitHub"
     },
     "closed": {
       "eyebrow": "Code challenge",

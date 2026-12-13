@@ -815,6 +815,7 @@
       "kinds": {
         "AI_UNAVAILABLE": "Serviço de IA sem resposta",
         "GITHUB_UNAVAILABLE": "GitHub indisponível",
+        "GITHUB_TOKEN_REVOKED": "GitHub recusou o token do candidato; ele precisa reconectar",
         "CLAUDE_UNAVAILABLE": "Modelo de IA indisponível",
         "COST_CEILING": "Teto de custo de IA atingido"
       }
@@ -883,6 +884,11 @@
       "reconnect": "Reconectar GitHub",
       "retry": "Tentar de novo",
       "actionError": "Não foi possível tentar de novo. Tente mais uma vez."
+    },
+    "githubRevoked": {
+      "title": "O GitHub recusou a autorização da sua conta",
+      "body": "Reconecte o GitHub para que seus envios sejam avaliados. Os envios que estavam aguardando voltam a ser avaliados quando você reconectar.",
+      "reconnect": "Reconectar GitHub"
     },
     "closed": {
       "eyebrow": "Code challenge",

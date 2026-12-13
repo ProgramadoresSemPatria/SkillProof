@@ -90,6 +90,7 @@ const IN_PROGRESS_BASE: ChallengeState = {
   tryNumber: 1,
   maxTries: 2,
   githubLogin: 'anaribeiro',
+  githubTokenRevoked: false,
   repo: REPO,
   variant: '7f3k',
   deadlineAt: '2026-12-12T15:36:00Z',
@@ -137,6 +138,7 @@ const DESAFIO_ERRO_REPO: ChallengeState = {
 };
 const DESAFIO_TOKEN_REVOGADO: ChallengeState = {
   ...DESAFIO_ERRO_REPO,
+  githubTokenRevoked: true,
   provisionError: { code: 'GITHUB_TOKEN_REVOKED', message: 'Bad credentials - https://docs.github.com/rest' },
 };
 const CODE_CHALLENGE: ChallengeState = IN_PROGRESS_BASE;
@@ -411,6 +413,39 @@ describe('tela do code challenge', () => {
 
     await screen.findByRole('link', { name: 'Reconectar GitHub' });
     expect(calls('POST')).toEqual([]);
+  });
+
+  it('CHAL-06 token recusado no meio do desafio mostra o aviso com "Reconectar GitHub", que volta para esta tela', async () => {
+    serve({ ...CODE_CHALLENGE, githubTokenRevoked: true });
+    await renderChallenge();
+
+    const notice = await screen.findByRole('alert', { name: 'O GitHub recusou a autorização da sua conta' });
+    expect(notice).toHaveTextContent('Reconecte o GitHub para que seus envios sejam avaliados.');
+    const reconnect = screen.getByRole('link', { name: 'Reconectar GitHub' });
+    expect(reconnect).toHaveAttribute('href', '/api/v1/github/connect?returnTo=%2Fattempt%2Fchallenge');
+  });
+
+  it('CHAL-06 com o token valendo, a tela do desafio não pede reconexão', async () => {
+    serve(CODE_CHALLENGE);
+    await renderChallenge();
+
+    await screen.findByRole('heading', { name: 'Etapa 2 de 3' });
+    expect(screen.queryByRole('link', { name: 'Reconectar GitHub' })).not.toBeInTheDocument();
+  });
+
+  it('CHAL-06 envio recusado com GITHUB_TOKEN_REVOKED recarrega o estado e mostra o aviso de reconexão', async () => {
+    const server = serve(CODE_CHALLENGE, {
+      '/steps/2/submit': () => {
+        server.set({ ...CODE_CHALLENGE, githubTokenRevoked: true });
+        return problem(409, 'GITHUB_TOKEN_REVOKED');
+      },
+    });
+    await renderChallenge();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Enviar etapa 2/ }));
+
+    expect(await screen.findByRole('link', { name: 'Reconectar GitHub' })).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('erro ao iniciar o desafio mostra a mensagem do termo em toast, e não a chave da tradução', async () => {

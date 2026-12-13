@@ -50,7 +50,13 @@ type ActionErrorKey = 'terms.actionError' | 'provision.actionError' | 'steps.act
  * 409 de quem agiu sobre um estado velho (etapa que já não é a atual, desafio que já mudou, tentativa que foi
  * pausada): recarregar corrige, e a tela mostra o estado novo.
  */
-const STALE_STATE_CODES = new Set(['STEP_NOT_CURRENT', 'INVALID_TRANSITION', 'ATTEMPT_PAUSED']);
+const STALE_STATE_CODES = new Set([
+  'STEP_NOT_CURRENT',
+  'INVALID_TRANSITION',
+  'ATTEMPT_PAUSED',
+  // O token do GitHub foi recusado (CHAL-06): o estado novo traz `githubTokenRevoked` e a tela pede a reconexão.
+  'GITHUB_TOKEN_REVOKED',
+]);
 
 function problemCode(error: unknown): string | undefined {
   return (error as { code?: string } | undefined)?.code;

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { formatCountdown, useCountdown } from '@/features/dashboard/use-countdown';
 import { PausedNotice } from '@/components/paused-notice';
 import type { Schemas } from '@/lib/api/client';
+import { GithubRevokedNotice } from './github-revoked-notice';
 import { CHALLENGE_POLL_MS } from './poll';
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from './styles';
 
@@ -275,6 +276,7 @@ export function StepsView({ state, pending, closing, onSubmit, onFinish, onExpir
       ) : null}
 
       {state.paused ? <PausedNotice frozenRemainingSeconds={state.paused.frozenRemainingSeconds} /> : null}
+      {state.githubTokenRevoked ? <GithubRevokedNotice /> : null}
 
       <ol className="grid gap-4 md:grid-cols-3">
         {state.steps.map((step) => (
