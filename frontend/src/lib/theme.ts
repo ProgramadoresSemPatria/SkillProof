@@ -15,8 +15,10 @@ export function getTheme(): Theme {
 }
 
 export function setTheme(theme: Theme): void {
+  // Avisa quem escuta só depois de gravar: na transição o callback roda um quadro depois, e avisar antes deixaria a chave com o valor velho.
   const apply = () => {
     document.documentElement.dataset.theme = theme;
+    listeners.forEach((notify) => notify());
   };
   // A troca vira uma cortina em degradê da esquerda para a direita (CSS `theme-wipe`); sem o recurso, ou com "reduzir movimento", troca direto.
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -27,7 +29,6 @@ export function setTheme(theme: Theme): void {
   } catch {
     // Armazenamento bloqueado (modo privado): o tema vale só até recarregar.
   }
-  listeners.forEach((notify) => notify());
 }
 
 /** Para `useSyncExternalStore`: avisa a troca feita aqui e a feita em outra aba. */
