@@ -14,9 +14,9 @@ type Stage = Schemas['Stage'];
 
 const CARD = 'rounded-card border border-card-border bg-card';
 const PRIMARY_BUTTON =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-purple px-6 text-small font-bold whitespace-nowrap text-white transition-opacity hover:opacity-90';
+  'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-purple px-6 text-small font-bold whitespace-nowrap text-white transition-opacity hover:opacity-90';
 const SECONDARY_BUTTON =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-control border border-card-border px-5 text-small font-bold whitespace-nowrap transition-colors hover:bg-option';
+  'inline-flex h-12 items-center justify-center gap-2 rounded-full border border-card-border px-5 text-small font-bold whitespace-nowrap transition-colors hover:bg-option';
 
 const STAGE_KEY = { THEORY: 'theory', CHALLENGE: 'challenge', DEFENSE: 'defense' } as const;
 
@@ -333,7 +333,7 @@ function CooldownCard({ until }: { until: string }) {
       <button
         type="button"
         disabled
-        className="inline-flex h-12 cursor-not-allowed items-center gap-2 rounded-control bg-option px-6 text-small font-bold text-fg-faint"
+        className="inline-flex h-12 cursor-not-allowed items-center gap-2 rounded-full bg-option px-6 text-small font-bold text-fg-faint"
       >
         {t('cooldown.cta')}
       </button>
