@@ -12,10 +12,19 @@ type MyCertificate = Schemas['MyCertificate'];
 type CertificateStatus = MyCertificate['status'];
 
 /**
- * Quanto tempo o endereço temporário do PDF continua valendo depois do clique. Revogar na hora
+ * Quanto tempo o endereço temporário do arquivo baixado continua valendo depois do clique. Revogar na hora
  * pode cortar o download em alguns navegadores; não é prazo de negócio, por isso não vem do config.
  */
-const PDF_URL_TTL_MS = 10_000;
+const DOWNLOAD_URL_TTL_MS = 10_000;
+
+/** Tipo de mídia do JWT (RFC 7519, seção 10.3.1). */
+const JWT_MEDIA_TYPE = 'application/jwt';
+
+const NOT_EXPORTABLE = 'CERTIFICATE_NOT_EXPORTABLE';
+
+/** Valores de `details.status` do 409 `CERTIFICATE_NOT_EXPORTABLE` que têm mensagem própria (P3-05). */
+const NOT_EXPORTABLE_STATUSES = ['REVOKED', 'EXPIRED', 'INVALID_SIGNATURE'] as const;
+type NotExportableStatus = (typeof NOT_EXPORTABLE_STATUSES)[number];
 
 const STATUS_TONE: Record<CertificateStatus, string> = {
   VALID: 'text-pass',
@@ -33,6 +42,21 @@ const STATUS_NOTE_TONE = {
 const ACTION_BUTTON =
   'inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-card-border px-3 text-small font-bold transition-colors hover:bg-option disabled:opacity-50';
 
+/** Ação que só vale com certificado Válido (LinkedIn e Open Badge), quando ele não está. */
+const UNAVAILABLE_ACTION_BUTTON = `${ACTION_BUTTON} border-transparent bg-option text-fg-faint`;
+
+/** Entrega o conteúdo ao navegador como um arquivo baixado. */
+function saveFile(data: Blob, filename: string) {
+  const url = URL.createObjectURL(data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_TTL_MS);
+}
+
 /** Baixa o PDF pela API (com a sessão renovada se preciso) e entrega ao navegador como arquivo. */
 async function downloadPdf(code: string): Promise<boolean> {
   try {
@@ -43,17 +67,35 @@ async function downloadPdf(code: string): Promise<boolean> {
     if (!data) {
       return false;
     }
-    const url = URL.createObjectURL(data);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `skillproof-${code}.pdf`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), PDF_URL_TTL_MS);
+    saveFile(data, `skillproof-${code}.pdf`);
     return true;
   } catch {
     return false;
+  }
+}
+
+type OpenBadgeResult = { kind: 'saved' } | { kind: 'notExportable'; status: NotExportableStatus } | { kind: 'failed' };
+
+function notExportableStatus(details: Record<string, unknown> | undefined): NotExportableStatus | null {
+  const status = details?.status;
+  return NOT_EXPORTABLE_STATUSES.find((known) => known === status) ?? null;
+}
+
+/**
+ * Pede a credencial Open Badges 3.0 (P3-02) e baixa o VC-JWT, que é a credencial verificável: o `credential`
+ * da resposta é só o payload, sem assinatura.
+ */
+async function exportOpenBadge(code: string): Promise<OpenBadgeResult> {
+  try {
+    const { data, error } = await browserApi().GET('/v1/certificates/mine/openbadge');
+    if (data) {
+      saveFile(new Blob([data.jwt], { type: JWT_MEDIA_TYPE }), `skillproof-${code}.jwt`);
+      return { kind: 'saved' };
+    }
+    const status = error?.code === NOT_EXPORTABLE ? notExportableStatus(error.details) : null;
+    return status ? { kind: 'notExportable', status } : { kind: 'failed' };
+  } catch {
+    return { kind: 'failed' };
   }
 }
 
@@ -165,7 +207,7 @@ function LinkedInAction({ certificate }: { certificate: MyCertificate }) {
 
   if (certificate.status !== 'VALID') {
     return (
-      <button type="button" disabled className={`${ACTION_BUTTON} border-transparent bg-option text-fg-faint`}>
+      <button type="button" disabled className={UNAVAILABLE_ACTION_BUTTON}>
         <LinkedInIcon />
         {t('actions.linkedin')}
       </button>
@@ -182,6 +224,56 @@ function LinkedInAction({ certificate }: { certificate: MyCertificate }) {
   );
 }
 
+/**
+ * "Exportar Open Badge" (P3-02): baixa a credencial Open Badges 3.0 em VC-JWT. Desabilitado fora de Válido,
+ * como o LinkedIn; o 409 `CERTIFICATE_NOT_EXPORTABLE` ainda chega com assinatura inválida ou status que mudou
+ * com a tela aberta, e vira uma mensagem por status (P3-05).
+ */
+function OpenBadgeAction({ certificate }: { certificate: MyCertificate }) {
+  const t = useTranslations('Certificate');
+  const [state, setState] = useState<{ kind: 'idle' } | { kind: 'exporting' } | { kind: 'error'; message: string }>({
+    kind: 'idle',
+  });
+
+  async function run() {
+    setState({ kind: 'exporting' });
+    const result = await exportOpenBadge(certificate.code);
+    if (result.kind === 'saved') {
+      setState({ kind: 'idle' });
+    } else if (result.kind === 'notExportable') {
+      setState({ kind: 'error', message: t(`openBadgeError.${result.status}`) });
+    } else {
+      setState({ kind: 'error', message: t('openBadgeError.generic') });
+    }
+  }
+
+  const valid = certificate.status === 'VALID';
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void run()}
+        disabled={!valid || state.kind === 'exporting'}
+        className={valid ? ACTION_BUTTON : UNAVAILABLE_ACTION_BUTTON}
+      >
+        <BadgeIcon />
+        {t('actions.openBadge')}
+      </button>
+      {state.kind === 'exporting' && (
+        <span role="status" className="text-small text-fg-muted">
+          {t('actions.exportingOpenBadge')}
+        </span>
+      )}
+      {state.kind === 'error' && (
+        <span role="alert" className="text-small text-fail">
+          {state.message}
+        </span>
+      )}
+    </>
+  );
+}
+
 function ActionsPanel({ certificate }: { certificate: MyCertificate }) {
   const t = useTranslations('Certificate');
   return (
@@ -194,6 +286,7 @@ function ActionsPanel({ certificate }: { certificate: MyCertificate }) {
         {t('actions.openPublic')}
       </a>
       <LinkedInAction certificate={certificate} />
+      <OpenBadgeAction certificate={certificate} />
       <dl className="mt-3 border-t border-line pt-4">
         <dt className="text-caption text-fg-subtle">{t('actions.status')}</dt>
         <dd className={`mt-1 text-small font-bold ${STATUS_TONE[certificate.status]}`}>{t(`status.${certificate.status}`)}</dd>
@@ -264,6 +357,14 @@ function LinkedInIcon() {
   return (
     <Icon>
       <path d="M4 4h16v16H4zM8 11v5M8 8v.01M12 16v-5M12 13a2 2 0 0 1 4 0v3" />
+    </Icon>
+  );
+}
+
+function BadgeIcon() {
+  return (
+    <Icon>
+      <path d="M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12M8.5 13.5 7 21l5-3 5 3-1.5-7.5" />
     </Icon>
   );
 }
