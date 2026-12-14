@@ -2246,8 +2246,8 @@ T98 → T100
 
 **Done when**:
 
-- [ ] unit: o JWT confere com a chave pública; falha com a credencial alterada; cabeçalho só com `alg: RS256`, `typ` e `kid`; `iss`, `sub`, `jti`, `nbf` e `exp` batem com a credencial
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] unit: o JWT confere com a chave pública; falha com a credencial alterada; cabeçalho só com `alg: RS256`, `typ` e `kid`; `iss`, `sub`, `jti`, `nbf` e `exp` batem com a credencial
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit` (2026-12-13: 351 de 351; typecheck e lint do backend verdes)
 
 **Tests**: unit
 **Gate**: quick-api
