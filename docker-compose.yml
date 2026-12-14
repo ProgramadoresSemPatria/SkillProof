@@ -1,13 +1,14 @@
-# Sobe tudo com `docker compose up --build`: ai -> api -> web, todos na rede `skillproof`.
-# O banco é o Neon (sem Postgres local): defina DATABASE_URL (pooler, com `?sslmode=require&pgbouncer=true`) e
-# DATABASE_URL_UNPOOLED (conexão direta, só `?sslmode=require`) no `.env` (ou `--env-file backend/.env`).
-# Web em http://localhost:3000, API em http://localhost:3001. Também no `.env` da raiz, opcionais:
-# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, ANTHROPIC_API_KEY, DEMO_MODE...; os demais padrões são os de dev do backend/.env.example.
-# As migrations e o `content:sync` não rodam aqui: o Neon já tem de estar pronto (veja o deploy.yml).
+# Roda o projeto com as imagens publicadas no Docker Hub (SKILLPROOF_VERSION, padrão 0.2.0): ai -> api -> web,
+# todos na rede `skillproof`. Precisa de um Postgres LOCAL na porta 5432 do seu computador, com as migrations e o
+# `content:sync` já aplicados (README, "Rodar com as imagens do Docker Hub").
+# Web em http://localhost:3000, API em http://localhost:3001. Opcionais, no `.env` da raiz: GITHUB_CLIENT_ID,
+# GITHUB_CLIENT_SECRET, ANTHROPIC_API_KEY, DEMO_MODE, DEMO_TEMPLATE_OWNER...
+# `docker compose up -d --build` constrói as imagens do código local em vez de usar as do Docker Hub.
 name: skillproof
 
 services:
   ai:
+    image: caiohseniuk/skillproof-ai:${SKILLPROOF_VERSION:-0.2.0}
     build:
       context: .
       dockerfile: infra/docker/ai.Dockerfile
@@ -24,12 +25,15 @@ services:
     networks: [skillproof]
 
   api:
+    image: caiohseniuk/skillproof-api:${SKILLPROOF_VERSION:-0.2.0}
     build:
       context: .
       dockerfile: infra/docker/api.Dockerfile
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED}
+      # Banco local (postgres-dev do backend/docker-compose.yml) no seu computador; o container o alcança por host.docker.internal.
+      # Para outro banco, troque estas duas linhas.
+      DATABASE_URL: postgresql://skillproof:skillproof@host.docker.internal:5432/skillproof_dev
+      DATABASE_URL_UNPOOLED: postgresql://skillproof:skillproof@host.docker.internal:5432/skillproof_dev
       # A imagem tem NODE_ENV=production, que recusa as chaves de dev e o cookie sem Secure; aqui é dev local.
       NODE_ENV: development
       PORT: 3001
@@ -56,19 +60,26 @@ services:
       retries: 15
     ports:
       - '127.0.0.1:3001:3001'
+    # No Linux o nome não existe sozinho; no Docker Desktop (Mac e Windows) esta linha não atrapalha.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     depends_on:
       ai:
         condition: service_healthy
-    networks: [skillproof]
+    networks:
+      skillproof:
+        # A imagem do web, publicada, aponta para http://skillproof-api (o nome do app no Azure): o apelido faz o mesmo nome valer aqui.
+        aliases: [skillproof-api]
 
   web:
+    image: caiohseniuk/skillproof-web:${SKILLPROOF_VERSION:-0.2.0}
     build:
       context: .
       dockerfile: infra/docker/web.Dockerfile
       args:
-        API_URL: http://api:3001
+        API_URL: http://skillproof-api
     environment:
-      API_URL: http://api:3001
+      API_URL: http://skillproof-api
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

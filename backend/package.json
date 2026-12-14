@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "content:sync": "tsx src/infra/content/sync.ts",
     "seed": "tsx prisma/seed.ts",
+    "reset:admin": "tsx --env-file=.env prisma/reset-admin.ts",
     "seed:demo-certificate": "tsx --env-file=.env prisma/seed-demo-certificate.ts",
     "test": "pnpm generate:ai && vitest run --project unit && vitest run --project e2e"
   },
