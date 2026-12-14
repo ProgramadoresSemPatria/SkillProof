@@ -35,7 +35,7 @@ export class RecordPipelineJob implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    await this.jobs.work<RecordPipelineJobData>(CHALLENGE_RECORD_PIPELINE_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.record(data.challengeRunId, data.sha), { pollingIntervalSeconds: 1 });
+    await this.jobs.work<RecordPipelineJobData>(CHALLENGE_RECORD_PIPELINE_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.record(data.challengeRunId, data.sha));
   }
 
   async record(challengeRunId: string, sha: string): Promise<void> {

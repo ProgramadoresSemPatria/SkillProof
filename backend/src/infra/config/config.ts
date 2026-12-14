@@ -34,6 +34,8 @@ export interface AppConfig {
   openBadgesSigning: { privateKey: KeyObject; keyId: string };
   /** Espera antes de cada retry dos jobs. Só os e2e mudam o padrão (`JOBS_RETRY_DELAYS_SECONDS`), para não esperar 42 s. */
   jobsRetryDelaysSeconds: number[];
+  /** Intervalo de leitura de cada fila (`JOBS_POLLING_INTERVAL_SECONDS`): 14 filas leem o banco a cada intervalo, então produção usa um valor maior. */
+  jobsPollingIntervalSeconds: number;
 }
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
@@ -104,6 +106,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error(`JOBS_RETRY_DELAYS_SECONDS deve ser uma lista de segundos separada por vírgula: ${env.JOBS_RETRY_DELAYS_SECONDS}`);
   }
 
+  const polling = Number(env.JOBS_POLLING_INTERVAL_SECONDS ?? '1');
+  if (!Number.isFinite(polling) || polling < 0.5) {
+    throw new Error(`JOBS_POLLING_INTERVAL_SECONDS deve ser um número >= 0,5: ${env.JOBS_POLLING_INTERVAL_SECONDS}`);
+  }
+
   return {
     port,
     demoMode: demo === 'true',
@@ -127,5 +134,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     certSigning,
     openBadgesSigning,
     jobsRetryDelaysSeconds: retryDelays,
+    jobsPollingIntervalSeconds: polling,
   };
 }

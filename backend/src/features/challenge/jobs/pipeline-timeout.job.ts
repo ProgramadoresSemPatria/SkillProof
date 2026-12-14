@@ -15,6 +15,6 @@ export class PipelineTimeoutJob implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    await this.jobs.work<EvaluateStepJobData>(CHALLENGE_PIPELINE_TIMEOUT_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.evaluator.evaluate(data.submissionId), { pollingIntervalSeconds: 1 });
+    await this.jobs.work<EvaluateStepJobData>(CHALLENGE_PIPELINE_TIMEOUT_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.evaluator.evaluate(data.submissionId));
   }
 }

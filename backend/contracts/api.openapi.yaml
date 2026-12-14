@@ -777,6 +777,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NoActiveAttempt'
+        '429':
+          description: Mais de 120 sinais por minuto do mesmo usuário
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   # ---------------------------------------------------------------- theory
   /v1/attempts/current/theory/start:

@@ -11,6 +11,6 @@ export class IssueJob implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    await this.jobs.work<IssueJobData>(CERTIFICATES_ISSUE_QUEUE, 'CERT_ISSUE_FAILED', (data) => this.issuer.issue(data), { pollingIntervalSeconds: 1 });
+    await this.jobs.work<IssueJobData>(CERTIFICATES_ISSUE_QUEUE, 'CERT_ISSUE_FAILED', (data) => this.issuer.issue(data));
   }
 }

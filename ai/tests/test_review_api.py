@@ -85,6 +85,19 @@ def test_o_modelo_vem_da_variavel_de_ambiente_review_model(
     assert llm.calls[0].request.model == "claude-sonnet-5-5"
 
 
+def test_modelo_sem_preco_falha_antes_de_chamar_o_claude(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("REVIEW_MODEL", "claude-opus-5-5")
+    llm = FakeLLM([model_output()], usage=USAGE)
+    use_llm(llm)
+
+    response = client.post("/v1/review", json=REQUEST_EXAMPLE)
+
+    assert response.status_code == 500
+    assert llm.calls == []
+
+
 def test_422_segue_o_formato_problem_json_do_contrato(client: TestClient) -> None:
     use_llm(FakeLLM([]))
     body = {**REQUEST_EXAMPLE, "files": []}

@@ -13,8 +13,7 @@ export class DefenseDeadlineJob implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    const polling = { pollingIntervalSeconds: 1 };
-    await this.jobs.work<DefenseDeadlineJobData>(DEADLINE_DEFENSE_START_QUEUE, 'DEADLINE_JOB_FAILED', (data) => this.defense.expireFromJob(data), polling);
-    await this.jobs.work<DefenseDeadlineJobData>(DEADLINE_DEFENSE_ANSWER_QUEUE, 'DEADLINE_JOB_FAILED', (data) => this.defense.expireFromJob(data), polling);
+    await this.jobs.work<DefenseDeadlineJobData>(DEADLINE_DEFENSE_START_QUEUE, 'DEADLINE_JOB_FAILED', (data) => this.defense.expireFromJob(data));
+    await this.jobs.work<DefenseDeadlineJobData>(DEADLINE_DEFENSE_ANSWER_QUEUE, 'DEADLINE_JOB_FAILED', (data) => this.defense.expireFromJob(data));
   }
 }

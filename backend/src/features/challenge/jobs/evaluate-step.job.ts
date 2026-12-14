@@ -1,5 +1,4 @@
 import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import type { AppConfig } from '../../../infra/config/config';
 import { APP_CONFIG } from '../../../infra/config/config.module';
 import { timing } from '../../../common/domain/timing';
@@ -9,6 +8,7 @@ import { decryptToken } from '../../github/token-crypto';
 import type { AttemptJob } from '../../../infra/jobs/jobs.service';
 import { JobsService } from '../../../infra/jobs/jobs.service';
 import { CHALLENGE_EVALUATE_STEP_QUEUE } from '../../../infra/jobs/queues';
+import { json } from '../../../common/json';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
 import { loadRunContent } from '../../review/sources/challenge-content';
 import { outcomeOf } from '../domain/step-submission';
@@ -17,8 +17,6 @@ import { judgeSubmission, type SubmissionVerdict } from '../domain/submission';
 export interface EvaluateStepJobData extends AttemptJob {
   submissionId: string;
 }
-
-const json = (value: unknown) => value as Prisma.InputJsonValue;
 
 /**
  * Job `challenge.evaluate-step` (CHAL-09..15). A nota vem só da API do GitHub (AD-003): compare, run de
@@ -36,7 +34,7 @@ export class EvaluateStepJob implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    await this.jobs.work<EvaluateStepJobData>(CHALLENGE_EVALUATE_STEP_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.evaluate(data.submissionId), { pollingIntervalSeconds: 1 });
+    await this.jobs.work<EvaluateStepJobData>(CHALLENGE_EVALUATE_STEP_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.evaluate(data.submissionId));
   }
 
   /** Idempotente: reavaliar um envio já decidido não faz nada; `PENDING_PIPELINE` e `PIPELINE_NOT_FOUND` podem ser decididos depois. */

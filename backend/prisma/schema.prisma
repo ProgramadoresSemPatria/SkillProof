@@ -186,6 +186,7 @@ model ChallengeRun {
   review      CodeReview?
 
   @@unique([attemptId, tryNumber])
+  @@index([repoOwner, repoName]) // o webhook acha o run por aqui, antes de conferir a assinatura
 }
 
 model Push {
@@ -200,6 +201,7 @@ model Push {
 
   challengeRun ChallengeRun @relation(fields: [challengeRunId], references: [id])
 
+  @@unique([challengeRunId, sha]) // reentrega do webhook não duplica o push
   @@index([challengeRunId, receivedAt])
 }
 

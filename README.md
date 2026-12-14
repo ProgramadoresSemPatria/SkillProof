@@ -19,16 +19,32 @@
 ![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)
 ![uv](https://img.shields.io/badge/uv-Python-DE5FE9?logo=uv&logoColor=white)
 
-**Estado:** a jornada inteira roda no backend: cadastro, sessão, vínculo com o GitHub, teoria, desafio de código (repositório do candidato, webhook e nota do `grade.yml`), análise, defesa, resultado, certificado, verificação pública e painel do admin; todas as rotas do [contrato da API](backend/contracts/api.openapi.yaml) têm controller no Nest. Ainda **planejados**: exportar o certificado como Open Badges 3.0 (AD-013) e o deploy (Azure Container Apps e Neon).
+
+## **Qualquer pessoa pode dizer que sabe programar. A SkillProof prova.**
+
+Um currículo é uma afirmação; um certificado SkillProof é uma evidência. O candidato passa por três etapas que um colega de cola não resolve:
+
+1. **Teoria**: 15 questões sorteadas, com tempo contado no servidor.
+2. **Code challenge**: um desafio em 3 etapas, no repositório do próprio GitHub do candidato. A nota vem só dos testes rodando no GitHub Actions, nunca de algo que o candidato envie.
+3. **Defesa oral com IA**: a IA lê o código que a pessoa escreveu e pergunta sobre ele (rastrear, decisões, contrafactuais). Quem não escreveu o código não consegue explicá-lo.
+
+Quem passa recebe um **certificado assinado (Ed25519)**, com QR code e uma página pública de verificação. Qualquer empresa confere o certificado e as evidências sem criar conta. A página mostra o repositório, as notas e as respostas da defesa, mas nunca o gabarito nem os sinais de integridade.
+
+**Por que importa:** quem contrata não tem como saber se um portfólio é de quem o apresenta. A SkillProof troca a confiança no currículo por evidência que dá para verificar.
+
+**Como a IA entra:** o Claude revisa o código e conduz a defesa, mas não decide sozinho. A nota do desafio vem do GitHub, as notas são limitadas e somadas no código, e o código e as respostas do candidato entram nos prompts como dados, nunca como instruções.
+
 
 <details>
 <summary>Sumário</summary>
 
 <!-- toc -->
 
+- [Sobre o Projeto](#qualquer-pessoa-pode-dizer-que-sabe-programar-a-skillproof-prova)
 - [Recursos](#recursos)
 - [Ferramentas](#ferramentas)
 - [Como a certificação funciona](#como-a-certificação-funciona)
+- [Estrutura de pastas](#estrutura-de-pastas)
 - [Arquitetura](#arquitetura)
   - [Hoje](#hoje)
   - [Contêineres na demo (C4, nível 2)](#contêineres-na-demo-c4-nível-2)
@@ -142,6 +158,51 @@ stateDiagram-v2
 | Defesa | 40% | 6 perguntas (3 no modo demo) avaliadas em 5 critérios: 25/25/20/15/15; entre elas há pergunta de rastrear a execução, contrafactual e de decisão (DEF-15) |
 
 Aprova com nota final **70 ou mais** e nenhuma etapa abaixo de 60. Cada etapa pode ser feita até duas vezes; a reprovação final abre uma carência de 3 dias (zero no [modo demo](#modo-demo)). Todos os prazos são do servidor e vêm de `config.timing()`.
+
+## Estrutura de pastas
+
+```text
+SkillProof/
+├── frontend/            Web (Next.js)
+│   ├── src/app/         rotas: login, dashboard, teoria, desafio, defesa, certificado, admin
+│   ├── src/features/    uma pasta por área de tela
+│   ├── src/components/  componentes compartilhados (shell, Liquid Glass, tema)
+│   ├── src/lib/         cliente da API gerado do contrato, configuração
+│   ├── messages/        traduções pt/en
+│   └── design/          telas e estados exportados, gerador do FigCraft
+│
+├── backend/             API (NestJS)
+│   ├── src/features/    uma pasta por área de negócio (auth, theory, challenge, defense…)
+│   ├── src/common/      erros, filtros, tempos do modo demo
+│   ├── src/infra/       config, Prisma, fila (pg-boss), cliente do `ai`
+│   ├── prisma/          schema, migrations e seeds
+│   ├── contracts/       contrato HTTP da API (api.openapi.yaml)
+│   └── test/            testes e2e
+│
+├── ai/                  Serviço de IA (FastAPI)
+│   ├── app/             rotas, regras e cliente do Claude
+│   ├── contracts/       contrato HTTP do serviço (ai.openapi.yaml)
+│   └── evals/           avaliação dos modelos
+│
+├── content/             enunciados, etapas e rubricas por trilha
+├── templates/           repositórios-template do desafio, um por trilha
+├── infra/docker/        Dockerfiles do web, da API e do `ai`
+├── docs/                PRD, especificação, decisões (STATE.md) e tarefas
+├── .github/workflows/   CI de cada app e o deploy
+└── docker-compose.yml   sobe o projeto inteiro localmente
+```
+
+| Pasta | Para que serve |
+| --- | --- |
+| `frontend/` | O que o candidato e o admin veem. Só apresentação: toda regra fica no `backend`. |
+| `backend/` | Guarda o estado, aplica as regras e roda a fila de jobs. É o **único** que lê e grava no Postgres. |
+| `ai/` | Revisa o código e conduz a defesa com o Claude. Sem estado e sem banco: recebe tudo na requisição. |
+| `content/` | Enunciados, etapas e rubricas de cada trilha. O banco de questões fica num repositório privado. |
+| `templates/` | O repositório que o candidato recebe, com o `grade.yml` e o grader que corrigem o desafio. |
+| `infra/` | Dockerfiles de produção dos três apps. |
+| `docs/` | Especificação, arquitetura, tarefas e as decisões (`AD-xxx`). |
+
+Cada serviço tem as próprias dependências e lockfile (pnpm no web e na API, uv no `ai`).
 
 ## Arquitetura
 
