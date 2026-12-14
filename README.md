@@ -321,7 +321,7 @@ Ligar o modo troca o desafio de toda tentativa: use uma conta nova, porque as te
 
 ## Executar localmente
 
-Pré-requisitos: **Node.js 22+**, **pnpm 12.16.1**, **Python 3.12+** e **uv**; **Docker** só para o backend de verdade.
+Pré-requisitos: **Node.js 22.13+ ou 24+**, **pnpm 12.16.1**, **Python 3.12+** e **uv**; **Docker** só para o backend de verdade.
 
 ```bash
 pnpm --dir frontend install --frozen-lockfile
@@ -344,7 +344,7 @@ Abra <http://localhost:3000>. Para escolher o exemplo, mande o header `Prefer: e
 
 ```bash
 cd backend
-cp -n .env.example .env                  # as variáveis estão comentadas no .env.example
+cp -n .env.example .env                  # não sobrescreve um .env antigo: confira se DATABASE_URL aponta para localhost:5432
 docker compose up -d postgres-dev
 pnpm exec prisma migrate deploy          # com o Postgres aceitando conexões na 5432
 pnpm content:sync                        # carrega o conteúdo (veja abaixo)
