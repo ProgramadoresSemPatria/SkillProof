@@ -42,6 +42,9 @@ const STATUS_NOTE_TONE = {
 const ACTION_BUTTON =
   'inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-card-border px-3 text-small font-bold transition-colors hover:bg-option disabled:opacity-50';
 
+/** Ação que só vale com certificado Válido (LinkedIn e Open Badge), quando ele não está. */
+const UNAVAILABLE_ACTION_BUTTON = `${ACTION_BUTTON} border-transparent bg-option text-fg-faint`;
+
 /** Entrega o conteúdo ao navegador como um arquivo baixado. */
 function saveFile(data: Blob, filename: string) {
   const url = URL.createObjectURL(data);
@@ -204,7 +207,7 @@ function LinkedInAction({ certificate }: { certificate: MyCertificate }) {
 
   if (certificate.status !== 'VALID') {
     return (
-      <button type="button" disabled className={`${ACTION_BUTTON} border-transparent bg-option text-fg-faint`}>
+      <button type="button" disabled className={UNAVAILABLE_ACTION_BUTTON}>
         <LinkedInIcon />
         {t('actions.linkedin')}
       </button>
@@ -252,7 +255,7 @@ function OpenBadgeAction({ certificate }: { certificate: MyCertificate }) {
         type="button"
         onClick={() => void run()}
         disabled={!valid || state.kind === 'exporting'}
-        className={valid ? ACTION_BUTTON : `${ACTION_BUTTON} border-transparent bg-option text-fg-faint`}
+        className={valid ? ACTION_BUTTON : UNAVAILABLE_ACTION_BUTTON}
       >
         <BadgeIcon />
         {t('actions.openBadge')}

@@ -312,7 +312,7 @@ describe('tela do certificado', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Export Open Badge' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("A revoked certificate can't be exported as an Open Badge.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('A revoked certificate cannot be exported as an Open Badge.');
   });
 
   it.each([
