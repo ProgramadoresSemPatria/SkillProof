@@ -366,6 +366,9 @@ O item "Certificações" do menu leva a `/tracks`, e a tela mandava de volta ao 
 - **Mínimo para o hackathon:** VC-JWT (EdDSA), export em JSON, perfil do emissor e um achievement por trilha. Sem lista de revogação e sem imagem do badge. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
 - **Mesma chave Ed25519 do certificado**, sem chave própria (AD-013). Chave separada fica para depois do hackathon. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
 - **Só exporta certificado Válido**: Revogado, Expirado e Assinatura inválida recebem `CERTIFICATE_NOT_EXPORTABLE`. Sem lista de revogação, uma credencial de certificado revogado passaria por válida fora da plataforma. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+- **O botão do web baixa o VC-JWT** (`skillproof-<código>.jwt`), não o `.json` da credencial: o JSON é só o payload, sem assinatura, e não passa num validador (T95, 2026-12-13). - user: "Só o JWT (Recomendado)"
+- **Botão desabilitado com Revogado ou Expirado**, como o "Adicionar ao LinkedIn" (SHARE-03); o 409 `CERTIFICATE_NOT_EXPORTABLE` continua traduzido para quando a API recusa mesmo assim. - user: "Desabilitado (Recomendado)"
+- **Uma mensagem por `details.status`** no 409 (Revogado, Expirado, Assinatura inválida), mais uma genérica, em pt e en. - user: "Uma por status (Recomendado)"
 
 ### Defesa: tipos de pergunta e consistência com o código (2026-12-13)
 

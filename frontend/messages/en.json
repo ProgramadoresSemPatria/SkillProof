@@ -1155,6 +1155,8 @@
       "copyError": "Could not copy the link.",
       "openPublic": "Open public page",
       "linkedin": "Add to LinkedIn",
+      "openBadge": "Export Open Badge",
+      "exportingOpenBadge": "Exporting the Open Badge…",
       "status": "Status"
     },
     "status": {
@@ -1165,6 +1167,12 @@
     "statusNote": {
       "REVOKED": "This certificate has been revoked and is no longer valid as proof.",
       "EXPIRED": "This certificate is past its validity date."
+    },
+    "openBadgeError": {
+      "REVOKED": "A revoked certificate can't be exported as an Open Badge.",
+      "EXPIRED": "An expired certificate can't be exported as an Open Badge.",
+      "INVALID_SIGNATURE": "This certificate's signature doesn't match, so it can't be exported.",
+      "generic": "Couldn't export the Open Badge."
     }
   },
   "Result": {

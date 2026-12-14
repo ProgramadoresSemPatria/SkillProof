@@ -2301,17 +2301,17 @@ T98 → T100
 
 #### T95: Botão de exportar o Open Badge
 
-**What**: "Exportar Open Badge" na tela do certificado: baixa o `.json` da credencial; `CERTIFICATE_NOT_EXPORTABLE` vira texto em pt e en.
+**What**: "Exportar Open Badge" na tela do certificado: baixa o VC-JWT (`jwt` da resposta) como `skillproof-<código>.jwt`, que é a credencial verificável (o `credential` sozinho não tem assinatura); desabilitado com certificado Revogado ou Expirado, como o LinkedIn (SHARE-03); `CERTIFICATE_NOT_EXPORTABLE` vira texto em pt e en, um por `details.status`.
 **Where**: `frontend/src/app/certificate/page.tsx`
 **Depends on**: T94
 **Reuses**: T83, cliente gerado
 **Requirement**: P3-02, P3-05
-**Owner**: Vandilson (Next.js)
+**Owner**: Matheus, no lugar do Vandilson (`Settled mid-build` de 2026-12-13)
 
 **Done when**:
 
-- [ ] Teste: o botão baixa o arquivo com a credencial; com `CERTIFICATE_NOT_EXPORTABLE` mostra a mensagem traduzida
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: o botão baixa o arquivo com o VC-JWT; com Revogado ou Expirado fica desabilitado; com `CERTIFICATE_NOT_EXPORTABLE` mostra a mensagem traduzida do `details.status`
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (2026-12-13: 30 arquivos, 443 testes, 433 antes; typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2878,4 +2878,6 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Settled mid-build:** 2026-12-13: T90-T94 num PR único, aberto quando a T94 fechar; até lá o teste da T89 fica vermelho nos commits do meio, sem mudar o teste. O e2e roda na CI do PR, porque a máquina do Matheus não tem Postgres. - user: "PR único T90–T94 (Recommended)", "Pela CI do PR (Recommended)"
 **Settled mid-build:** 2026-12-13: na T93, o teste de contrato (`backend/test/contract.e2e-spec.ts`) ganha as três rotas novas nas listas de cobertura, sem perder asserção, para os testes T11 seguirem verdes; o da T89 fica vermelho só pela rota do export, até a T94. - user: "Acrescentar as 3 rotas (Recommended)"
 **Settled mid-build:** 2026-12-13: o `identityHash` do Open Badges usa o e-mail em minúsculas (P3-06), para bater com o e-mail que a empresa digita. - user: "se for simples, pode fazer a conversão que mencionou."
+**Settled mid-build:** 2026-12-13: Matheus assume a T95 (botão de exportar o Open Badge no web) no lugar do Vandilson, que não tinha começado; branch `feat/web-exportar-open-badge` a partir da `feat/open-badges`, com o PR aberto só depois do merge do #237. - user: "Vou assumir a T95", "sim, pode criar no worktree a partir da feat/open-badges"
+**Settled mid-build:** 2026-12-13: na T95 o botão baixa só o VC-JWT (`.jwt`), não o `.json` da credencial, porque o JSON sem assinatura não verifica fora da plataforma; fica desabilitado com Revogado ou Expirado, como o LinkedIn; o 409 mostra uma mensagem por `details.status`. - user: "Só o JWT (Recomendado)", "Desabilitado (Recomendado)", "Uma por status (Recomendado)"
 **Walked:** none
