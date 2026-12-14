@@ -27,7 +27,7 @@ export class GithubCleanupService {
   @Cron(CronExpression.EVERY_DAY_AT_4AM)
   async cleanup(): Promise<number> {
     const accounts = await this.prisma.githubAccount.findMany({
-      where: { user: { attempts: { some: {}, none: { status: { notIn: ['APPROVED', 'FAILED'] } } } } },
+      where: { user: { attempts: { none: { status: { notIn: ['APPROVED', 'FAILED'] } } } } },
     });
     let done = 0;
     for (const account of accounts) {

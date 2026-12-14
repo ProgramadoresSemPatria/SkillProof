@@ -45,6 +45,15 @@ describe('limpeza do GitHub depois da última tentativa', () => {
 
   const revoke = () => nock('https://api.github.com').delete('/applications/test-client-id/token', { access_token: 'gho_ana' }).reply(204);
 
+  it('sem tentativas: revoga o token e remove o vínculo', async () => {
+    const token = revoke();
+
+    expect(await cleanup.cleanup()).toBe(1);
+
+    expect(token.isDone()).toBe(true);
+    expect(await prisma.githubAccount.count()).toBe(0);
+  });
+
   it('sem tentativa ativa: apaga o webhook, revoga o token e remove o vínculo', async () => {
     const run = await attemptWithRun('FAILED');
     const hook = nock('https://api.github.com').delete('/repos/ana/skillproof-x/hooks/4242').reply(204);
