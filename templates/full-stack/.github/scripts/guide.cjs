@@ -32,9 +32,10 @@ function markerValues() {
   return values;
 }
 
+// O título da issue já traz "Etapa N: nome", então o `## Etapa N: ...` do texto da etapa é descartado.
 function stepText(n) {
   const values = markerValues();
-  return fs.readFileSync(`.github/steps/${n}-step.md`, 'utf8').trim().replace(/\{\{(\w+)\}\}/g, (_, name) => {
+  return fs.readFileSync(`.github/steps/${n}-step.md`, 'utf8').trim().replace(/^## Etapa \d+.*\n+/, '').replace(/\{\{(\w+)\}\}/g, (_, name) => {
     if (!(name in values)) throw new Error(`.github/steps/${n}-step.md: marcador sem valor: {{${name}}}`);
     return values[name];
   });
@@ -42,9 +43,15 @@ function stepText(n) {
 
 const stepCount = () => fs.readdirSync('.github/steps').filter((file) => /^\d+-step\.md$/.test(file)).length;
 
-function intro({ owner, repo }) {
+const progress = (n) => `**Etapa ${n} de ${stepCount()}** ${'🟩'.repeat(n)}${'⬜'.repeat(stepCount() - n)}`;
+const note = (n) =>
+  `> [!NOTE]\n> A nota vem da plataforma SkillProof, não desta issue. Depois do push na \`main\`, use **Enviar etapa ${n}** lá.`;
+
+function intro({ owner, repo }, n) {
   return [
-    '👋 Esta issue guia o seu desafio. A cada push na `main`, os testes da plataforma rodam no GitHub Actions e o resultado da etapa aparece aqui, como comentário. Quando ela passa, esta issue fecha e a próxima etapa abre na própria issue.',
+    progress(n),
+    '',
+    '👋 **Bem-vindo ao seu desafio!** A cada push na `main`, os testes da plataforma rodam no GitHub Actions e o resultado da etapa aparece aqui, como comentário. Quando ela passa, esta issue fecha e a próxima abre.',
     '',
     '### 💻 Abra o código no VS Code online',
     '',
@@ -52,7 +59,7 @@ function intro({ owner, repo }) {
     '',
     `[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/${owner}/${repo}?quickstart=1)`,
     '',
-    '> A nota vem da plataforma SkillProof, não desta issue: depois de cada etapa, use **Enviar etapa N** lá.',
+    note(n),
   ].join('\n');
 }
 
@@ -70,8 +77,8 @@ async function ensureIssue({ github, context }, n) {
   const issues = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: 'all', per_page: 100 });
   const found = issues.find((issue) => !issue.pull_request && issue.body?.includes(tag(`step:${n}`)));
   if (found) return { issue: found, created: false };
-  const head = n === 1 ? `${intro(context.repo)}\n\n---` : `Etapa ${n} de ${stepCount()}. Faça push na \`main\` e depois use **Enviar etapa ${n}** na plataforma.\n\n---`;
-  const body = `${head}\n\n${stepText(n)}\n\n${tag(`step:${n}`)}`;
+  const head = n === 1 ? intro(context.repo, n) : `${progress(n)}\n\n${note(n)}`;
+  const body = `${head}\n\n---\n\n${stepText(n)}\n\n${tag(`step:${n}`)}`;
   const { data } = await github.rest.issues.create({ ...context.repo, title: issueTitle(n), body });
   return { issue: data, created: true };
 }

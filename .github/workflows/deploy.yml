@@ -1,4 +1,5 @@
-# T87 (AD-004): push na `main` publica o ambiente `demo` no Azure Container Apps.
+# T87 (AD-004): publica o ambiente `demo` no Azure Container Apps, só à mão (Actions → Deploy → Run workflow).
+# O gatilho de push na `main` está desligado até o environment `demo` e o ACR existirem (T86); sem eles o login no Azure falha.
 # Pré-requisitos (T86, `infra/azure-setup.sh`): os apps `skillproof-api`, `skillproof-ai` e `skillproof-web`,
 # o ACR e o login OIDC do GitHub no Azure. Ver `docs/specs/features/certification-platform/tasks.md`.
 #
@@ -9,8 +10,6 @@
 name: Deploy
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
