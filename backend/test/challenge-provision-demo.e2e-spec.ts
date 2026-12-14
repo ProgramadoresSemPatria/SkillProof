@@ -11,6 +11,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 describe('DEMO-04 provisionar o desafio do modo demo', () => {
   const originalDemo = process.env.DEMO_MODE;
+  const originalDemoOwner = process.env.DEMO_TEMPLATE_OWNER;
   let app: INestApplication;
   const prisma = new PrismaClient();
   let cookie: string;
@@ -18,6 +19,7 @@ describe('DEMO-04 provisionar o desafio do modo demo', () => {
 
   beforeAll(async () => {
     process.env.DEMO_MODE = 'true';
+    process.env.DEMO_TEMPLATE_OWNER = 'CaioSeniuk';
     nock.disableNetConnect();
     nock.enableNetConnect(/127\.0\.0\.1|localhost/);
     app = await createApp();
@@ -45,11 +47,13 @@ describe('DEMO-04 provisionar o desafio do modo demo', () => {
     await prisma.$disconnect();
     if (originalDemo === undefined) delete process.env.DEMO_MODE;
     else process.env.DEMO_MODE = originalDemo;
+    if (originalDemoOwner === undefined) delete process.env.DEMO_TEMPLATE_OWNER;
+    else process.env.DEMO_TEMPLATE_OWNER = originalDemoOwner;
   });
 
-  it('cria o repositório de skillproof-template-demo, com a variante do demo, e mostra as etapas do demo', async () => {
+  it('cria o repositório de CaioSeniuk/skillproof-template-demo (DEMO_TEMPLATE_OWNER), com a variante do demo, e mostra as etapas do demo', async () => {
     // O STEPS.md do template de demo usa os marcadores da variante do demo, não o {{topK}} do mock padrão.
-    const gh = mockProvision({ template: 'demo', steps: 'Variante `{{variant}}` · seed `{{seed}}` · separador {{separator}}' });
+    const gh = mockProvision({ template: 'demo', owner: 'CaioSeniuk', steps: 'Variante `{{variant}}` · seed `{{seed}}` · separador {{separator}}' });
 
     await request(app.getHttpServer()).post('/v1/attempts/current/challenge/start').set('Cookie', cookie).send({ acceptTerms: true });
     await waitFor(async () => (await prisma.challengeRun.findFirst({ where: { attemptId, provisionStatus: 'READY' } })) ?? false);
