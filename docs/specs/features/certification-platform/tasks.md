@@ -2288,9 +2288,9 @@ T98 → T100
 
 **Done when**:
 
-- [ ] e2e: um teste por requisito; Revogado, Expirado e Assinatura inválida → 409; sem certificado → 404; sem sessão → 401
-- [ ] A credencial de um certificado da demo passa no validador público da 1EdTech (registrar o resultado no PR)
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: um teste por requisito; Revogado, Expirado e Assinatura inválida → 409; sem certificado → 404; sem sessão → 401 (`backend/test/openbadges-export.e2e-spec.ts`; o teste de contrato ganhou a rota e os erros 401, 404 e 409)
+- [ ] A credencial de um certificado da demo passa no validador público da 1EdTech (registrar o resultado no PR) (pendente: o validador precisa da demo no ar para resolver as URLs do `issuer` e do `achievement`)
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (2026-12-13: unit do backend 356 de 356, typecheck e lint verdes; as operações do YAML e a lista do teste de contrato batem; o e2e roda na CI do PR; uma sonda descartável conferiu o export com um Prisma falso: JWT válido, hash do e-mail em minúsculas, salt novo a cada export, 409 nos três status e 404)
 
 **Tests**: e2e
 **Gate**: full
