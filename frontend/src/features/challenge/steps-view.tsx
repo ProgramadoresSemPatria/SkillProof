@@ -364,7 +364,7 @@ export function StepsView({ state, pending, closing, onSubmit, onFinish, onExpir
           {/* Em computador as ações ficam coladas no fim da janela, para o botão de enviar não sair da tela. */}
           {/* Pausada (ATT-09), a API recusa qualquer envio ou finalização com 409: não há ação para oferecer. */}
           {paused ? null : (
-            <div className="flex flex-col gap-4 lg:sticky lg:bottom-0 lg:z-10 lg:-mb-8 lg:bg-canvas lg:pt-2 lg:pb-8">
+            <div className="flex flex-col gap-4 lg:sticky lg:bottom-0 lg:z-10 lg:-mb-8 lg:pt-2 lg:pb-8">
               {/* Com a última etapa aceita não há o que enviar: sobra "Finalizar" (o servidor responderia 409). */}
               {current.state === 'DONE' ? null : (
                 <button
