@@ -146,6 +146,14 @@
 - **Date**: 2026-12-14
 - **Status**: active
 
+### AD-019
+- **Decision**: Sem webhook (`PUBLIC_API_URL` local, que o GitHub não alcança), a consulta do estado do desafio (`GET /v1/attempts/current/challenge`) busca o push no GitHub: lê o SHA da branch, grava o `Push` e enfileira `challenge.record-pipeline` até o pipeline concluir, no máximo a cada 5 s por desafio e em segundo plano. Com `PUBLIC_API_URL` público nada muda: o webhook continua sendo o caminho.
+- **Reason**: O Caio pediu que a plataforma ache sozinha o status das etapas no repositório do candidato. No dev local o webhook nunca chega, então o painel do último push só aparecia depois do "Enviar etapa N".
+- **Trade-off**: É só informativo (CHAL-12, AD-003): a etapa continua decidida pelo envio explícito e pelo run e artefato do `grade.yml`. O horário do push é o da busca, não o do push, então não vale para o prazo; no local o prazo segue contado pelo envio. O intervalo fica na memória de cada processo.
+- **Scope**: `backend/src/features/challenge/services/challenge.service.ts`, `backend/test/challenge-pull-sync.e2e-spec.ts`.
+- **Date**: 2026-12-14
+- **Status**: active
+
 ## Handoff
 
 ### Vandilson
