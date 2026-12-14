@@ -2225,8 +2225,8 @@ T98 → T100
 
 **Done when**:
 
-- [ ] unit: datas espelham emissão e validade; `credentialSubject.id` é a mesma URN em dois exports do mesmo certificado; `issuer` e `achievement` citam as URLs públicas; o sujeito traz `identityHash` `sha256$…` com salt e nenhum campo com o e-mail; `evidence` aponta para `/verify/<código>`; sem `credentialStatus`
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] unit: datas espelham emissão e validade; `credentialSubject.id` é a mesma URN em dois exports do mesmo certificado; `issuer` e `achievement` citam as URLs públicas; o sujeito traz `identityHash` `sha256$…` com salt e nenhum campo com o e-mail; `evidence` aponta para `/verify/<código>`; sem `credentialStatus`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit` (2026-12-13: 344 de 344; typecheck e lint do backend verdes)
 
 **Tests**: unit
 **Gate**: quick-api
