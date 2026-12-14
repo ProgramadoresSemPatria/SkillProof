@@ -242,10 +242,10 @@ Uma etapa não implementada responde 501 `{"error":"NOT_IMPLEMENTED"}`.
 
 Todos os templates têm o mesmo guia, uma cópia em cada, porque cada template vira um repositório separado. O repositório do candidato segue o modelo do GitHub Skills e é só orientação (a nota vem do run do `grade.yml` e do artefato, AD-003):
 
-- `README.md` leva o candidato à issue **Desafio SkillProof** (botão "Ir para o exercício") e diz como abrir o Codespaces;
+- `README.md` leva o candidato à issue da etapa 1 (botão "Ir para o exercício") e diz como abrir o Codespaces;
 - `.github/steps/1-step.md`, `2-step.md` e `3-step.md` guardam o texto de cada etapa, com marcadores `{{nome}}` que a plataforma preenche no commit de configuração (como no `STEPS.md`);
-- `.github/workflows/start.yml` (Step 0) abre a issue no primeiro push depois da configuração (no template, com `seed` `local`, não abre nada). A issue traz o botão **Open in GitHub Codespaces** bem visível e o texto da etapa 1, e desliga os workflows das etapas 2 e 3;
-- `.github/workflows/{1,2,3}-step.yml` rodam depois de cada run do `grade.yml` (`workflow_run`), baixam o artefato `skillproof-results`, comentam na issue a tabela de testes da etapa e, quando ela passa inteira, postam o texto da próxima, ligam o workflow dela e desligam o próprio;
+- `.github/workflows/start.yml` (Step 0) abre a issue da etapa 1 no primeiro push depois da configuração (no template, com `seed` `local`, não abre nada). Cada etapa tem a própria issue (`Desafio SkillProof · Etapa N: <título>`), achada pelo marcador `skillproof:step:N` no corpo. A da etapa 1 traz o botão **Open in GitHub Codespaces** bem visível e o texto da etapa; o guia desliga os workflows das etapas 2 e 3;
+- `.github/workflows/{1,2,3}-step.yml` rodam depois de cada run do `grade.yml` (`workflow_run`), baixam o artefato `skillproof-results`, comentam na issue da etapa a tabela de testes e, quando ela passa inteira, fecham essa issue, abrem a da próxima (com o texto dela), comentam um botão que leva até ela, ligam o workflow da próxima e desligam o próprio;
 - `.devcontainer/devcontainer.json` prepara o Codespaces (imagem, dependências, porta e arquivos abertos);
 - a lógica fica em `.github/scripts/guide.cjs` (teste: `node --test grader/unit/guide.test.cjs`).
 

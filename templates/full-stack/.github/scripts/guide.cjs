@@ -1,11 +1,17 @@
-// Guia do desafio no GitHub (arquivo protegido): abre a issue com o Codespaces e a etapa 1 e, a cada
-// run do grade.yml, comenta o resultado da etapa e libera a próxima (workflow N-step.yml).
+// Guia do desafio no GitHub (arquivo protegido): abre a issue da etapa 1 (com o Codespaces) e, a cada
+// run do grade.yml, comenta o resultado da etapa. Quando ela passa, fecha a issue, abre a da próxima
+// etapa, aponta para ela com um botão e libera o workflow N-step.yml.
 // É só orientação. A nota vem do run do grade.yml e do artefato, lidos pela plataforma (AD-003).
 const fs = require('fs');
 
 const TITLE = 'Desafio SkillProof';
 const tag = (name) => `<!-- skillproof:${name} -->`;
 const config = () => JSON.parse(fs.readFileSync('skillproof.config.json', 'utf8'));
+
+const issueTitle = (n) => {
+  const title = config().steps.find((step) => step.number === n)?.title;
+  return `${TITLE} · Etapa ${n}${title ? `: ${title}` : ''}`;
+};
 
 // No template ainda não há seed: o commit de configuração da plataforma é quem a grava.
 const isConfigured = () => config().seed !== 'local';
@@ -38,7 +44,7 @@ const stepCount = () => fs.readdirSync('.github/steps').filter((file) => /^\d+-s
 
 function intro({ owner, repo }) {
   return [
-    '👋 Esta issue guia o seu desafio. A cada push na `main`, os testes da plataforma rodam no GitHub Actions e o resultado de cada etapa aparece aqui, como comentário.',
+    '👋 Esta issue guia o seu desafio. A cada push na `main`, os testes da plataforma rodam no GitHub Actions e o resultado da etapa aparece aqui, como comentário. Quando ela passa, esta issue fecha e a próxima etapa abre na própria issue.',
     '',
     '### 💻 Abra o código no VS Code online',
     '',
@@ -59,32 +65,39 @@ async function setWorkflow({ github, context }, n, enabled) {
   }
 }
 
-async function ensureIssue({ github, context }) {
+// Uma issue por etapa, achada pelo marcador `skillproof:step:N` no corpo (o título é só texto).
+async function ensureIssue({ github, context }, n) {
   const issues = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: 'all', per_page: 100 });
-  const found = issues.find((issue) => !issue.pull_request && issue.title === TITLE);
+  const found = issues.find((issue) => !issue.pull_request && issue.body?.includes(tag(`step:${n}`)));
   if (found) return { issue: found, created: false };
-  const body = `${intro(context.repo)}\n\n---\n\n${stepText(1)}\n\n${tag('step:1')}`;
-  const { data } = await github.rest.issues.create({ ...context.repo, title: TITLE, body });
+  const head = n === 1 ? `${intro(context.repo)}\n\n---` : `Etapa ${n} de ${stepCount()}. Faça push na \`main\` e depois use **Enviar etapa ${n}** na plataforma.\n\n---`;
+  const body = `${head}\n\n${stepText(n)}\n\n${tag(`step:${n}`)}`;
+  const { data } = await github.rest.issues.create({ ...context.repo, title: issueTitle(n), body });
   return { issue: data, created: true };
 }
 
 // Workflow "Step 0": abre a issue e deixa só a etapa 1 ligada; as outras se ligam quando a anterior passa.
 async function start({ github, context }) {
   if (!isConfigured()) return;
-  const { created } = await ensureIssue({ github, context });
+  const { created } = await ensureIssue({ github, context }, 1);
   if (!created) return;
   for (let n = 2; n <= stepCount(); n++) await setWorkflow({ github, context }, n, false);
 }
+
+// GitHub não tem botão em issue: o botão é uma imagem com link, como o do Codespaces.
+const button = (n, url) =>
+  `[![Ir para a etapa ${n}](https://img.shields.io/badge/Pr%C3%B3xima%20etapa-Etapa%20${n}%20%E2%86%92-1f883d?style=for-the-badge&labelColor=197935)](${url})`;
 
 function table(step, sha) {
   const rows = step.tests.map((test) => `| ${test.passed ? '✅' : '❌'} | \`${test.name}\` |`);
   return [`## Etapa ${step.step} · testes · \`${sha.slice(0, 7)}\``, '', `${step.passed} de ${step.total} passaram.`, '', '| | Teste |', '| --- | --- |', ...rows].join('\n');
 }
 
-// Workflow "Step N": roda depois do grade.yml. Comenta os testes da etapa N e, se todos passaram, libera a N+1.
+// Workflow "Step N": roda depois do grade.yml. Comenta os testes na issue da etapa N e, se todos passaram,
+// fecha essa issue, abre a da N+1 (com o botão para ela) e libera o workflow da N+1.
 async function report({ github, context, n, resultsPath }) {
   if (!isConfigured()) return;
-  const { issue } = await ensureIssue({ github, context });
+  const { issue } = await ensureIssue({ github, context }, n);
   const comment = (body) => github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body });
   const sha = context.payload.workflow_run.head_sha;
 
@@ -98,13 +111,17 @@ async function report({ github, context, n, resultsPath }) {
   if (own.total === 0 || own.passed !== own.total) return;
 
   const last = n >= stepCount();
-  const name = last ? 'done' : `step:${n + 1}`;
+  const marker = tag(`passed:${n}`);
   const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: issue.number, per_page: 100 });
-  if (!comments.some((c) => c.body.includes(tag(name)))) {
-    const body = last
-      ? `### 🎉 As ${n} etapas passaram nos testes\n\nEnvie a etapa ${n} na plataforma para fechar o desafio.`
-      : `### ✅ Etapa ${n} passou nos testes\n\nEnvie a etapa ${n} na plataforma e siga para a próxima.\n\n---\n\n${stepText(n + 1)}`;
-    await comment(`${body}\n\n${tag(name)}`);
+  if (!comments.some((c) => c.body.includes(marker))) {
+    let body = `### 🎉 As ${n} etapas passaram nos testes\n\nEnvie a etapa ${n} na plataforma para fechar o desafio.`;
+    if (!last) {
+      const { issue: next } = await ensureIssue({ github, context }, n + 1);
+      const url = `https://github.com/${context.repo.owner}/${context.repo.repo}/issues/${next.number}`;
+      body = `### ✅ Etapa ${n} passou nos testes\n\nEnvie a etapa ${n} na plataforma e siga para a próxima, que tem a própria issue.\n\n${button(n + 1, url)}`;
+    }
+    await comment(`${body}\n\n${marker}`);
+    await github.rest.issues.update({ ...context.repo, issue_number: issue.number, state: 'closed', state_reason: 'completed' });
   }
   await setWorkflow({ github, context }, n, false);
   if (!last) await setWorkflow({ github, context }, n + 1, true);

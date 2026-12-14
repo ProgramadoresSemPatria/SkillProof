@@ -130,6 +130,30 @@
 - **Date**: 2026-12-13
 - **Status**: active
 
+### AD-017
+- **Decision**: O repositório-template do modo demo pode ter outro dono que os das trilhas: `DEMO_TEMPLATE_OWNER` (opcional) vale só com `DEMO_MODE=true`; sem ela, vale o `CHALLENGE_TEMPLATE_OWNER` de sempre. As trilhas continuam em `matheuscostabeber` (AD-002).
+- **Reason**: O `skillproof-template-demo` não existia e o Matheus, dono das contas dos templates, não estava disponível para publicá-lo. O Caio o publicou na conta dele (`CaioSeniuk/skillproof-template-demo`, público) para testar o demo sem esperar.
+- **Trade-off**: Dois donos para manter. Publicar de novo o demo exige escrita na conta de `DEMO_TEMPLATE_OWNER`. Quando o Matheus publicar o demo, basta tirar a variável.
+- **Scope**: `backend/src/infra/config/config.ts`, `backend/src/features/challenge/jobs/provision.job.ts`.
+- **Date**: 2026-12-13
+- **Status**: active
+
+### AD-018
+- **Decision**: O repositório guiado do candidato (todas as trilhas e o demo) tem uma issue por etapa, "Desafio SkillProof · Etapa N: <título>", achada pelo marcador `skillproof:step:N` no corpo. A da etapa 1 abre no primeiro push; quando a etapa N passa nos testes, o guia fecha a issue dela, abre a da N+1 e comenta na da N um botão (imagem com link) para a nova. Antes era uma issue só, "Desafio SkillProof", e a próxima etapa vinha como comentário nela.
+- **Reason**: Com uma issue só, o texto de cada etapa se perdia no meio dos comentários de teste e o candidato não tinha para onde ir ao passar. O Caio pediu uma issue por etapa e um botão para a próxima.
+- **Trade-off**: O guia continua só orientação (AD-003): a nota e o bloqueio de arquivos por etapa seguem na plataforma. Repositórios criados antes continuam com a issue única, que o guia reaproveita como a da etapa 1. GitHub não tem botão em issue; o botão é uma imagem do shields.io com link, como o do Codespaces. Os templates já publicados só mudam quando forem publicados de novo.
+- **Scope**: `templates/*/.github/scripts/guide.cjs` e seu teste, `templates/*/README.md`, `STEPS.md`, `templates/README.md`, DEMO-04 do `spec.md` e a seção "Modo demo" do `design.md`.
+- **Date**: 2026-12-14
+- **Status**: active
+
+### AD-019
+- **Decision**: Sem webhook (`PUBLIC_API_URL` local, que o GitHub não alcança), a consulta do estado do desafio (`GET /v1/attempts/current/challenge`) busca o push no GitHub: lê o SHA da branch, grava o `Push` e enfileira `challenge.record-pipeline` até o pipeline concluir, no máximo a cada 5 s por desafio e em segundo plano. Com `PUBLIC_API_URL` público nada muda: o webhook continua sendo o caminho.
+- **Reason**: O Caio pediu que a plataforma ache sozinha o status das etapas no repositório do candidato. No dev local o webhook nunca chega, então o painel do último push só aparecia depois do "Enviar etapa N".
+- **Trade-off**: É só informativo (CHAL-12, AD-003): a etapa continua decidida pelo envio explícito e pelo run e artefato do `grade.yml`. O horário do push é o da busca, não o do push, então não vale para o prazo; no local o prazo segue contado pelo envio. O intervalo fica na memória de cada processo.
+- **Scope**: `backend/src/features/challenge/services/challenge.service.ts`, `backend/test/challenge-pull-sync.e2e-spec.ts`.
+- **Date**: 2026-12-14
+- **Status**: active
+
 ## Handoff
 
 ### Vandilson
@@ -149,10 +173,10 @@
 - **Phase / Task**: ajustes finais do web (pilha de PRs a partir de `feat/web-tema-claro-escuro`, depois do #208 mergeado; o seed do certificado vai à parte, em `feat/api-seed-certificado-demo`): tema claro/escuro, Liquid Glass na landing e nas telas logadas, certificado de demonstração
 - **Completed**: reorganização das pastas do `backend/src` em `features/`, `common/` e `infra/` (AD-015), só mudança de lugar, na branch `chore/api-organizar-pastas`; tema claro/escuro por chave no topo, com cortina em degradê (View Transitions; AD-014); Liquid Glass na landing (cartões, FAQ em pílulas, barra que some ao rolar e por ociosidade, voltar ao topo, números que contam, quadro do hero rotulado como exemplo de defesa) e nas telas logadas (barra de vidro, luz de fundo, botões em pílula); seed `pnpm seed:demo-certificate` (conta fictícia, recusa `NODE_ENV=production`); código de verificação aceito em qualquer formato (`normalizeCode`); alvo de toque do menu em 44 px. Validação local: `tsc`, eslint e vitest só dos arquivos tocados; conferido no Chrome headless em 1280 e 390 px, nos dois temas, inclusive logado com a conta de demonstração. Revisão `open-code-review-delegate` do intervalo: 25 de 49 arquivos revisados (24 pulados: Liquid Glass copiado de terceiros, traduções, lockfile, testes), 3 achados corrigidos (aviso do tema antes de gravar, barra inalcançável por teclado, seed sem trava de produção). A suíte completa roda só no CI
 - **In-progress** (file:line): none
-- **Next step**: telas logadas de teoria, desafio, defesa e resultado ainda sem conferência visual; achados do `/ponytail:ponytail-audit` corrigidos na branch `fix/api-auditoria-ponytail` (commitada, sem PR ainda: rodar a suíte no CI); o vidro `live` da barra repinta a cada quadro (medir bateria); publicar `templates/demo` (`publish.sh demo <conta>`, sobrescreve repositório público: pedir confirmação) e pôr `ANTHROPIC_API_KEY` no `ai/.env`. Os pendentes de backend (T87, T88, #100, #101) seguem como estavam
+- **Next step**: telas logadas de teoria, desafio, defesa e resultado ainda sem conferência visual; a auditoria (`/ponytail:ponytail-audit`) foi mergeada no #236; o vidro `live` da barra repinta a cada quadro (medir bateria); `CaioSeniuk/skillproof-template-demo` está publicado com o guia antigo (uma issue só): republicar com `templates/publish.sh demo CaioSeniuk` depois do merge, e o Matheus republica as 3 trilhas e o demo na conta dele (AD-002, AD-017, AD-018); o modo demo por admin (tentativa com `demo` próprio, hoje o `DEMO_MODE` é global) ficou sem fazer, pede validação maior que um e2e (decidir se roda os e2e das etapas aqui ou só no CI); pôr `ANTHROPIC_API_KEY` no `ai/.env`; a T86 (`infra/azure-setup.sh`), o ambiente `demo` do Actions e o `PRIVATE_CONTENT_TOKEN` ainda faltam. Os pendentes de backend (T87, T88, #100, #101) seguem como estavam
 - **Blockers**: `PUBLIC_API_URL` não está documentado na infra de produção (#168): se faltar, o webhook aponta para `localhost` e nenhum push chega (o envio ainda funciona pelo SHA da branch, CHAL-21); definir no deploy. Sem limite de taxa no endpoint do webhook. `commitLineCounts` faz até 100 chamadas em paralelo e o INT-02 olha só os 100 primeiros commits do compare. Os "Gate passa" de T40, T42 e T43 seguem desmarcados: o CI só rodou no commit de T41 e no final. Divergências com a spec: `baseSha` é o SHA do commit de configuração, não o HEAD do template; `provisionError` guardado como texto `CODIGO: mensagem`; a refação ficou em `start`, não em `retry.service.ts`; o contrato ganhou o 503 do envio sem push
 - **Uncommitted files**: nenhum de trabalho (as exclusões em `.cursor/skills/tlc-spec-driven` são locais e não entram em commit)
-- **Branch**: fix/api-auditoria-ponytail (auditoria: preço do modelo no `ai`, limpeza do GitHub (AD-016), `Push` único, limite dos sinais, `JOBS_POLLING_INTERVAL_SECONDS`, `deploy.yml` da T87 com o conteúdo privado da #168 (a T86 e os segredos do Actions ainda faltam); só um e2e rodou local, o resto é do CI); antes, chore/api-organizar-pastas (AD-015); a pilha de PRs do web (#218 a #229) já foi mergeada; `fix/api-endurecer-seguranca` (só local, sem PR) precisa de rebase nela, por causa dos renames
+- **Branch**: feat/demo-issue-por-etapa (dono do template do demo por `DEMO_TEMPLATE_OWNER`, AD-017; uma issue por etapa com botão para a próxima nas 4 trilhas, AD-018; tela do desafio que se atualiza sozinha, no web, contra a regra da T79; no CI só rodam os testes de unidade e o e2e do demo foi local); antes, fix/api-auditoria-ponytail (#236, mergeada); antes, chore/api-organizar-pastas (AD-015); a pilha de PRs do web (#218 a #229) já foi mergeada; `fix/api-endurecer-seguranca` (só local, sem PR) precisa de rebase nela, por causa dos renames
 
 ### Matheus
 

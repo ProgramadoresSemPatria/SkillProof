@@ -556,6 +556,18 @@ describe('tela do code challenge', () => {
     expect(screen.getByRole('button', { name: /Enviar etapa 2/ })).toBeEnabled();
   });
 
+  it('CHAL-12 desafio em curso, sem envio pendente, segue consultando e mostra o pipeline do novo push sozinho', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const server = serve(withPipeline({ status: 'PENDING', steps: [] }));
+    await renderChallenge();
+    expect(await screen.findByText('O pipeline do último push está na fila…')).toBeInTheDocument();
+
+    server.set(CODE_CHALLENGE);
+    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
+
+    expect(await screen.findByText('4 de 7 passando')).toBeInTheDocument();
+  });
+
   it('CHAL-13 etapa recusada pelos testes lista os nomes dos que falharam', async () => {
     serve(ETAPA_RECUSADA_TESTES);
     await renderChallenge();
@@ -856,17 +868,5 @@ describe('tela do code challenge', () => {
     await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/attempt/analysis'));
-  });
-
-  it('não consulta de novo nos estados em que só o candidato muda algo', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    serve(CODE_CHALLENGE);
-    await renderChallenge();
-
-    await screen.findByRole('heading', { name: 'Etapa 2 de 3' });
-    const before = fetchMock.mock.calls.length;
-    await act(() => vi.advanceTimersByTimeAsync(CHALLENGE_POLL_MS * 3));
-
-    expect(fetchMock.mock.calls.length).toBe(before);
   });
 });

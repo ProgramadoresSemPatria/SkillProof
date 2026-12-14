@@ -9,7 +9,8 @@ import { DomainError } from '../../../common/errors/domain-error';
 import type { AppConfig } from '../../../infra/config/config';
 import { APP_CONFIG } from '../../../infra/config/config.module';
 import { JobsService } from '../../../infra/jobs/jobs.service';
-import { CHALLENGE_CLOSE_QUEUE, CHALLENGE_EVALUATE_STEP_QUEUE, CHALLENGE_PIPELINE_TIMEOUT_QUEUE, CHALLENGE_PROVISION_QUEUE } from '../../../infra/jobs/queues';
+import { isLoopbackUrl } from '../../../infra/config/domain/public-url';
+import { CHALLENGE_CLOSE_QUEUE, CHALLENGE_EVALUATE_STEP_QUEUE, CHALLENGE_PIPELINE_TIMEOUT_QUEUE, CHALLENGE_PROVISION_QUEUE, CHALLENGE_RECORD_PIPELINE_QUEUE } from '../../../infra/jobs/queues';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
 import { loadChallengeContent, loadRunContent, statementFor } from '../../review/sources/challenge-content';
 import { decodeProvisionError, fillSteps, pickVariant, seedFrom } from '../domain/provision';
@@ -21,7 +22,11 @@ import { GithubService } from '../../github/services/github.service';
 import { decryptToken } from '../../github/token-crypto';
 import type { CloseJobData } from '../jobs/close.job';
 import type { EvaluateStepJobData } from '../jobs/evaluate-step.job';
+import type { RecordPipelineJobData } from '../jobs/record-pipeline.job';
 import type { Locale } from '../../review/domain/review';
+
+/** Intervalo mínimo, por desafio, entre duas buscas do push no GitHub (modo sem webhook). */
+const PULL_SYNC_MS = 5000;
 
 export interface ProvisionJobData {
   attemptId: string;
@@ -147,6 +152,31 @@ export class ChallengeService {
     }
   }
 
+  /**
+   * Sem webhook (`PUBLIC_API_URL` local, o GitHub não alcança a API) a plataforma busca o push no GitHub: lê o SHA da
+   * branch, registra o push e pede a leitura do pipeline até ele concluir, como o webhook faria. Só informativo
+   * (CHAL-12): a etapa segue decidida pelo "Enviar etapa N". Roda em segundo plano, a consulta do web não espera o GitHub.
+   * shortcut: o intervalo fica na memória do processo e o horário do push é o da busca, não o do push; em produção
+   * o webhook cuida disso, e com mais de uma instância o intervalo valeria por instância. O mapa não é limpo (uma entrada por desafio).
+   */
+  private readonly lastPull = new Map<string, number>();
+
+  private pullFromGithub(userId: string, run: ChallengeRun) {
+    const now = Date.now();
+    if (!isLoopbackUrl(this.config.challenge.publicApiUrl) || now - (this.lastPull.get(run.id) ?? 0) < PULL_SYNC_MS) return;
+    this.lastPull.set(run.id, now);
+    void (async () => {
+      const sha = await this.defaultBranchSha(userId, run);
+      const push = await this.prisma.push.upsert({
+        where: { challengeRunId_sha: { challengeRunId: run.id, sha } },
+        create: { challengeRunId: run.id, sha, afterDeadline: false },
+        update: {},
+      });
+      const view = isPipelineView(push.pipeline) ? push.pipeline : null;
+      if (view?.status !== 'COMPLETED') await this.jobs.send<RecordPipelineJobData>(CHALLENGE_RECORD_PIPELINE_QUEUE, { attemptId: run.attemptId, challengeRunId: run.id, sha });
+    })().catch(() => undefined); // GitHub fora do ar: a próxima consulta tenta de novo
+  }
+
   private enqueueProvision(run: ChallengeRun) {
     return this.jobs.send<ProvisionJobData>(CHALLENGE_PROVISION_QUEUE, { attemptId: run.attemptId, runId: run.id });
   }
@@ -170,6 +200,7 @@ export class ChallengeService {
       await this.jobs.send<CloseJobData>(CHALLENGE_CLOSE_QUEUE, { attemptId: attempt.id, runId: run.id, reason: 'DEADLINE', version: run.deadlineVersion }, { singletonKey: run.id, singletonSeconds: 30 });
     }
 
+    if (attempt.status === 'CHALLENGE' && run.provisionStatus === 'READY' && !run.closedAt && run.repoOwner && run.repoName) this.pullFromGithub(userId, run);
     const [submissions, pushes, closing] = await Promise.all([
       this.prisma.stepSubmission.findMany({ where: { challengeRunId: run.id }, orderBy: { createdAt: 'asc' } }),
       this.prisma.push.findMany({ where: { challengeRunId: run.id }, orderBy: { receivedAt: 'asc' } }),
