@@ -21,16 +21,17 @@ const DASHBOARD_HREF = '/dashboard';
 const ANALYSIS_HREF = '/attempt/analysis';
 const RESULT_HREF = '/attempt/result';
 
-/** Repositório em criação, análise em andamento ou envio esperando o pipeline: o servidor muda, o web só acompanha. */
+/**
+ * Repositório em criação, análise em andamento ou desafio em curso: o servidor muda (push, pipeline, etapa aceita)
+ * sem ação do candidato nesta tela, e o web só acompanha.
+ */
 function isTransient(state: ChallengeState): boolean {
   // Tentativa pausada (ATT-09, ATT-10): nada muda sozinho até o admin retomar, e `CLOSED` pausado não termina a análise.
   if (state.paused) {
     return false;
   }
-  if (state.status === 'PROVISIONING' || state.status === 'CLOSED') {
-    return true;
-  }
-  return state.steps.some((step) => step.lastSubmission?.status === 'PENDING_PIPELINE' && step.state === 'IN_PROGRESS');
+  // shortcut: consulta a cada CHALLENGE_POLL_MS durante todo o desafio (1 leitura barata por candidato); trocar por SSE se a carga pesar.
+  return state.status === 'PROVISIONING' || state.status === 'CLOSED' || state.status === 'IN_PROGRESS';
 }
 
 /** Rota da próxima tela quando o desafio já saiu desta; `null` enquanto a tela é esta. */
