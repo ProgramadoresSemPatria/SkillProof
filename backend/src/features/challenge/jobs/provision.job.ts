@@ -51,7 +51,7 @@ export class ProvisionJob implements OnApplicationBootstrap {
 
   async onApplicationBootstrap() {
     // O alerta só vale para falha inesperada; falha do GitHub vira PROVISION_FAILED e não pausa (CHAL-06).
-    await this.jobs.work<ProvisionJobData>(CHALLENGE_PROVISION_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.provision(data), { pollingIntervalSeconds: 1 });
+    await this.jobs.work<ProvisionJobData>(CHALLENGE_PROVISION_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.provision(data));
   }
 
   async provision(data: ProvisionJobData): Promise<void> {

@@ -4,7 +4,7 @@ import { type CertificatePayload, verifyUrl } from './payload';
 import { trackName } from './pdf-text';
 
 /**
- * Open Badges 3.0 da 1EdTech sobre o VC Data Model 2.0 (P3-02..06, AD-013, AD-016). Funções puras: a credencial
+ * Open Badges 3.0 da 1EdTech sobre o VC Data Model 2.0 (P3-02..06, AD-013, AD-017). Funções puras: a credencial
  * é montada na hora a partir do certificado guardado, sem tabela própria.
  */
 

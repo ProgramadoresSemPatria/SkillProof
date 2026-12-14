@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { DomainError } from '../../../common/errors/domain-error';
 import type { AppConfig } from '../../../infra/config/config';
 import { APP_CONFIG } from '../../../infra/config/config.module';
@@ -23,9 +24,8 @@ export class GithubWebhookService {
 
   async receive(event: string | undefined, rawBody: Buffer | undefined, signature: string | undefined, payload: PushPayload | undefined): Promise<void> {
     const repo = repoOf(payload);
-    const run = repo && (await this.prisma.challengeRun.findFirst({
-      where: { repoOwner: { equals: repo.owner, mode: 'insensitive' }, repoName: { equals: repo.name, mode: 'insensitive' } },
-    }));
+    // O GitHub devolve a mesma caixa no payload e na criação do repositório: a busca exata usa o índice.
+    const run = repo && (await this.prisma.challengeRun.findFirst({ where: { repoOwner: repo.owner, repoName: repo.name } }));
     // Repositório desconhecido e assinatura errada saem iguais: o endpoint não diz quais repositórios existem.
     if (!run?.webhookSecretEnc || !rawBody || !verifySignature(decryptToken(run.webhookSecretEnc, this.config.github.tokenKey), rawBody, signature)) {
       throw invalidSignature();
@@ -36,12 +36,14 @@ export class GithubWebhookService {
 
     const sha = defaultBranchSha(payload!);
     if (!sha) return;
-    // O horário é o do servidor, nunca o do payload (CHAL-08). Reentrega do mesmo push mantém o primeiro horário.
-    const known = await this.prisma.push.findFirst({ where: { challengeRunId: run.id, sha } });
-    if (known) return;
+    // O horário é o do servidor, nunca o do payload (CHAL-08). Reentrega do mesmo push (unique run+sha) mantém o primeiro horário.
     const receivedAt = new Date();
     const afterDeadline = Boolean(run.closedAt) || Boolean(run.deadlineAt && receivedAt > run.deadlineAt);
-    await this.prisma.push.create({ data: { challengeRunId: run.id, sha, receivedAt, afterDeadline } });
+    try {
+      await this.prisma.push.create({ data: { challengeRunId: run.id, sha, receivedAt, afterDeadline } });
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+    }
   }
 
   /**

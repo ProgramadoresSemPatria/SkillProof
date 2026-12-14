@@ -25,8 +25,8 @@ import { SignupService } from './services/signup.service';
         signOptions: { expiresIn: ACCESS_TOKEN_TTL_SECONDS },
       }),
     }),
-    // ISSUE-70: só o login usa @Throttle (ver session.controller.ts); as
-    // demais rotas não aplicam o ThrottlerGuard e não são afetadas.
+    // ISSUE-70: só o login, o cadastro e os sinais usam @Throttle; as demais rotas não são afetadas.
+    // shortcut: contagem em memória por processo; com mais de uma réplica o limite real é multiplicado, trocar por um storage compartilhado se escalar.
     ThrottlerModule.forRoot({ throttlers: [{ ttl: LOGIN_RATE_LIMIT_TTL_MS, limit: LOGIN_RATE_LIMIT_MAX_ATTEMPTS }] }),
   ],
   controllers: [SignupController, SessionController, MeController],

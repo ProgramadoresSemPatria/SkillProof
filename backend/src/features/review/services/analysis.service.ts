@@ -14,6 +14,7 @@ import { timing } from '../../../common/domain/timing';
 import { type AttemptJob, JobsService } from '../../../infra/jobs/jobs.service';
 import { ANALYSIS_QUEUE } from '../../../infra/jobs/queues';
 import { scheduleDefenseStart } from '../../defense/defense-deadlines';
+import { json } from '../../../common/json';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
 import { PASS_MARK, challengeScore } from '../../results/domain/scores';
 import { allowedPaths, loadRunContent, statementFor } from '../sources/challenge-content';
@@ -25,8 +26,6 @@ export interface AnalysisJobData extends AttemptJob {
   /** Idioma das justificativas da IA; o web manda o do navegador ao fechar o desafio. Padrão: `pt`. */
   locale?: Locale;
 }
-
-const json = (value: unknown) => value as Prisma.InputJsonValue;
 
 interface TestResult {
   name: string;

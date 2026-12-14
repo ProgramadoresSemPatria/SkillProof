@@ -1,0 +1,110 @@
+# T87 (AD-004): push na `main` publica o ambiente `demo` no Azure Container Apps.
+# Pré-requisitos (T86, `infra/azure-setup.sh`): os apps `skillproof-api`, `skillproof-ai` e `skillproof-web`,
+# o ACR e o login OIDC do GitHub no Azure. Ver `docs/specs/features/certification-platform/tasks.md`.
+#
+# Segredos do ambiente `demo`: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, DATABASE_URL_UNPOOLED,
+# ANTHROPIC_API_KEY e PRIVATE_CONTENT_TOKEN (fine-grained token SÓ DE LEITURA, com acesso só ao
+# repo-privado-matheus). Variáveis: ACR_NAME, AZURE_RESOURCE_GROUP, API_URL (origem pública do web para o build
+# do `next`) e, se quiser trocar o padrão claude-haiku-5-5, REVIEW_MODEL, INTERVIEW_MODEL e EVALUATE_MODEL.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# Um deploy por vez; o que está rodando termina, não é cancelado no meio das migrações.
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: demo
+    env:
+      REGISTRY: ${{ vars.ACR_NAME }}.azurecr.io
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Ação de terceiro fixada pelo SHA (como no ci-ai): ela recebe as credenciais do Azure, e uma tag pode ser movida.
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Construir e publicar as imagens no ACR
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          # Sem API_URL o `next build` grava um web sem rewrites e o deploy sobe quebrado.
+          : "${API_URL:?defina a variável API_URL do ambiente demo}"
+          az acr login --name "${{ vars.ACR_NAME }}"
+          docker build -f infra/docker/api.Dockerfile -t "$REGISTRY/skillproof-api:$TAG" .
+          docker build -f infra/docker/ai.Dockerfile -t "$REGISTRY/skillproof-ai:$TAG" .
+          docker build -f infra/docker/web.Dockerfile --build-arg API_URL="$API_URL" -t "$REGISTRY/skillproof-web:$TAG" .
+          for app in api ai web; do docker push "$REGISTRY/skillproof-$app:$TAG"; done
+
+      # Os `questions.yaml` têm o gabarito e não estão no repositório público (issue #168). O clone é só de leitura,
+      # o conteúdo não passa por log nem por artefato, e a pasta some logo depois do sync.
+      - name: Baixar os bancos de questões do repositório privado
+        uses: actions/checkout@v4
+        with:
+          repository: ProgramadoresSemPatria/repo-privado-matheus
+          token: ${{ secrets.PRIVATE_CONTENT_TOKEN }}
+          path: .private-content
+          persist-credentials: false
+
+      - name: Copiar os três questions.yaml para content/
+        run: |
+          for track in ai-engineer full-stack data-engineer; do
+            cp ".private-content/$track/questions.yaml" "content/$track/questions.yaml"
+          done
+          rm -rf .private-content
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+
+      # Conexão direta com o Neon: o pooler (modo transação) não serve para migração.
+      - name: Migrar o banco e sincronizar o conteúdo
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_UNPOOLED }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec prisma generate
+          pnpm exec prisma migrate deploy
+          pnpm content:sync
+
+      # O `ai` só aceita chamadas de dentro do ambiente (AD-005): ele não tem login e cada chamada gasta a chave da Anthropic.
+      - name: Atualizar o ai
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REVIEW_MODEL: ${{ vars.REVIEW_MODEL || 'claude-haiku-5-5' }}
+          INTERVIEW_MODEL: ${{ vars.INTERVIEW_MODEL || 'claude-haiku-5-5' }}
+          EVALUATE_MODEL: ${{ vars.EVALUATE_MODEL || 'claude-haiku-5-5' }}
+        run: |
+          az containerapp ingress enable -n skillproof-ai -g "$RESOURCE_GROUP" --type internal --target-port 8000
+          az containerapp secret set -n skillproof-ai -g "$RESOURCE_GROUP" --secrets "anthropic-api-key=$ANTHROPIC_API_KEY"
+          az containerapp update -n skillproof-ai -g "$RESOURCE_GROUP" --image "$REGISTRY/skillproof-ai:$TAG" \
+            --set-env-vars ANTHROPIC_API_KEY=secretref:anthropic-api-key \
+              REVIEW_MODEL="$REVIEW_MODEL" INTERVIEW_MODEL="$INTERVIEW_MODEL" EVALUATE_MODEL="$EVALUATE_MODEL"
+
+      # 14 filas leem o banco a cada intervalo: 3 s poupa a cota do Neon sem atrasar nada que o candidato veja.
+      - name: Atualizar a api e o web
+        run: |
+          az containerapp update -n skillproof-api -g "$RESOURCE_GROUP" --image "$REGISTRY/skillproof-api:$TAG" --set-env-vars JOBS_POLLING_INTERVAL_SECONDS=3
+          az containerapp update -n skillproof-web -g "$RESOURCE_GROUP" --image "$REGISTRY/skillproof-web:$TAG"

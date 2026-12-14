@@ -100,4 +100,12 @@ describe('T34 registro de sinais de integridade', () => {
     await prisma.attempt.deleteMany();
     expect((await send({ kind: 'TAB_SWITCH', stage: 'THEORY', at })).status).toBe(404);
   });
+
+  // Por último: o limite é por usuário e vale para o resto do arquivo.
+  it('devolve 429 quando o mesmo usuário passa de 120 sinais por minuto', async () => {
+    let status = 0;
+    for (let i = 0; i < 130 && status !== 429; i++) status = (await send({})).status;
+
+    expect(status).toBe(429);
+  });
 });
