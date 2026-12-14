@@ -12,7 +12,7 @@ export interface OpenBadgesPublicJwk {
   use: 'sig';
 }
 
-/** Chave privada RSA do Open Badges (AD-016) em PKCS#8 DER codificado em base64, numa linha. */
+/** Chave privada RSA do Open Badges (AD-017) em PKCS#8 DER codificado em base64, numa linha. */
 export function parseOpenBadgesPrivateKey(base64: string): KeyObject {
   let key: KeyObject;
   try {

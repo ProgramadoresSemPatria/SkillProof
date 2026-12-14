@@ -50,6 +50,6 @@ process.env.JOBS_RETRY_DELAYS_SECONDS = '0,0,0';
 // Chave de assinatura só dos testes (Ed25519, PKCS#8 em base64).
 process.env.CERT_SIGNING_KEY = 'MC4CAQAwBQYDK2VwBCIEIO9eaGTEv0IJRWBZeco1E6xWFneqQI6nGV3pa8vyCWtI';
 process.env.CERT_SIGNING_KEY_ID = 'skp-test';
-// Chave RSA do Open Badges (AD-016): a de dev do repositório, a mesma do `.env.example`.
+// Chave RSA do Open Badges (AD-017): a de dev do repositório, a mesma do `.env.example`.
 process.env.OPENBADGES_SIGNING_KEY = DEV_OPENBADGES_SIGNING_KEY;
 process.env.OPENBADGES_SIGNING_KEY_ID = 'skp-ob-test';
