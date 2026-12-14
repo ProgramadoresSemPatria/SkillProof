@@ -234,7 +234,7 @@ T87 → T88
 T88 → T89
 ```
 
-### Phase 15: Open Badges 3.0 (AD-013, AD-017)
+### Phase 15: Open Badges 3.0 (AD-013, AD-020)
 
 ```
 T89 → T90
@@ -2874,7 +2874,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Dispatched:** 2026-12-11 lote F8 (T49-T56 + T21) em feat/api-analise-defesa-certificado-126 a partir de aa080ca - em andamento.
 **Settled mid-build:** 2026-12-13: SHARE-01 com a URL antiga do LinkedIn e os dados para copiar, porque a ajuda do LinkedIn diz que o formulário não é mais preenchido; botão só com certificado Válido (SHARE-03). - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)". Depois do teste manual que preencheu o formulário, os dados para copiar saíram da tela. - user: "Como é para o hackaton, tira da tela pra ficar mais clean"
 **Settled mid-build:** 2026-12-13: Matheus assume T90-T94 do Open Badges no lugar do Caio; a T90 antiga (Botões da página inicial) passa a ser T102, para o Open Badges ficar com T90-T95. - user: "que o Caio iria implementar mas agora eu que irei implementar", "E rererente a task T90 mais antiga, renumere ela"
-**Settled mid-build:** 2026-12-13: conferida a spec oficial da 1EdTech na T90, o VC-JWT usa RS256 com chave própria do Open Badges (rota de chave nova na T90 e na T93, P3-07) e o sujeito ganha `id` `urn:uuid:` para o claim `sub` (AD-017). - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
+**Settled mid-build:** 2026-12-13: conferida a spec oficial da 1EdTech na T90, o VC-JWT usa RS256 com chave própria do Open Badges (rota de chave nova na T90 e na T93, P3-07) e o sujeito ganha `id` `urn:uuid:` para o claim `sub` (AD-020). - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
 **Settled mid-build:** 2026-12-13: T90-T94 num PR único, aberto quando a T94 fechar; até lá o teste da T89 fica vermelho nos commits do meio, sem mudar o teste. O e2e roda na CI do PR, porque a máquina do Matheus não tem Postgres. - user: "PR único T90–T94 (Recommended)", "Pela CI do PR (Recommended)"
 **Settled mid-build:** 2026-12-13: na T93, o teste de contrato (`backend/test/contract.e2e-spec.ts`) ganha as três rotas novas nas listas de cobertura, sem perder asserção, para os testes T11 seguirem verdes; o da T89 fica vermelho só pela rota do export, até a T94. - user: "Acrescentar as 3 rotas (Recommended)"
 **Settled mid-build:** 2026-12-13: o `identityHash` do Open Badges usa o e-mail em minúsculas (P3-06), para bater com o e-mail que a empresa digita. - user: "se for simples, pode fazer a conversão que mencionou."

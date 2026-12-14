@@ -3,7 +3,7 @@ import { type JWTPayload, jwtVerify, SignJWT } from 'jose';
 import type { OpenBadgeCredential, OpenBadgeUrls } from './openbadge';
 
 /**
- * VC-JWT do Open Badges 3.0 (P3-02, P3-07, AD-017): RS256 com a chave RSA própria do Open Badges, não a Ed25519 do
+ * VC-JWT do Open Badges 3.0 (P3-02, P3-07, AD-020): RS256 com a chave RSA própria do Open Badges, não a Ed25519 do
  * certificado. A credencial é o próprio payload, sem claim `vc` (§8.2.4.1 da spec da 1EdTech), e o cabeçalho leva
  * só `alg`, `typ` e `kid` (§8.2.3).
  */

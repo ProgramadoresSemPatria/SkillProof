@@ -94,7 +94,7 @@ export class ProvisionJob implements OnApplicationBootstrap {
 
     mark('REPO');
     if (!repoOwner || !repoName || !repoUrl) {
-      const created = await this.github.createRepoFromTemplate(token, { owner: this.config.challenge.templateOwner, repo: `skillproof-template-${content.dir}` }, repoNameFor(content.dir, run.seed));
+      const created = await this.github.createRepoFromTemplate(token, { owner: this.config.demoMode ? this.config.challenge.demoTemplateOwner : this.config.challenge.templateOwner, repo: `skillproof-template-${content.dir}` }, repoNameFor(content.dir, run.seed));
       ({ owner: repoOwner, name: repoName, url: repoUrl } = created);
       await this.prisma.challengeRun.update({ where: { id: run.id }, data: { repoOwner, repoName, repoUrl } });
     }

@@ -25,12 +25,14 @@ export interface AppConfig {
   challenge: {
     /** Conta do GitHub que publica os repositórios-template `skillproof-template-<trilha>` (AD-009). */
     templateOwner: string;
+    /** Conta que publica o `skillproof-template-demo` (AD-017); sem `DEMO_TEMPLATE_OWNER`, a mesma dos demais. */
+    demoTemplateOwner: string;
     /** Origem pública da API, onde o GitHub entrega o webhook do repositório do candidato (CHAL-04). */
     publicApiUrl: string;
   };
   /** Chave Ed25519 que assina os certificados (CERT-02) e o id que a identifica no JWK público (CERT-03). */
   certSigning: { privateKey: KeyObject; keyId: string };
-  /** Chave RSA própria do Open Badges, que assina o VC-JWT em RS256 (P3-07, AD-017), e o id dela no JWK público. */
+  /** Chave RSA própria do Open Badges, que assina o VC-JWT em RS256 (P3-07, AD-020), e o id dela no JWK público. */
   openBadgesSigning: { privateKey: KeyObject; keyId: string };
   /** Espera antes de cada retry dos jobs. Só os e2e mudam o padrão (`JOBS_RETRY_DELAYS_SECONDS`), para não esperar 42 s. */
   jobsRetryDelaysSeconds: number[];
@@ -106,6 +108,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error(`JOBS_RETRY_DELAYS_SECONDS deve ser uma lista de segundos separada por vírgula: ${env.JOBS_RETRY_DELAYS_SECONDS}`);
   }
 
+  const templateOwner = env.CHALLENGE_TEMPLATE_OWNER ?? 'matheuscostabeber';
   const polling = Number(env.JOBS_POLLING_INTERVAL_SECONDS ?? '1');
   if (!Number.isFinite(polling) || polling < 0.5) {
     throw new Error(`JOBS_POLLING_INTERVAL_SECONDS deve ser um número >= 0,5: ${env.JOBS_POLLING_INTERVAL_SECONDS}`);
@@ -128,7 +131,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     aiServiceUrl: env.AI_SERVICE_URL ?? 'http://localhost:8000',
     llmCostCeilingMicros: Math.round(ceilingUsd * 1_000_000),
     challenge: {
-      templateOwner: env.CHALLENGE_TEMPLATE_OWNER ?? 'matheuscostabeber',
+      templateOwner,
+      demoTemplateOwner: env.DEMO_TEMPLATE_OWNER || templateOwner,
       publicApiUrl,
     },
     certSigning,
