@@ -41,6 +41,7 @@ Quem passa recebe um **certificado assinado (Ed25519)**, com QR code e uma pági
 <!-- toc -->
 
 - [Sobre o Projeto](#qualquer-pessoa-pode-dizer-que-sabe-programar-a-skillproof-prova)
+- [Links](#links)
 - [Recursos](#recursos)
 - [Ferramentas](#ferramentas)
 - [Como a certificação funciona](#como-a-certificação-funciona)
@@ -53,6 +54,7 @@ Quem passa recebe um **certificado assinado (Ed25519)**, com QR code e uma pági
 - [Executar localmente](#executar-localmente)
   - [Frontend com o contrato simulado](#frontend-com-o-contrato-simulado)
   - [Backend de verdade](#backend-de-verdade)
+  - [Rodar com as imagens do Docker Hub](#rodar-com-as-imagens-do-docker-hub)
   - [Serviço de IA](#serviço-de-ia)
   - [Admin e certificado de demonstração](#admin-e-certificado-de-demonstração)
 - [Testes e CI](#testes-e-ci)
@@ -62,6 +64,13 @@ Quem passa recebe um **certificado assinado (Ed25519)**, com QR code e uma pági
 <!-- tocstop -->
 
 </details>
+
+## Links
+
+| | Link | Para que serve |
+|---|---|---|
+| 🚀 **Demo no ar** | [skillproof-web…azurecontainerapps.io](https://skillproof-web.whitestone-e3b4b8e1.eastus2.azurecontainerapps.io/) | A plataforma rodando no Azure Container Apps (`web`, `api` e `ai`). Entre, vincule o GitHub e faça uma tentativa. |
+| 🗺️ **Diagrama do repositório** | [GitDiagram](https://gitdiagram.com/programadoressempatria/skillproof) | Gera um diagrama interativo da arquitetura a partir do código do GitHub. Serve para entender como as pastas e os serviços se conectam antes de ler o código. É gerado por IA e pode errar detalhes, então confira com a seção [Arquitetura](#arquitetura). |
 
 ## Recursos
 
@@ -351,6 +360,41 @@ A API sobe em <http://localhost:3001> (`GET /v1/health`) e o Swagger em <http://
 Atrás de um proxy (Azure Container Apps), defina `TRUST_PROXY=1` (nº de proxies confiáveis; padrão `0`): sem isso o limite de login e de cadastro, que conta por IP, vale para todos os usuários juntos.
 
 O `content:sync` lê `content/`. A teoria exige um `questions.yaml` com 40+ questões por trilha, que vem do repositório privado (formato em [`content/_example/questions.yaml`](content/_example/questions.yaml)); o `content/demo` não precisa dele.
+
+### Rodar com as imagens do Docker Hub
+
+O `docker-compose.yml` da raiz sobe `ai`, `api` e `web` a partir das imagens publicadas (`caiohseniuk/skillproof-{ai,api,web}`, tag `0.2.0` e `prod`, para `linux/amd64` e `linux/arm64`), na mesma rede.
+
+> **Precisa de um banco de dados local.** O compose não traz Postgres e a imagem da `api` não migra o banco (não leva o Prisma CLI). Antes de subir, tenha na porta `5432` do seu computador um Postgres com as migrations e o conteúdo aplicados. O container da `api` o alcança por `host.docker.internal`.
+
+```bash
+# 1. Banco local, migrations e conteúdo (uma vez; precisa do `pnpm --dir backend install`)
+cd backend
+docker compose up -d postgres-dev                      # skillproof / skillproof, banco skillproof_dev
+cp -n .env.example .env                                # a DATABASE_URL já aponta para o localhost:5432
+pnpm exec prisma migrate deploy
+pnpm content:sync                                      # a teoria exige o questions.yaml das trilhas (veja acima)
+cd ..
+
+# 2. Projeto
+docker compose up -d                                   # baixa as imagens do Docker Hub
+```
+
+Abra <http://localhost:3000> (site) e <http://localhost:3001/v1/health> (API). Para parar: `docker compose down`.
+
+Para **vincular o projeto ao teste local**, o que muda em relação a produção e ao Neon:
+
+| O quê | Onde | Valor local |
+|---|---|---|
+| Banco | `DATABASE_URL` e `DATABASE_URL_UNPOOLED`, em `docker-compose.yml` | `postgresql://skillproof:skillproof@host.docker.internal:5432/skillproof_dev` (já é o padrão). Para o Neon, troque as duas linhas pelas URLs dele |
+| Site chama a API | `API_URL` do `web`, **fixa na imagem**: `http://skillproof-api` | o compose dá ao serviço `api` o apelido `skillproof-api`, então não precisa mudar nada. Outro nome exige reconstruir o `web` (`API_URL` como `--build-arg`) |
+| API chama a IA | `AI_SERVICE_URL` | `http://ai:8000` (nome do serviço no compose) |
+| Origens e cookie | `FRONTEND_ORIGIN`, `GITHUB_CALLBACK_URL`, `COOKIE_SECURE`, `NODE_ENV` | `http://localhost:3000`, `.../api/v1/github/callback`, `false`, `development` (a imagem vem com `production`, que exige https e chaves novas) |
+| Login do GitHub | `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET`, no `.env` da raiz | de um OAuth App seu, com a callback `http://localhost:3000/api/v1/github/callback` |
+| IA real | `ANTHROPIC_API_KEY`, no `.env` da raiz | sua chave; sem ela revisão e defesa falham |
+| Modo demo | `DEMO_MODE=true` e, se o template do demo estiver em outra conta, `DEMO_TEMPLATE_OWNER` | no `.env` da raiz (veja [Modo demo](#modo-demo)) |
+
+Outra versão: `SKILLPROOF_VERSION=0.2.1 docker compose up -d`. Para construir do código local em vez de baixar: `docker compose up -d --build`. O webhook do GitHub não chega no `localhost`; sem túnel, a plataforma busca o push no GitHub quando a tela consulta o estado (AD-019).
 
 ### Serviço de IA
 
