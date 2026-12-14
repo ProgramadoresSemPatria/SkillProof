@@ -1,6 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Attempt, DefenseSession } from '@prisma/client';
-import { Prisma } from '@prisma/client';
 import type { SendOptions } from 'pg-boss';
 import { AI_CLIENT } from '../../../infra/ai-client/ai-client.module';
 import { unwrapAi } from '../../../infra/ai-client/call';
@@ -10,6 +9,7 @@ import { transition } from '../../attempts/domain/attempt-state';
 import { pausedInfo } from '../../attempts/domain/attempt-summary';
 import { MAX_STAGE_TRIES, registerStageFailure } from '../../attempts/domain/stage-tries';
 import { currentAttempt } from '../../attempts/user-state';
+import { attemptUnavailable } from '../../../common/errors/attempt-unavailable';
 import { DomainError } from '../../../common/errors/domain-error';
 import type { AppConfig } from '../../../infra/config/config';
 import { APP_CONFIG } from '../../../infra/config/config.module';
@@ -18,6 +18,7 @@ import { type AttemptJob, JobsService } from '../../../infra/jobs/jobs.service';
 import { DEFENSE_EVALUATE_QUEUE, DEFENSE_QUESTION_QUEUE, RESULTS_FINALIZE_QUEUE } from '../../../infra/jobs/queues';
 import { type DefenseDeadlineJobData, scheduleDefenseAnswer, scheduleDefenseStart } from '../defense-deadlines';
 import { PASS_MARK } from '../../results/domain/scores';
+import { json } from '../../../common/json';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
 import { CodeFilesService } from '../../review/services/code-files.service';
 import type { Locale } from '../../review/domain/review';
@@ -54,13 +55,7 @@ export interface QuestionJobData extends AttemptJob {
  */
 const REDRIVE_WINDOW_SECONDS = 600;
 const once = (key: string): SendOptions => ({ singletonKey: key, singletonSeconds: REDRIVE_WINDOW_SECONDS });
-const json = (value: unknown) => value as Prisma.InputJsonValue;
 const turnsOf = (session: DefenseSession) => session.turns as unknown as StoredTurn[];
-
-function unavailable(attempt: Attempt): DomainError {
-  if (attempt.status === 'PAUSED') return new DomainError(409, 'ATTEMPT_PAUSED', 'Tentativa pausada');
-  return new DomainError(409, 'INVALID_TRANSITION', 'Ação inválida para o estado atual', { status: attempt.status });
-}
 
 /** Defesa técnica (DEF-01..14): uma pergunta por vez, gerada pela IA em job, com prazo no servidor. */
 @Injectable()
@@ -108,9 +103,9 @@ export class DefenseService {
     // DEF-02: a janela de 24 h pode ter vencido sem o job; o vencimento vale antes de iniciar.
     if (first.status === 'DEFENSE') await this.expireDue(first.id, now);
     const attempt = await this.prisma.attempt.findUniqueOrThrow({ where: { id: first.id } });
-    if (attempt.status !== 'DEFENSE') throw unavailable(attempt);
+    if (attempt.status !== 'DEFENSE') throw attemptUnavailable(attempt);
     const session = await this.lastSession(attempt.id);
-    if (!session || session.finishedAt) throw unavailable(attempt);
+    if (!session || session.finishedAt) throw attemptUnavailable(attempt);
     if (session.startedAt) return this.view(attempt, session, locale, now);
 
     const started = await this.prisma.$transaction(async (tx) => {
@@ -140,9 +135,9 @@ export class DefenseService {
     // DEF-06: a pergunta vencida fecha vazia antes de aceitar a resposta, que então chega atrasada (409).
     if (first.status === 'DEFENSE') await this.expireDue(first.id, now);
     const attempt = await this.prisma.attempt.findUniqueOrThrow({ where: { id: first.id } });
-    if (attempt.status !== 'DEFENSE') throw unavailable(attempt);
+    if (attempt.status !== 'DEFENSE') throw attemptUnavailable(attempt);
     const session = await this.lastSession(attempt.id);
-    if (!session?.startedAt || session.finishedAt) throw unavailable(attempt);
+    if (!session?.startedAt || session.finishedAt) throw attemptUnavailable(attempt);
 
     const open = openTurn(turnsOf(session));
     const mismatch = () =>
@@ -420,7 +415,7 @@ export class DefenseService {
     const scored = status === 'RETRY_AVAILABLE' ? previous : session;
     const result =
       scored?.finishedAt && scored.score !== null
-        ? { score: scored.score, passed: scored.score >= 60, outcome: outcomeOf(scored.score, scored.tryNumber) }
+        ? { score: scored.score, passed: scored.score >= PASS_MARK, outcome: outcomeOf(scored.score, scored.tryNumber) }
         : null;
     // DEF-02: a tentativa encerrada sem ter começado (janela de 24 h vencida) não tem avaliação, logo não tem nota.
     const missedStartDeadline = Boolean(scored?.finishedAt && !scored.startedAt);

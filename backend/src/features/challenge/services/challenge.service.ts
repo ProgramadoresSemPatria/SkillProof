@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { MAX_STAGE_TRIES } from '../../attempts/domain/stage-tries';
 import { pausedInfo } from '../../attempts/domain/attempt-summary';
 import { currentAttempt } from '../../attempts/user-state';
+import { attemptUnavailable } from '../../../common/errors/attempt-unavailable';
 import { DomainError } from '../../../common/errors/domain-error';
 import type { AppConfig } from '../../../infra/config/config';
 import { APP_CONFIG } from '../../../infra/config/config.module';
@@ -26,11 +27,6 @@ export interface ProvisionJobData {
   attemptId: string;
   runId: string;
   retry?: number;
-}
-
-function unavailable(attempt: Attempt): DomainError {
-  if (attempt.status === 'PAUSED') return new DomainError(409, 'ATTEMPT_PAUSED', 'Tentativa pausada');
-  return new DomainError(409, 'INVALID_TRANSITION', 'Ação inválida para o estado atual', { status: attempt.status });
 }
 
 /** Desafio de código: início, nova tentativa de provisão e leitura do estado (CHAL-01..06). */
@@ -59,7 +55,7 @@ export class ChallengeService {
       throw new DomainError(400, 'VALIDATION_FAILED', 'Dados inválidos', { fields: [{ field: 'acceptTerms', code: 'MUST_BE_TRUE' }] });
     }
     const attempt = await this.attemptOf(userId);
-    if (attempt.status !== 'CHALLENGE') throw unavailable(attempt);
+    if (attempt.status !== 'CHALLENGE') throw attemptUnavailable(attempt);
     // CHAL-01: sem GitHub conectado não há onde criar o repositório.
     if (!(await this.prisma.githubAccount.findUnique({ where: { userId } }))) {
       throw new DomainError(409, 'GITHUB_NOT_CONNECTED', 'Conecte o GitHub para iniciar o desafio');
@@ -90,9 +86,9 @@ export class ChallengeService {
   /** CHAL-06: nova tentativa de criar repositório e webhook; não gasta tentativa da etapa. */
   async retryProvision(userId: string) {
     const attempt = await this.attemptOf(userId);
-    if (attempt.status !== 'CHALLENGE') throw unavailable(attempt);
+    if (attempt.status !== 'CHALLENGE') throw attemptUnavailable(attempt);
     const run = await this.lastRun(attempt.id);
-    if (!run || run.closedAt || run.provisionStatus !== 'FAILED') throw unavailable(attempt);
+    if (!run || run.closedAt || run.provisionStatus !== 'FAILED') throw attemptUnavailable(attempt);
 
     const reset = await this.prisma.challengeRun.updateMany({ where: { id: run.id, provisionStatus: 'FAILED' }, data: { provisionStatus: 'PENDING', provisionError: null } });
     if (reset.count === 1) await this.enqueueProvision(run);
@@ -102,11 +98,11 @@ export class ChallengeService {
   /** CHAL-09: enfileira a avaliação do último push da tentativa. O corpo não leva nota nem resultado (CHAL-12). */
   async submit(userId: string, step: number) {
     const attempt = await this.attemptOf(userId);
-    if (attempt.status !== 'CHALLENGE') throw unavailable(attempt);
+    if (attempt.status !== 'CHALLENGE') throw attemptUnavailable(attempt);
     const run = await this.lastRun(attempt.id);
     const now = new Date();
     // Fechado, ainda sem repositório ou com o prazo vencido: não há etapa a enviar (a T41 aplica o fechamento).
-    if (!run || run.closedAt || run.provisionStatus !== 'READY' || !run.deadlineAt || now > run.deadlineAt) throw unavailable(attempt);
+    if (!run || run.closedAt || run.provisionStatus !== 'READY' || !run.deadlineAt || now > run.deadlineAt) throw attemptUnavailable(attempt);
     if (step !== run.currentStep || run.stepsDone >= step) {
       throw new DomainError(409, 'STEP_NOT_CURRENT', 'Esta etapa não está em andamento', { currentStep: run.currentStep });
     }
@@ -132,9 +128,9 @@ export class ChallengeService {
   /** CHAL-17: enfileira o encerramento; pode ser chamado com etapas incompletas. */
   async finish(userId: string, locale: Locale) {
     const attempt = await this.attemptOf(userId);
-    if (attempt.status !== 'CHALLENGE') throw unavailable(attempt);
+    if (attempt.status !== 'CHALLENGE') throw attemptUnavailable(attempt);
     const run = await this.lastRun(attempt.id);
-    if (!run || run.closedAt || run.provisionStatus !== 'READY') throw unavailable(attempt);
+    if (!run || run.closedAt || run.provisionStatus !== 'READY') throw attemptUnavailable(attempt);
     await this.jobs.send<CloseJobData>(CHALLENGE_CLOSE_QUEUE, { attemptId: attempt.id, runId: run.id, reason: 'FINISHED', locale });
     return this.state(userId);
   }
@@ -163,7 +159,7 @@ export class ChallengeService {
     // ATT-09/ATT-10: pausada, `status` segue o do desafio e o cliente decide pelo `paused`.
     const paused = attempt.status === 'PAUSED';
     const effectiveStatus = paused ? (attempt.pausedFrom ?? attempt.status) : attempt.status;
-    const base = { maxTries: 2, githubLogin: github?.login ?? null, pausedFrom: attempt.pausedFrom, paused: paused ? pausedInfo(attempt) : null, serverTime: now.toISOString() };
+    const base = { maxTries: MAX_STAGE_TRIES, githubLogin: github?.login ?? null, pausedFrom: attempt.pausedFrom, paused: paused ? pausedInfo(attempt) : null, serverTime: now.toISOString() };
     if (!run) {
       // Antes da etapa do desafio (ainda na teoria) não há o que mostrar; pausada na etapa do desafio, vale como não iniciado.
       if (effectiveStatus !== 'CHALLENGE') throw new DomainError(409, 'STAGE_NOT_AVAILABLE', 'Etapa ainda não liberada', { status: attempt.status });
