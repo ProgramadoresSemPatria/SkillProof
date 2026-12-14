@@ -697,11 +697,11 @@ model TimelineEvent {
 | Uma tentativa ativa | Índice único parcial no Postgres | A regra ATT-02 vale mesmo com requisições simultâneas |
 | Segredo do webhook | Um segredo HMAC por repositório | Um repositório não forja evento de outro |
 | Assinatura | JCS (RFC 8785) + SHA-256 + Ed25519 | Payload estável byte a byte; verificação com a chave pública |
-| Open Badges 3.0 | VC-JWT (EdDSA) com a chave do certificado, sem `credentialStatus` | Reaproveita `node:crypto`/`jose` e a chave publicada; a prova Data Integrity pediria canonicalização RDF (AD-013) |
+| Open Badges 3.0 | VC-JWT (RS256) com chave RSA própria do Open Badges, sem `credentialStatus` | A spec da 1EdTech exige RS256 no VC-JWT (§8.2.3) e a suíte de conformidade só o testa; a chave gira separada da do certificado; a prova Data Integrity pediria canonicalização RDF (AD-013, AD-016) |
 | PDF | Gerado na API com `pdfkit` | Fica junto dos dados assinados; um só lugar decide o conteúdo |
 | Modelos de IA | Haiku 5.5 nas três funções, por variável de ambiente | Custo de centavos (D2-Q5); troca para Sonnet só na revisão, se o eval pedir |
 | Rubrica da defesa e base da revisão | No `ai` | São iguais para todas as trilhas; o critério da trilha vem do `content/` |
 | Grader | Opção A + dados gerados na hora | Decisão do ponto 4; fecha a fraude no resultado e reduz respostas fixas |
 | Tipos de pergunta e insistência na defesa | `kind` e `followUp` na saída da pergunta e no `history`, conferidos no código do `ai` | O `ai` não tem estado; a regra do mínimo e o limite de uma insistência ficam testáveis com o `FakeLLM` |
 
-> Decisões de projeto registradas em `docs/specs/STATE.md`: AD-004 (infraestrutura), AD-007 (isolamento) e AD-008 (o NestJS é o único dono do estado e os contratos vêm primeiro) e AD-013 (Open Badges 3.0).
+> Decisões de projeto registradas em `docs/specs/STATE.md`: AD-004 (infraestrutura), AD-007 (isolamento) e AD-008 (o NestJS é o único dono do estado e os contratos vêm primeiro) e AD-013 e AD-016 (Open Badges 3.0).
