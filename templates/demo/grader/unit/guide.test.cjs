@@ -63,6 +63,9 @@ test('abre a issue com o Codespaces e só a etapa 1, e desliga as etapas 2 e 3, 
   assert.equal(issues[0].title, 'Desafio SkillProof · Etapa 1: Soma');
   assert.match(issues[0].body, /codespaces\.new\/ana\/desafio\?quickstart=1/);
   assert.match(issues[0].body, /texto 1 com _/);
+  assert.match(issues[0].body, /Etapa 1 de 3\*\* 🟩⬜⬜/);
+  assert.match(issues[0].body, /\[!NOTE\]/);
+  assert.doesNotMatch(issues[0].body, /^## Etapa 1/m); // o título da issue já diz a etapa
   assert.doesNotMatch(issues[0].body, /texto 2/);
   assert.deepEqual(workflows, ['disable 2-step.yml', 'disable 3-step.yml']);
 });
