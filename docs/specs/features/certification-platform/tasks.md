@@ -2205,7 +2205,7 @@ T98 → T100
 
 - [x] As quatro operações e o código de erro estão no contrato, com exemplos
 - [x] `redocly lint` passa e o cliente do web foi regerado, sem edição à mão (`@redocly/cli` 2.91.0: válido, com os 2 avisos que já existiam; `/v1/openbadges/issuer` e a chave entram nas exceções de 4xx, como a `skillproof-signing-key`)
-- [ ] Gate passa: `pnpm build && pnpm typecheck && pnpm lint && pnpm test` (2026-12-13: typecheck, lint e testes do frontend (433) e typecheck, lint e unit do backend (332) verdes; o e2e roda na CI do PR, e o teste da T89 fica vermelho até a T94 implementar as rotas)
+- [x] Gate passa: `pnpm build && pnpm typecheck && pnpm lint && pnpm test` (2026-12-13: typecheck, lint e testes do frontend (433) e typecheck, lint e unit do backend (332) verdes; o e2e roda na CI do PR, e o teste da T89 fica vermelho até a T94 implementar as rotas; 2026-12-14: CI do #237 verde em `3200104`, job `backend` com unit 356/356 e e2e 567/567 (48 arquivos, incluindo o teste da T89 e o `openbadges-export.e2e-spec.ts`) e job `typecheck, lint, test e build` verde)
 
 **Tests**: none
 **Gate**: build
@@ -2268,7 +2268,7 @@ T98 → T100
 **Done when**:
 
 - [x] e2e: um teste por requisito; trilha inexistente → 404 (`backend/test/openbadges.e2e-spec.ts`; mais unit da chave RSA e da recusa da chave de dev em produção)
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (2026-12-13: unit do backend 356 de 356, typecheck e lint verdes; o e2e roda na CI do PR, sem Postgres nesta máquina; uma sonda descartável subiu o controller com o filtro e o prefixo do app e conferiu as três rotas e o 404)
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (2026-12-13: unit do backend 356 de 356, typecheck e lint verdes; o e2e roda na CI do PR, sem Postgres nesta máquina; uma sonda descartável subiu o controller com o filtro e o prefixo do app e conferiu as três rotas e o 404; 2026-12-14: CI do #237 verde em `3200104`, job `backend` com unit 356/356 e e2e 567/567 (48 arquivos, incluindo o teste da T89 e o `openbadges-export.e2e-spec.ts`) e job `typecheck, lint, test e build` verde)
 
 **Tests**: e2e
 **Gate**: full
@@ -2290,7 +2290,7 @@ T98 → T100
 
 - [x] e2e: um teste por requisito; Revogado, Expirado e Assinatura inválida → 409; sem certificado → 404; sem sessão → 401 (`backend/test/openbadges-export.e2e-spec.ts`; o teste de contrato ganhou a rota e os erros 401, 404 e 409)
 - [ ] A credencial de um certificado da demo passa no validador público da 1EdTech (registrar o resultado no PR) (pendente: o validador precisa da demo no ar para resolver as URLs do `issuer` e do `achievement`)
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (2026-12-13: unit do backend 356 de 356, typecheck e lint verdes; as operações do YAML e a lista do teste de contrato batem; o e2e roda na CI do PR; uma sonda descartável conferiu o export com um Prisma falso: JWT válido, hash do e-mail em minúsculas, salt novo a cada export, 409 nos três status e 404)
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (2026-12-13: unit do backend 356 de 356, typecheck e lint verdes; as operações do YAML e a lista do teste de contrato batem; o e2e roda na CI do PR; uma sonda descartável conferiu o export com um Prisma falso: JWT válido, hash do e-mail em minúsculas, salt novo a cada export, 409 nos três status e 404; 2026-12-14: CI do #237 verde em `3200104`, job `backend` com unit 356/356 e e2e 567/567 (48 arquivos, incluindo o teste da T89 e o `openbadges-export.e2e-spec.ts`) e job `typecheck, lint, test e build` verde)
 
 **Tests**: e2e
 **Gate**: full
