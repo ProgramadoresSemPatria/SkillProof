@@ -14,7 +14,7 @@ import { SigningKeyService } from './signing-key.service';
 const SALT_BYTES = 16;
 
 /**
- * Open Badges 3.0 (P3-02..07, AD-017): o emissor, os achievements, a chave RSA própria (separada da chave Ed25519 do
+ * Open Badges 3.0 (P3-02..07, AD-020): o emissor, os achievements, a chave RSA própria (separada da chave Ed25519 do
  * certificado) e o export do certificado do usuário. As URLs saem de `PUBLIC_API_URL` e `FRONTEND_ORIGIN`.
  */
 @Injectable()

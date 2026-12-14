@@ -412,7 +412,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 > Open Badges 3.0 entra no plano em 2026-12-13 (fase 15 do `tasks.md`, AD-013): VC-JWT, perfil do emissor, achievement por trilha e export em JSON, sem lista de revogação. A defesa por voz segue deferida. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
 
-> 2026-12-13 (AD-017): conferida a spec oficial da 1EdTech, o VC-JWT passa de EdDSA para RS256 com chave própria, e o sujeito ganha `id` pseudônimo para o claim `sub`. - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
+> 2026-12-13 (AD-020): conferida a spec oficial da 1EdTech, o VC-JWT passa de EdDSA para RS256 com chave própria, e o sujeito ganha `id` pseudônimo para o claim `sub`. - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
 
 **Acceptance Criteria**:
 

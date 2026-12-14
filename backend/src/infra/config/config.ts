@@ -32,7 +32,7 @@ export interface AppConfig {
   };
   /** Chave Ed25519 que assina os certificados (CERT-02) e o id que a identifica no JWK público (CERT-03). */
   certSigning: { privateKey: KeyObject; keyId: string };
-  /** Chave RSA própria do Open Badges, que assina o VC-JWT em RS256 (P3-07, AD-017), e o id dela no JWK público. */
+  /** Chave RSA própria do Open Badges, que assina o VC-JWT em RS256 (P3-07, AD-020), e o id dela no JWK público. */
   openBadgesSigning: { privateKey: KeyObject; keyId: string };
   /** Espera antes de cada retry dos jobs. Só os e2e mudam o padrão (`JOBS_RETRY_DELAYS_SECONDS`), para não esperar 42 s. */
   jobsRetryDelaysSeconds: number[];

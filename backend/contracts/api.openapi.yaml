@@ -69,7 +69,7 @@ tags:
     description: Verificação pública, sem login (VER-*)
   - name: openbadges
     description: |
-      Exportação do certificado como credencial Open Badges 3.0 da 1EdTech (P3-02..07, AD-013, AD-017):
+      Exportação do certificado como credencial Open Badges 3.0 da 1EdTech (P3-02..07, AD-013, AD-020):
       emissor, achievements e chave públicos, e a credencial assinada em VC-JWT (RS256).
   - name: admin
     description: Painel administrativo (ADM-*). Exige `role=ADMIN`; senão 403 (ADM-05).
@@ -2398,7 +2398,7 @@ paths:
       summary: Chave pública RSA do Open Badges (P3-07)
       description: |
         URL pública e fixa, que o `kid` do cabeçalho do VC-JWT cita. JWK conforme RFC 7517, sem a parte privada.
-        É outra chave, separada da chave Ed25519 do certificado (`/.well-known/skillproof-signing-key`, AD-017).
+        É outra chave, separada da chave Ed25519 do certificado (`/.well-known/skillproof-signing-key`, AD-020).
       security: []
       responses:
         '200':
