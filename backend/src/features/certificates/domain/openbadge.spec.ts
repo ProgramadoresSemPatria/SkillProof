@@ -109,8 +109,15 @@ describe('credencial Open Badges 3.0', () => {
   it('P3-06 o candidato aparece só como IdentityObject com hash e salt', () => {
     const salt = 'b0c4e2f19a7d3e58';
     expect(build(salt).credentialSubject.identifier).toEqual([
-      { type: 'IdentityObject', hashed: true, identityHash: identityHash(email, salt), identityType: 'emailAddress', salt },
+      { type: 'IdentityObject', hashed: true, identityHash: identityHash('ana.ribeiro@example.com', salt), identityType: 'emailAddress', salt },
     ]);
+  });
+
+  it('P3-06 o hash usa o e-mail em minúsculas: maiúsculas no cadastro não mudam o hash', () => {
+    const upper = buildCredential({ payload, email: 'ANA.RIBEIRO@EXAMPLE.COM', salt: 's', urls });
+    const lower = buildCredential({ payload, email: 'ana.ribeiro@example.com', salt: 's', urls });
+    expect(upper.credentialSubject.identifier[0].identityHash).toBe(lower.credentialSubject.identifier[0].identityHash);
+    expect(lower.credentialSubject.identifier[0].identityHash).toBe(identityHash('ana.ribeiro@example.com', 's'));
   });
 
   it('P3-06 nenhum campo da credencial contém o e-mail nem o nome do candidato', () => {

@@ -421,7 +421,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 3. The system SHALL publicar sem login o perfil do emissor (`Profile`) do Skillproof, que a credencial cita como `issuer` (P3-03)
 4. The system SHALL publicar sem login um `Achievement` por trilha, com nome, descrição e critérios de aprovação, que a credencial cita (P3-04)
 5. IF o certificado está Revogado, Expirado ou com Assinatura inválida THEN o sistema SHALL recusar o export com o código `CERTIFICATE_NOT_EXPORTABLE` e não gerar credencial (P3-05)
-6. The credential SHALL identificar o candidato pelo hash SHA-256 do e-mail com salt (`IdentityObject` com `hashed: true`), nunca pelo e-mail em texto, e SHALL apontar a evidência para `<WEB_URL>/verify/<código>` (P3-06)
+6. The credential SHALL identificar o candidato pelo hash SHA-256 do e-mail em minúsculas com salt (`IdentityObject` com `hashed: true`), nunca pelo e-mail em texto, e SHALL apontar a evidência para `<WEB_URL>/verify/<código>` (P3-06)
 7. The system SHALL publicar sem login a chave pública RSA do Open Badges como JWK numa URL fixa, que o `kid` do VC-JWT cita (P3-07)
 
 ---

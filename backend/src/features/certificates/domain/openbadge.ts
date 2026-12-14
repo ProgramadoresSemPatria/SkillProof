@@ -129,7 +129,10 @@ export interface CredentialInput {
   urls: OpenBadgeUrls;
 }
 
-/** Certificado → `OpenBadgeCredential`, sem `credentialStatus` (AD-013) e sem o e-mail em texto (P3-06). */
+/**
+ * Certificado → `OpenBadgeCredential`, sem `credentialStatus` (AD-013) e sem o e-mail em texto (P3-06). O hash usa o
+ * e-mail em minúsculas: o cadastro o guarda como foi digitado, e quem confere digita em minúsculas.
+ */
 export function buildCredential({ payload, email, salt, urls }: CredentialInput): OpenBadgeCredential {
   const track = payload.track as OpenBadgeTrack;
   if (!Object.hasOwn(TRACK_SLUGS, track)) throw new Error(`Trilha sem achievement: ${payload.track}`);
@@ -145,7 +148,7 @@ export function buildCredential({ payload, email, salt, urls }: CredentialInput)
     credentialSubject: {
       id: urnUuidV5(`skillproof:openbadges:subject:${payload.code}`),
       type: ['AchievementSubject'],
-      identifier: [{ type: 'IdentityObject', hashed: true, identityHash: identityHash(email, salt), identityType: 'emailAddress', salt }],
+      identifier: [{ type: 'IdentityObject', hashed: true, identityHash: identityHash(email.toLowerCase(), salt), identityType: 'emailAddress', salt }],
       achievement,
     },
     evidence: [{ id: verifyUrl(urls.webUrl, payload.code), type: ['Evidence'], name: 'Verificação pública do certificado' }],

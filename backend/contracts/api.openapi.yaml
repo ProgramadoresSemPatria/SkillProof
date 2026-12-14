@@ -3918,7 +3918,7 @@ components:
       type: object
       description: |
         O candidato, só pelo hash do e-mail com salt (P3-06): `identityHash` = `sha256$` + SHA-256 em hex do
-        e-mail seguido do salt, sem separador. O e-mail em texto nunca aparece.
+        e-mail em minúsculas seguido do salt, sem separador. O e-mail em texto nunca aparece.
       required: [type, hashed, identityHash, identityType, salt]
       properties:
         type: { type: string, const: IdentityObject }
