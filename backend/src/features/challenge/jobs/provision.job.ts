@@ -86,7 +86,12 @@ export class ProvisionJob implements OnApplicationBootstrap {
     mark: (step: ProvisionStep) => void,
   ) {
     const { tokenKey } = this.config.github;
-    const token = decryptToken(account.tokenEncrypted, tokenKey);
+    let token: string;
+    try {
+      token = decryptToken(account.tokenEncrypted, tokenKey);
+    } catch {
+      throw new GithubApiError('A conta GitHub precisa ser reconectada', 'UNAUTHORIZED', null, false);
+    }
     const content = loadRunContent(run.attempt.track, run.repoName, this.config.demoMode);
     const variant = content.variants.find((v) => v.id === run.variant);
     if (!variant) throw new Error(`Variante ${run.variant} não existe em content/${content.dir}`);

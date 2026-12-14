@@ -217,9 +217,21 @@ describe('T37 provisionar o desafio', () => {
     expect(failed.deadlineAt).toBeNull();
     expect(scope.isDone()).toBe(true);
     expect(await prisma.adminAlert.count()).toBe(0);
-
     const state = await request(app.getHttpServer()).get('/v1/attempts/current/challenge').set('Cookie', cookie);
     expect(state.body).toMatchObject({ status: 'PROVISION_FAILED', provisionError: { code: 'GITHUB_TOKEN_REVOKED', message: 'Bad credentials' } });
+  });
+
+  it('CHAL-06 token armazenado ilegível: falha sem repetir o job e pede reconexão do GitHub', async () => {
+    await prisma.githubAccount.create({
+      data: { userId, githubId: 1n, login: 'ana', tokenEncrypted: Buffer.alloc(28) },
+    });
+
+    await start();
+    const failed = await until('FAILED');
+
+    expect(failed.provisionError).toBe('GITHUB_TOKEN_REVOKED: A conta GitHub precisa ser reconectada');
+    expect(failed.deadlineAt).toBeNull();
+    expect(await prisma.adminAlert.count()).toBe(0);
   });
 
   it('CHAL-02 a branch do repo novo ainda não existe (404): o job é repetido e a provisão termina READY, sem pausar a tentativa', async () => {
