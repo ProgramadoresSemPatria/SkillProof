@@ -1,0 +1,34 @@
+name: CI images
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - ".dockerignore"
+      - "ai/**"
+      - "backend/**"
+      - "content/**"
+      - "frontend/**"
+      - "infra/docker/**"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/ci-images.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f infra/docker/api.Dockerfile -t skillproof-api:ci .
+      - name: Build AI image
+        run: docker build -f infra/docker/ai.Dockerfile -t skillproof-ai:ci .
+      - name: Build web image
+        run: docker build -f infra/docker/web.Dockerfile --build-arg API_URL=http://skillproof-api -t skillproof-web:ci .

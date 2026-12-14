@@ -5,6 +5,7 @@ on:
     branches: [develop, main]
     paths:
       - "backend/**"
+      - "content/**"
       - "ai/contracts/ai.openapi.yaml"
       - "ai/contracts/allowed-paths.cases.json"
       - "package.json"

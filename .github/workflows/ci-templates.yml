@@ -1,0 +1,44 @@
+name: CI templates
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "templates/**"
+      - ".github/workflows/ci-templates.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-templates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  grader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [ai-engineer, data-engineer, demo, full-stack]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: templates/${{ matrix.template }}/grader/uv.lock
+      - run: uv sync --locked
+        working-directory: templates/${{ matrix.template }}/grader
+      - run: uv run ruff check .
+        working-directory: templates/${{ matrix.template }}/grader
+      - run: uv run ruff format --check .
+        working-directory: templates/${{ matrix.template }}/grader
+      - run: uv run pytest
+        working-directory: templates/${{ matrix.template }}/grader
+      - run: node --test grader/unit
+        working-directory: templates/${{ matrix.template }}
