@@ -11,6 +11,6 @@ export class ResultsJob implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    await this.jobs.work<FinalizeJobData>(RESULTS_FINALIZE_QUEUE, 'RESULTS_JOB_FAILED', (data) => this.results.finalize(data), { pollingIntervalSeconds: 1 });
+    await this.jobs.work<FinalizeJobData>(RESULTS_FINALIZE_QUEUE, 'RESULTS_JOB_FAILED', (data) => this.results.finalize(data));
   }
 }

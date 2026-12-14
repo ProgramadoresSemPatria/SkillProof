@@ -363,9 +363,12 @@ O item "Certificações" do menu leva a `/tracks`, e a tela mandava de volta ao 
 ### Open Badges 3.0, P3-02 (2026-12-13)
 
 - **Versão 3.0, não 2.0.** O 2.0 hospedado sairia mais barato, mas a verificação dependeria do nosso domínio no ar; o 3.0 é assinado e é o padrão atual da 1EdTech.
-- **Mínimo para o hackathon:** VC-JWT (EdDSA), export em JSON, perfil do emissor e um achievement por trilha. Sem lista de revogação e sem imagem do badge. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
-- **Mesma chave Ed25519 do certificado**, sem chave própria (AD-013). Chave separada fica para depois do hackathon. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+- **Mínimo para o hackathon:** VC-JWT (RS256, AD-020), export em JSON, perfil do emissor e um achievement por trilha. Sem lista de revogação e sem imagem do badge. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+- **Chave RSA própria do Open Badges** (AD-020), separada da chave Ed25519 do certificado. A decisão original era usar a mesma chave Ed25519, sem chave própria (AD-013); na T90, a spec da 1EdTech (§8.2.3) pediu RS256 no VC-JWT, e a AD-020 substituiu a AD-013 nesse ponto. Trocar uma chave não invalida a outra. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"; troca: "RS256, chave própria (Recommended)"
 - **Só exporta certificado Válido**: Revogado, Expirado e Assinatura inválida recebem `CERTIFICATE_NOT_EXPORTABLE`. Sem lista de revogação, uma credencial de certificado revogado passaria por válida fora da plataforma. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+- **O botão do web baixa o VC-JWT** (`skillproof-<código>.jwt`), não o `.json` da credencial: o JSON é só o payload, sem assinatura, e não passa num validador (T95, 2026-12-13). - user: "Só o JWT (Recomendado)"
+- **Botão desabilitado com Revogado ou Expirado**, como o "Adicionar ao LinkedIn" (SHARE-03); o 409 `CERTIFICATE_NOT_EXPORTABLE` continua traduzido para quando a API recusa mesmo assim. - user: "Desabilitado (Recomendado)"
+- **Uma mensagem por `details.status`** no 409 (Revogado, Expirado, Assinatura inválida), mais uma genérica, em pt e en. - user: "Uma por status (Recomendado)"
 
 ### Defesa: tipos de pergunta e consistência com o código (2026-12-13)
 
@@ -394,6 +397,6 @@ Ponto de partida: a ajuda oficial do LinkedIn diz que o "Add to Profile" usa uma
 ## Deferred Ideas
 
 - Defesa por voz (P3).
-- Open Badges 3.0: `credentialStatus` (lista de revogação), chave própria e imagem do badge com a credencial embutida (AD-013).
+- Open Badges 3.0: `credentialStatus` (lista de revogação) e imagem do badge com a credencial embutida (AD-013). A chave própria já entrou, com a AD-020.
 - Imagem de prévia (Open Graph) em `/verify/<código>`, para o link do certificado aparecer como cartão no LinkedIn e em outras redes (2026-12-13).
 - Pergunta "ache o bug" na defesa: trecho do código do candidato com uma alteração sutil, perguntando o que mudou e o que causa (2026-12-13).

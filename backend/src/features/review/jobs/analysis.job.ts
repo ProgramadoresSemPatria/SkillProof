@@ -12,6 +12,6 @@ export class AnalysisJob implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    await this.jobs.work<AnalysisJobData>(ANALYSIS_QUEUE, 'AI_UNAVAILABLE', (data) => this.analysis.run(data), { pollingIntervalSeconds: 1 });
+    await this.jobs.work<AnalysisJobData>(ANALYSIS_QUEUE, 'AI_UNAVAILABLE', (data) => this.analysis.run(data));
   }
 }

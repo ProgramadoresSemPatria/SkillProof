@@ -335,7 +335,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 1. WHERE `DEMO_MODE=true` the system SHALL não limitar o tempo da teoria, do desafio e da defesa (na prática, 1 ano), usar 3 perguntas na defesa e carência zero (DEMO-01)
 2. WHERE `DEMO_MODE=true` the system SHALL mostrar um selo "Modo demo" em todas as telas (DEMO-02)
 3. WHERE `DEMO_MODE=true` the system SHALL sortear 5 questões na teoria, em vez de 15 (DEMO-03)
-4. WHERE `DEMO_MODE=true` the system SHALL usar, em qualquer trilha, o desafio fácil de `content/demo` no repositório criado de `skillproof-template-demo`, e esse repositório SHALL seguir o modelo do GitHub Skills (README que leva à issue, botão do Codespaces, textos das etapas em `.github/steps/` e um workflow de validação por etapa) e abrir uma issue com a etapa 1 e comentar nela o resultado dos testes e a próxima etapa, só como orientação, sem influir na nota (DEMO-04)
+4. WHERE `DEMO_MODE=true` the system SHALL usar, em qualquer trilha, o desafio fácil de `content/demo` no repositório criado de `skillproof-template-demo`, e esse repositório SHALL seguir o modelo do GitHub Skills (README que leva à issue, botão do Codespaces, textos das etapas em `.github/steps/` e um workflow de validação por etapa) e abrir uma issue por etapa (a da etapa 1 no início, a da seguinte quando a anterior passa nos testes, com um botão para ela na issue anterior, que fecha) e comentar em cada uma o resultado dos testes, só como orientação, sem influir na nota (DEMO-04)
 5. WHERE `DEMO_MODE=true` the system SHALL manter a revisão do código e a defesa feitas pelo serviço de IA, como no modo normal (DEMO-05)
 
 **Independent Test**: Subir com `DEMO_MODE=true` e completar a jornada em menos de 15 minutos.
@@ -412,14 +412,17 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 > Open Badges 3.0 entra no plano em 2026-12-13 (fase 15 do `tasks.md`, AD-013): VC-JWT, perfil do emissor, achievement por trilha e export em JSON, sem lista de revogação. A defesa por voz segue deferida. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
 
+> 2026-12-13 (AD-020): conferida a spec oficial da 1EdTech, o VC-JWT passa de EdDSA para RS256 com chave própria, e o sujeito ganha `id` pseudônimo para o claim `sub`. - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
+
 **Acceptance Criteria**:
 
 1. WHERE a defesa por voz está habilitada the system SHALL transcrever a resposta falada e avaliá-la com a mesma rubrica de DEF-08 (P3-01)
-2. WHEN o candidato dono de um certificado Válido pede o export THEN o sistema SHALL devolver uma credencial Open Badges 3.0 (`OpenBadgeCredential`) assinada em VC-JWT com EdDSA pela chave do certificado (CERT-03), com o achievement da trilha, `validFrom` igual à emissão e `validUntil` igual à validade do certificado (P3-02)
+2. WHEN o candidato dono de um certificado Válido pede o export THEN o sistema SHALL devolver uma credencial Open Badges 3.0 (`OpenBadgeCredential`) assinada em VC-JWT com RS256 pela chave do Open Badges (P3-07), com o achievement da trilha, `validFrom` igual à emissão, `validUntil` igual à validade do certificado e `credentialSubject.id` (claim `sub`) igual a `urn:uuid:` + UUIDv5 do código do certificado (P3-02)
 3. The system SHALL publicar sem login o perfil do emissor (`Profile`) do Skillproof, que a credencial cita como `issuer` (P3-03)
 4. The system SHALL publicar sem login um `Achievement` por trilha, com nome, descrição e critérios de aprovação, que a credencial cita (P3-04)
 5. IF o certificado está Revogado, Expirado ou com Assinatura inválida THEN o sistema SHALL recusar o export com o código `CERTIFICATE_NOT_EXPORTABLE` e não gerar credencial (P3-05)
-6. The credential SHALL identificar o candidato pelo hash SHA-256 do e-mail com salt (`IdentityObject` com `hashed: true`), nunca pelo e-mail em texto, e SHALL apontar a evidência para `<WEB_URL>/verify/<código>` (P3-06)
+6. The credential SHALL identificar o candidato pelo hash SHA-256 do e-mail em minúsculas com salt (`IdentityObject` com `hashed: true`), nunca pelo e-mail em texto, e SHALL apontar a evidência para `<WEB_URL>/verify/<código>` (P3-06)
+7. The system SHALL publicar sem login a chave pública RSA do Open Badges como JWK numa URL fixa, que o `kid` do VC-JWT cita (P3-07)
 
 ---
 
@@ -591,6 +594,7 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | P3-04 | P3: Open Badges | Tasks | Pending |
 | P3-05 | P3: Open Badges | Tasks | Pending |
 | P3-06 | P3: Open Badges | Tasks | Pending |
+| P3-07 | P3: Open Badges | Tasks | Pending |
 
 **Coverage:** 121 total (108 P1 incl. edge cases, 11 P2, 2 P3), 0 mapped to tasks (Tasks phase not started).
 

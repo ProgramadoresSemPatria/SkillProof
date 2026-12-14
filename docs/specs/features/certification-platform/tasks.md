@@ -222,7 +222,7 @@ T80 → T81
 T81 → T82
 T82 → T83
 T83 → T84
-T84 → T90
+T84 → T102
 ```
 
 ### Phase 14: Infra e entrega
@@ -234,7 +234,7 @@ T87 → T88
 T88 → T89
 ```
 
-### Phase 15: Open Badges 3.0 (AD-013)
+### Phase 15: Open Badges 3.0 (AD-013, AD-020)
 
 ```
 T89 → T90
@@ -2065,7 +2065,7 @@ T98 → T100
 
 ---
 
-#### T90: Botões da página inicial
+#### T102: Botões da página inicial
 
 **What**: Na página inicial, os botões Criar conta (`/signup`), Entrar (`/login`) e Verificar um certificado, que abre o campo do código e leva a `/verify/<código>`. A landing completa da captura 01 (como funciona, trilhas, exemplo de certificado) e o atalho para o dashboard do usuário logado ficam para uma tarefa futura.
 **Where**: `frontend/src/app/page.tsx`
@@ -2194,18 +2194,18 @@ T98 → T100
 
 #### T90: Contrato do Open Badges
 
-**What**: `GET /v1/openbadges/issuer`, `GET /v1/openbadges/achievements/{track}` (públicas) e `GET /v1/certificates/mine/openbadge` (sessão), com o código `CERTIFICATE_NOT_EXPORTABLE`; regerar o cliente do web.
+**What**: `GET /v1/openbadges/issuer`, `GET /v1/openbadges/achievements/{track}`, `GET /.well-known/skillproof-openbadges-key` (públicas) e `GET /v1/certificates/mine/openbadge` (sessão), com o código `CERTIFICATE_NOT_EXPORTABLE`; regerar o cliente do web.
 **Where**: `backend/contracts/api.openapi.yaml`, cliente gerado do `frontend/`
 **Depends on**: T89
 **Reuses**: T11
-**Requirement**: P3-02, P3-03, P3-04, P3-05
-**Owner**: Caio (NestJS)
+**Requirement**: P3-02, P3-03, P3-04, P3-05, P3-07
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
-- [ ] As três operações e o código de erro estão no contrato, com exemplos
-- [ ] `redocly lint` passa e o cliente do web foi regerado, sem edição à mão
-- [ ] Gate passa: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
+- [x] As quatro operações e o código de erro estão no contrato, com exemplos
+- [x] `redocly lint` passa e o cliente do web foi regerado, sem edição à mão (`@redocly/cli` 2.91.0: válido, com os 2 avisos que já existiam; `/v1/openbadges/issuer` e a chave entram nas exceções de 4xx, como a `skillproof-signing-key`)
+- [x] Gate passa: `pnpm build && pnpm typecheck && pnpm lint && pnpm test` (2026-12-13: typecheck, lint e testes do frontend (433) e typecheck, lint e unit do backend (332) verdes; o e2e roda na CI do PR, e o teste da T89 fica vermelho até a T94 implementar as rotas; 2026-12-14: CI do #237 verde em `3200104`, job `backend` com unit 356/356 e e2e 567/567 (48 arquivos, incluindo o teste da T89 e o `openbadges-export.e2e-spec.ts`) e job `typecheck, lint, test e build` verde)
 
 **Tests**: none
 **Gate**: build
@@ -2216,17 +2216,17 @@ T98 → T100
 
 #### T91: Montar a credencial Open Badges
 
-**What**: Função pura certificado → `OpenBadgeCredential` (contextos, `type`, `issuer`, `credentialSubject` com `IdentityObject` e o `achievement` da trilha, `validFrom`, `validUntil`, `evidence`), e as funções do `Profile` e do `Achievement`.
-**Where**: `backend/src/certificates/domain/openbadge.ts`
+**What**: Função pura certificado → `OpenBadgeCredential` (contextos, `type`, `issuer`, `credentialSubject` com `id` `urn:uuid:` (UUIDv5 do código), `IdentityObject` e o `achievement` da trilha, `validFrom`, `validUntil`, `evidence`), e as funções do `Profile` e do `Achievement`.
+**Where**: `backend/src/features/certificates/domain/openbadge.ts`
 **Depends on**: T90
 **Reuses**: T20
 **Requirement**: P3-02, P3-03, P3-04, P3-06
-**Owner**: Caio (NestJS)
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
-- [ ] unit: datas espelham emissão e validade; `issuer` e `achievement` citam as URLs públicas; o sujeito traz `identityHash` `sha256$…` com salt e nenhum campo com o e-mail; `evidence` aponta para `/verify/<código>`; sem `credentialStatus`
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] unit: datas espelham emissão e validade; `credentialSubject.id` é a mesma URN em dois exports do mesmo certificado; `issuer` e `achievement` citam as URLs públicas; o sujeito traz `identityHash` `sha256$…` com salt e nenhum campo com o e-mail; `evidence` aponta para `/verify/<código>`; sem `credentialStatus`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit` (2026-12-13: 344 de 344; typecheck e lint do backend verdes)
 
 **Tests**: unit
 **Gate**: quick-api
@@ -2237,17 +2237,17 @@ T98 → T100
 
 #### T92: Assinatura VC-JWT
 
-**What**: Assinar e verificar a credencial em VC-JWT com EdDSA (`jose`), com a chave do certificado e `kid` com a URL da chave pública.
-**Where**: `backend/src/certificates/domain/vc-jwt.ts`
+**What**: Assinar e verificar a credencial em VC-JWT com RS256 (`jose`), com a chave do Open Badges e `kid` com a URL dela; a credencial é o payload, sem claim `vc`.
+**Where**: `backend/src/features/certificates/domain/vc-jwt.ts`
 **Depends on**: T91
 **Reuses**: T20, `jose`
-**Requirement**: P3-02
-**Owner**: Caio (NestJS)
+**Requirement**: P3-02, P3-07
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
-- [ ] unit: o JWT confere com a chave pública; falha com a credencial alterada; `iss`, `jti`, `nbf` e `exp` batem com a credencial
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+- [x] unit: o JWT confere com a chave pública; falha com a credencial alterada; cabeçalho só com `alg: RS256`, `typ` e `kid`; `iss`, `sub`, `jti`, `nbf` e `exp` batem com a credencial
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit` (2026-12-13: 351 de 351; typecheck e lint do backend verdes)
 
 **Tests**: unit
 **Gate**: quick-api
@@ -2258,17 +2258,17 @@ T98 → T100
 
 #### T93: Emissor e achievements públicos
 
-**What**: `GET /v1/openbadges/issuer` e `GET /v1/openbadges/achievements/{track}`, sem login.
-**Where**: `backend/src/certificates/openbadges.controller.ts`
+**What**: `GET /v1/openbadges/issuer`, `GET /v1/openbadges/achievements/{track}` e `GET /.well-known/skillproof-openbadges-key`, sem login; `OPENBADGES_SIGNING_KEY` e `OPENBADGES_SIGNING_KEY_ID` no config, com a chave de dev recusada em produção.
+**Where**: `backend/src/features/certificates/controllers/openbadges.controller.ts`, `backend/src/infra/config/`, `backend/.env.example`
 **Depends on**: T92
 **Reuses**: T91
-**Requirement**: P3-03, P3-04
-**Owner**: Caio (NestJS)
+**Requirement**: P3-03, P3-04, P3-07
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
-- [ ] e2e: um teste por requisito; trilha inexistente → 404
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: um teste por requisito; trilha inexistente → 404 (`backend/test/openbadges.e2e-spec.ts`; mais unit da chave RSA e da recusa da chave de dev em produção)
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (2026-12-13: unit do backend 356 de 356, typecheck e lint verdes; o e2e roda na CI do PR, sem Postgres nesta máquina; uma sonda descartável subiu o controller com o filtro e o prefixo do app e conferiu as três rotas e o 404; 2026-12-14: CI do #237 verde em `3200104`, job `backend` com unit 356/356 e e2e 567/567 (48 arquivos, incluindo o teste da T89 e o `openbadges-export.e2e-spec.ts`) e job `typecheck, lint, test e build` verde)
 
 **Tests**: e2e
 **Gate**: full
@@ -2280,17 +2280,17 @@ T98 → T100
 #### T94: Exportar a credencial
 
 **What**: `GET /v1/certificates/mine/openbadge` devolve `{ jwt, credential }` do certificado do usuário; fora de `VALID` responde `409 CERTIFICATE_NOT_EXPORTABLE`.
-**Where**: `backend/src/certificates/`
+**Where**: `backend/src/features/certificates/`
 **Depends on**: T93
 **Reuses**: T21, T91, T92, `resolveCertificate()`
 **Requirement**: P3-02, P3-05, P3-06
-**Owner**: Caio (NestJS)
+**Owner**: Matheus (NestJS)
 
 **Done when**:
 
-- [ ] e2e: um teste por requisito; Revogado, Expirado e Assinatura inválida → 409; sem certificado → 404; sem sessão → 401
-- [ ] A credencial de um certificado da demo passa no validador público da 1EdTech (registrar o resultado no PR)
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: um teste por requisito; Revogado, Expirado e Assinatura inválida → 409; sem certificado → 404; sem sessão → 401 (`backend/test/openbadges-export.e2e-spec.ts`; o teste de contrato ganhou a rota e os erros 401, 404 e 409)
+- [ ] A credencial de um certificado da demo passa no validador público da 1EdTech (registrar o resultado no PR) (pendente: o validador precisa da demo no ar para resolver as URLs do `issuer` e do `achievement`)
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (2026-12-13: unit do backend 356 de 356, typecheck e lint verdes; as operações do YAML e a lista do teste de contrato batem; o e2e roda na CI do PR; uma sonda descartável conferiu o export com um Prisma falso: JWT válido, hash do e-mail em minúsculas, salt novo a cada export, 409 nos três status e 404; 2026-12-14: CI do #237 verde em `3200104`, job `backend` com unit 356/356 e e2e 567/567 (48 arquivos, incluindo o teste da T89 e o `openbadges-export.e2e-spec.ts`) e job `typecheck, lint, test e build` verde)
 
 **Tests**: e2e
 **Gate**: full
@@ -2301,17 +2301,17 @@ T98 → T100
 
 #### T95: Botão de exportar o Open Badge
 
-**What**: "Exportar Open Badge" na tela do certificado: baixa o `.json` da credencial; `CERTIFICATE_NOT_EXPORTABLE` vira texto em pt e en.
+**What**: "Exportar Open Badge" na tela do certificado: baixa o VC-JWT (`jwt` da resposta) como `skillproof-<código>.jwt`, que é a credencial verificável (o `credential` sozinho não tem assinatura); desabilitado com certificado Revogado ou Expirado, como o LinkedIn (SHARE-03); `CERTIFICATE_NOT_EXPORTABLE` vira texto em pt e en, um por `details.status`.
 **Where**: `frontend/src/app/certificate/page.tsx`
 **Depends on**: T94
 **Reuses**: T83, cliente gerado
 **Requirement**: P3-02, P3-05
-**Owner**: Vandilson (Next.js)
+**Owner**: Matheus, no lugar do Vandilson (`Settled mid-build` de 2026-12-13)
 
 **Done when**:
 
-- [ ] Teste: o botão baixa o arquivo com a credencial; com `CERTIFICATE_NOT_EXPORTABLE` mostra a mensagem traduzida
-- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+- [x] Teste: o botão baixa o arquivo com o VC-JWT; com Revogado ou Expirado fica desabilitado; com `CERTIFICATE_NOT_EXPORTABLE` mostra a mensagem traduzida do `details.status`
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (2026-12-13: 30 arquivos, 443 testes, 433 antes; typecheck e lint verdes)
 
 **Tests**: unit
 **Gate**: quick-web
@@ -2873,4 +2873,11 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Settled mid-build:** 2026-12-11: Vandilson assume T49-T56 (#126); T36-T43 ficam com o Caio; a T49 lê o código por uma porta `ChallengeCodeSource` simulada nos testes, que a T36 implementa sobre o Octokit; dois PRs (T49-T53 e T21+T54-T56). Precedência do status do certificado (T21): INVALID_SIGNATURE > REVOKED > EXPIRED > VALID. - user: "sim, pode seguir assim, precedência aprovada"
 **Dispatched:** 2026-12-11 lote F8 (T49-T56 + T21) em feat/api-analise-defesa-certificado-126 a partir de aa080ca - em andamento.
 **Settled mid-build:** 2026-12-13: SHARE-01 com a URL antiga do LinkedIn e os dados para copiar, porque a ajuda do LinkedIn diz que o formulário não é mais preenchido; botão só com certificado Válido (SHARE-03). - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)". Depois do teste manual que preencheu o formulário, os dados para copiar saíram da tela. - user: "Como é para o hackaton, tira da tela pra ficar mais clean"
+**Settled mid-build:** 2026-12-13: Matheus assume T90-T94 do Open Badges no lugar do Caio; a T90 antiga (Botões da página inicial) passa a ser T102, para o Open Badges ficar com T90-T95. - user: "que o Caio iria implementar mas agora eu que irei implementar", "E rererente a task T90 mais antiga, renumere ela"
+**Settled mid-build:** 2026-12-13: conferida a spec oficial da 1EdTech na T90, o VC-JWT usa RS256 com chave própria do Open Badges (rota de chave nova na T90 e na T93, P3-07) e o sujeito ganha `id` `urn:uuid:` para o claim `sub` (AD-020). - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
+**Settled mid-build:** 2026-12-13: T90-T94 num PR único, aberto quando a T94 fechar; até lá o teste da T89 fica vermelho nos commits do meio, sem mudar o teste. O e2e roda na CI do PR, porque a máquina do Matheus não tem Postgres. - user: "PR único T90–T94 (Recommended)", "Pela CI do PR (Recommended)"
+**Settled mid-build:** 2026-12-13: na T93, o teste de contrato (`backend/test/contract.e2e-spec.ts`) ganha as três rotas novas nas listas de cobertura, sem perder asserção, para os testes T11 seguirem verdes; o da T89 fica vermelho só pela rota do export, até a T94. - user: "Acrescentar as 3 rotas (Recommended)"
+**Settled mid-build:** 2026-12-13: o `identityHash` do Open Badges usa o e-mail em minúsculas (P3-06), para bater com o e-mail que a empresa digita. - user: "se for simples, pode fazer a conversão que mencionou."
+**Settled mid-build:** 2026-12-13: Matheus assume a T95 (botão de exportar o Open Badge no web) no lugar do Vandilson, que não tinha começado; branch `feat/web-exportar-open-badge` a partir da `feat/open-badges`, com o PR aberto só depois do merge do #237. - user: "Vou assumir a T95", "sim, pode criar no worktree a partir da feat/open-badges"
+**Settled mid-build:** 2026-12-13: na T95 o botão baixa só o VC-JWT (`.jwt`), não o `.json` da credencial, porque o JSON sem assinatura não verifica fora da plataforma; fica desabilitado com Revogado ou Expirado, como o LinkedIn; o 409 mostra uma mensagem por `details.status`. - user: "Só o JWT (Recomendado)", "Desabilitado (Recomendado)", "Uma por status (Recomendado)"
 **Walked:** none

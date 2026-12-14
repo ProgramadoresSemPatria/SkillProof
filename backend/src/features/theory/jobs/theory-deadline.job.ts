@@ -11,8 +11,6 @@ export class TheoryDeadlineJob implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    await this.jobs.work<TheoryDeadlineJobData>(THEORY_DEADLINE_QUEUE, 'DEADLINE_JOB_FAILED', (data) => this.theory.expireFromJob(data), {
-      pollingIntervalSeconds: 1,
-    });
+    await this.jobs.work<TheoryDeadlineJobData>(THEORY_DEADLINE_QUEUE, 'DEADLINE_JOB_FAILED', (data) => this.theory.expireFromJob(data));
   }
 }

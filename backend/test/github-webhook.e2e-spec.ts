@@ -118,6 +118,13 @@ describe('T38 webhook de push', () => {
     expect(all[0]!.receivedAt).toEqual(first!.receivedAt);
   });
 
+  it('CHAL-08 duas entregas simultâneas do mesmo push também criam um só registro', async () => {
+    const statuses = (await Promise.all([send('push', push(SHA_A)), send('push', push(SHA_A))])).map((r) => r.status);
+
+    expect(statuses).toEqual([202, 202]);
+    expect(await pushes()).toHaveLength(1);
+  });
+
   it('CHAL-16 push depois do prazo é registrado e marcado como fora do prazo', async () => {
     await prisma.challengeRun.update({ where: { id: runId }, data: { deadlineAt: new Date(Date.now() - 1_000) } });
 

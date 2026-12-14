@@ -1,5 +1,6 @@
 import { config } from 'dotenv';
 import { isSameDatabaseTarget } from '../../src/infra/config/domain/db-url';
+import { DEV_OPENBADGES_SIGNING_KEY } from '../../src/infra/config/domain/production-safety';
 
 // Carrega o `.env` do backend e aponta DATABASE_URL para o banco exclusivo de
 // e2e (DATABASE_URL_E2E). Se a variável estiver ausente ou apontar para o
@@ -49,3 +50,6 @@ process.env.JOBS_RETRY_DELAYS_SECONDS = '0,0,0';
 // Chave de assinatura só dos testes (Ed25519, PKCS#8 em base64).
 process.env.CERT_SIGNING_KEY = 'MC4CAQAwBQYDK2VwBCIEIO9eaGTEv0IJRWBZeco1E6xWFneqQI6nGV3pa8vyCWtI';
 process.env.CERT_SIGNING_KEY_ID = 'skp-test';
+// Chave RSA do Open Badges (AD-020): a de dev do repositório, a mesma do `.env.example`.
+process.env.OPENBADGES_SIGNING_KEY = DEV_OPENBADGES_SIGNING_KEY;
+process.env.OPENBADGES_SIGNING_KEY_ID = 'skp-ob-test';

@@ -35,12 +35,34 @@ const NAO_ENCONTRADO = {
   code: 'CERTIFICATE_NOT_FOUND',
 };
 
+const OPEN_BADGE_PATH = '/api/v1/certificates/mine/openbadge';
+// VC-JWT no formato do `OpenBadgeExport.jwt` (JWS compacto); o conteúdo não importa para o web, que só o entrega.
+const OPEN_BADGE_JWT = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJza2lsbHByb29mIn0.c2lnbmF0dXJh';
+const OPEN_BADGE_EXPORT = {
+  jwt: OPEN_BADGE_JWT,
+  credential: { id: 'urn:uuid:5b1c0a52-6f0e-5a8b-9c1d-2e3f4a5b6c7d', type: ['VerifiableCredential', 'OpenBadgeCredential'] },
+};
+
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
 const createObjectURL = vi.fn<(blob: Blob) => string>();
 const revokeObjectURL = vi.fn<(url: string) => void>();
 
-/** Responde `GET /v1/certificates/mine` e o PDF; o corpo do PDF é string porque o Blob do jsdom não serve ao undici. */
-function serveCertificate(certificate: MyCertificate = CERTIFICADO, pdf: () => Response = () => pdfResponse()) {
+function notExportable(status: string) {
+  return Response.json(
+    { type: 'about:blank', title: 'Certificado não pode ser exportado', status: 409, code: 'CERTIFICATE_NOT_EXPORTABLE', details: { status } },
+    { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+  );
+}
+
+/**
+ * Responde `GET /v1/certificates/mine`, o PDF e o export do Open Badge; o corpo do PDF é string porque o
+ * Blob do jsdom não serve ao undici.
+ */
+function serveCertificate(
+  certificate: MyCertificate = CERTIFICADO,
+  pdf: () => Response = () => pdfResponse(),
+  openBadge: () => Response = () => Response.json(OPEN_BADGE_EXPORT),
+) {
   fetchMock.mockImplementation(async (request) => {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/v1/certificates/mine') {
@@ -49,8 +71,15 @@ function serveCertificate(certificate: MyCertificate = CERTIFICADO, pdf: () => R
     if (pathname === `/api${certificate.pdfUrl}`) {
       return pdf();
     }
+    if (pathname === OPEN_BADGE_PATH) {
+      return openBadge();
+    }
     return new Response(null, { status: 500 });
   });
+}
+
+function openBadgeRequests() {
+  return fetchMock.mock.calls.filter(([request]) => new URL(request.url).pathname === OPEN_BADGE_PATH);
 }
 
 function pdfResponse() {
@@ -224,6 +253,81 @@ describe('tela do certificado', () => {
     await screen.findByRole('heading', { name: 'Ana Ribeiro' });
     expect(screen.getByRole('button', { name: 'Adicionar ao LinkedIn' })).toBeDisabled();
     expect(screen.queryByRole('link', { name: 'Adicionar ao LinkedIn' })).not.toBeInTheDocument();
+  });
+
+  it('P3-02 exporta o Open Badge: baixa o VC-JWT como skillproof-<código>.jwt', async () => {
+    const downloads: Array<{ href: string; download: string }> = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push({ href: this.href, download: this.download });
+    });
+    createObjectURL.mockReturnValue('blob:http://localhost/openbadge-1');
+    serveCertificate();
+    await renderCertificate();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Exportar Open Badge' }));
+
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(downloads[0]).toEqual({ href: 'blob:http://localhost/openbadge-1', download: 'skillproof-SKP-7F3K-Q9DM.jwt' });
+    const file = createObjectURL.mock.calls[0]?.[0];
+    expect(file?.type).toBe('application/jwt');
+    expect(await file?.text()).toBe(OPEN_BADGE_JWT);
+    expect(screen.getByRole('button', { name: 'Exportar Open Badge' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each(['REVOKED', 'EXPIRED'] as const)('P3-05 com status %s desabilita o Exportar Open Badge', async (status) => {
+    serveCertificate({ ...CERTIFICADO, status });
+    await renderCertificate();
+
+    await screen.findByRole('heading', { name: 'Ana Ribeiro' });
+    const button = screen.getByRole('button', { name: 'Exportar Open Badge' });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(openBadgeRequests()).toHaveLength(0);
+  });
+
+  it.each([
+    ['REVOKED', 'Certificado revogado não pode ser exportado como Open Badge.'],
+    ['EXPIRED', 'Certificado expirado não pode ser exportado como Open Badge.'],
+    ['INVALID_SIGNATURE', 'A assinatura deste certificado não confere, por isso ele não pode ser exportado.'],
+  ] as const)('P3-05 com CERTIFICATE_NOT_EXPORTABLE (%s) mostra a mensagem traduzida e não baixa nada', async (status, message) => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    serveCertificate(CERTIFICADO, undefined, () => notExportable(status));
+    await renderCertificate();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Exportar Open Badge' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(click).not.toHaveBeenCalled();
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('P3-05 em inglês mostra a mensagem do CERTIFICATE_NOT_EXPORTABLE traduzida', async () => {
+    serveCertificate(CERTIFICADO, undefined, () => notExportable('REVOKED'));
+    render(
+      <NextIntlClientProvider locale="en" timeZone="America/Sao_Paulo" messages={await getMessages('en')}>
+        <CertificatePage />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Export Open Badge' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A revoked certificate cannot be exported as an Open Badge.');
+  });
+
+  it.each([
+    ['500 SERVICE_UNAVAILABLE', () => Response.json({ type: 'about:blank', title: 'Erro', status: 500, code: 'SERVICE_UNAVAILABLE' }, { status: 500 })],
+    ['409 sem details.status', () => Response.json({ type: 'about:blank', title: 'x', status: 409, code: 'CERTIFICATE_NOT_EXPORTABLE' }, { status: 409 })],
+    ['404 CERTIFICATE_NOT_FOUND', () => Response.json(NAO_ENCONTRADO, { status: 404 })],
+  ] as const)('avisa com a mensagem genérica quando o Open Badge falha (%s)', async (_name, response) => {
+    serveCertificate(CERTIFICADO, undefined, response);
+    await renderCertificate();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Exportar Open Badge' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível exportar o Open Badge.');
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Ana Ribeiro' })).toBeInTheDocument();
   });
 
   it('mostra o carregamento enquanto o certificado não chega', async () => {

@@ -37,9 +37,8 @@ export class CloseJob implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    const polling = { pollingIntervalSeconds: 1 };
-    await this.jobs.work<CloseJobData>(CHALLENGE_CLOSE_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.close(data), polling);
-    await this.jobs.work<CloseJobData>(DEADLINE_CHALLENGE_QUEUE, 'DEADLINE_JOB_FAILED', (data) => this.close(data), polling);
+    await this.jobs.work<CloseJobData>(CHALLENGE_CLOSE_QUEUE, 'GITHUB_UNAVAILABLE', (data) => this.close(data));
+    await this.jobs.work<CloseJobData>(DEADLINE_CHALLENGE_QUEUE, 'DEADLINE_JOB_FAILED', (data) => this.close(data));
   }
 
   /** Idempotente: um desafio já fechado, ou um prazo que mudou, não faz nada. */

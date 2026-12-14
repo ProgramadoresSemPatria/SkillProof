@@ -72,6 +72,11 @@ export class GithubService {
     }, token);
   }
 
+  /** Remove o webhook do repositório do candidato quando o desafio acaba. */
+  deleteWebhook(token: string, owner: string, repo: string, hookId: number) {
+    return this.call((api) => api.repos.deleteWebhook({ owner, repo, hook_id: hookId }), token);
+  }
+
   /** CHAL-10: arquivos alterados entre os dois SHAs, com o nome antigo de cada renomeado (sair de um arquivo protegido também conta). */
   compareChangedFiles(token: string, owner: string, repo: string, base: string, head: string) {
     return this.call(async (api) => {

@@ -11,6 +11,7 @@ import { verifyUrl } from '../domain/payload';
 import { CODE_PATTERN } from '../domain/signing';
 import { resolveCertificate } from '../domain/status';
 import { MyCertificateService } from '../services/my-certificate.service';
+import { OpenBadgesService } from '../services/openbadges.service';
 import { PdfService } from '../services/pdf.service';
 import { SigningKeyService } from '../services/signing-key.service';
 
@@ -22,6 +23,7 @@ export class CertificatesController {
     private readonly pdf: PdfService,
     private readonly mine: MyCertificateService,
     private readonly keys: SigningKeyService,
+    private readonly openBadges: OpenBadgesService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -31,6 +33,14 @@ export class CertificatesController {
   @ApiContract('/v1/certificates/mine', 'get')
   myCertificate(@Req() req: Request) {
     return this.mine.mine(req.user!.sub);
+  }
+
+  /** P3-02/P3-05/P3-06: o certificado do usuário logado como Open Badges 3.0 assinado; fora de `VALID`, 409. */
+  @Get('mine/openbadge')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiContract('/v1/certificates/mine/openbadge', 'get')
+  exportOpenBadge(@Req() req: Request) {
+    return this.openBadges.exportFor(req.user!.sub);
   }
 
   /** CERT-04: só o dono do certificado ou um admin baixa o PDF. */
