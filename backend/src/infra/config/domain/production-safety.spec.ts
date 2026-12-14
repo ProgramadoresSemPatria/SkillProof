@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEV_CERT_SIGNING_KEY, DEV_GITHUB_TOKEN_KEY, assertProductionSafe } from './production-safety';
+import { DEV_CERT_SIGNING_KEY, DEV_GITHUB_TOKEN_KEY, DEV_OPENBADGES_SIGNING_KEY, assertProductionSafe } from './production-safety';
 
 const SHORT_SECRET = 'x';
 const LONG_SECRET = 'a'.repeat(32);
@@ -42,6 +42,12 @@ describe('assertProductionSafe', () => {
     expect(() => assertProductionSafe('production', true, 'https://app.skillproof.dev', LONG_SECRET, undefined, undefined, DEV_GITHUB_TOKEN_KEY)).toThrow(/GITHUB_TOKEN_KEY/);
     expect(() => assertProductionSafe('production', true, 'https://app.skillproof.dev', LONG_SECRET, undefined, undefined, 'outra-chave')).not.toThrow();
     expect(() => assertProductionSafe(undefined, false, 'http://localhost:3000', SHORT_SECRET, undefined, undefined, DEV_GITHUB_TOKEN_KEY)).not.toThrow();
+  });
+
+  it('P3-07 recusa a chave do Open Badges de dev em produção, mas só nela', () => {
+    expect(() => assertProductionSafe('production', true, 'https://app.skillproof.dev', LONG_SECRET, undefined, undefined, undefined, DEV_OPENBADGES_SIGNING_KEY)).toThrow(/OPENBADGES_SIGNING_KEY/);
+    expect(() => assertProductionSafe('production', true, 'https://app.skillproof.dev', LONG_SECRET, undefined, undefined, undefined, 'outra-chave')).not.toThrow();
+    expect(() => assertProductionSafe(undefined, false, 'http://localhost:3000', SHORT_SECRET, undefined, undefined, undefined, DEV_OPENBADGES_SIGNING_KEY)).not.toThrow();
   });
 
   it('CHAL-04 recusa PUBLIC_API_URL em localhost em produção e aceita uma URL pública', () => {

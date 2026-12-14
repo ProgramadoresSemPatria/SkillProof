@@ -67,6 +67,10 @@ tags:
     description: Certificado do candidato e chave pública (CERT-*)
   - name: verification
     description: Verificação pública, sem login (VER-*)
+  - name: openbadges
+    description: |
+      Exportação do certificado como credencial Open Badges 3.0 da 1EdTech (P3-02..07, AD-013, AD-020):
+      emissor, achievements e chave públicos, e a credencial assinada em VC-JWT (RS256).
   - name: admin
     description: Painel administrativo (ADM-*). Exige `role=ADMIN`; senão 403 (ADM-05).
   - name: internal
@@ -2270,6 +2274,47 @@ paths:
         '404':
           $ref: '#/components/responses/CertificateNotFound'
 
+  /v1/certificates/mine/openbadge:
+    get:
+      tags: [openbadges]
+      operationId: exportMyOpenBadge
+      summary: Certificado do usuário como credencial Open Badges 3.0 (P3-02, P3-05, P3-06)
+      description: |
+        Monta, na hora, a `OpenBadgeCredential` do certificado mais recente do usuário logado e a assina em
+        VC-JWT (RS256, chave do Open Badges, P3-07). Nada é gravado. Devolve o JWT, que é a credencial verificável,
+        e a credencial em JSON, que é o payload do JWT sem os claims registrados.
+
+        Só um certificado `VALID` é exportado: revogado, expirado ou com assinatura inválida (a mesma regra de
+        `/v1/certificates/mine` e da verificação pública) recebe 409 `CERTIFICATE_NOT_EXPORTABLE`, porque a
+        credencial não tem lista de revogação e seria aceita fora da plataforma (AD-013). Sem certificado, 404
+        `CERTIFICATE_NOT_FOUND`. Tem dados pessoais (o hash do e-mail e o salt): `Cache-Control: private, no-store`.
+      responses:
+        '200':
+          description: Credencial assinada
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenBadgeExport'
+              examples:
+                credencial-exportada:
+                  $ref: '#/components/examples/openbadge-export'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/CertificateNotFound'
+        '409':
+          description: Certificado revogado, expirado ou com assinatura inválida (P3-05)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                certificado-nao-exportavel:
+                  $ref: '#/components/examples/problem-certificado-nao-exportavel'
+
   /.well-known/skillproof-signing-key:
     get:
       tags: [certificates]
@@ -2292,6 +2337,84 @@ paths:
                     x: 11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo
                     kid: skp-2026-12
                     alg: EdDSA
+                    use: sig
+
+  # ---------------------------------------------------------------- open badges
+  /v1/openbadges/issuer:
+    get:
+      tags: [openbadges]
+      operationId: getOpenBadgesIssuer
+      summary: Perfil do emissor Skillproof (P3-03)
+      description: |
+        Sem login. É o `issuer` de toda credencial; o `id` é a própria URL desta rota, montada com `PUBLIC_API_URL`.
+      security: []
+      responses:
+        '200':
+          description: Perfil do emissor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenBadgeProfile'
+              examples:
+                emissor:
+                  value:
+                    id: https://api.skillproof.example/v1/openbadges/issuer
+                    type: [Profile]
+                    name: Skillproof
+                    url: https://skillproof.example
+
+  /v1/openbadges/achievements/{track}:
+    get:
+      tags: [openbadges]
+      operationId: getOpenBadgesAchievement
+      summary: Achievement de uma trilha (P3-04)
+      description: |
+        Sem login. O `Achievement` que a credencial da trilha cita; o `id` é a própria URL desta rota, montada com
+        `PUBLIC_API_URL`. Trilha que não existe → 404 `NOT_FOUND`.
+      security: []
+      parameters:
+        - name: track
+          in: path
+          required: true
+          description: 'Trilha no formato da URL: `ai-engineer`, `full-stack` ou `data-engineer`'
+          schema: { type: string, examples: [ai-engineer] }
+      responses:
+        '200':
+          description: Achievement da trilha
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenBadgeAchievement'
+              examples:
+                ai-engineer:
+                  $ref: '#/components/examples/openbadge-achievement-ai-engineer'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /.well-known/skillproof-openbadges-key:
+    get:
+      tags: [openbadges]
+      operationId: getOpenBadgesSigningKey
+      summary: Chave pública RSA do Open Badges (P3-07)
+      description: |
+        URL pública e fixa, que o `kid` do cabeçalho do VC-JWT cita. JWK conforme RFC 7517, sem a parte privada.
+        É outra chave, separada da chave Ed25519 do certificado (`/.well-known/skillproof-signing-key`, AD-020).
+      security: []
+      responses:
+        '200':
+          description: Chave pública
+          content:
+            application/jwk+json:
+              schema:
+                $ref: '#/components/schemas/RsaJwk'
+              examples:
+                chave-publica:
+                  value:
+                    kty: RSA
+                    n: q3-nnzGhCLzY4v1r4CcCBOy4c2GyuCR42_r2s8ugzOSIC6WjMbfeYB_sOZF0_zG7a9i30pWeSpEDSXLKtG4rxDUMCl1eVcS4Mxoqq19Th24WE8vsbpRc9iwr1oJgNzWdoVvET5TK6ryNQi8otcDQnZSBrbVdRoGETiJqElrcwVHWIHoJk8PhBaYBSvFx8HGEMWmL5T8bnzb3-tG76lFUyWJ4f1EliDZR2A1kCKnhWn1JVSoyuiSVnmBfvfm3o9tXkzo4nu3UrggWOAg8vbw4ItSEJk1wkMXsC-X2BeGFLGyToZlUM3wUtY7MKtAhfyz_VS1Pnm_TV4zSO_qryJsWSw
+                    e: AQAB
+                    kid: skp-ob-2026-12
+                    alg: RS256
                     use: sig
 
   # ---------------------------------------------------------------- verification
@@ -2828,6 +2951,7 @@ components:
         - STEP_NOT_CURRENT
         - TURN_INDEX_MISMATCH
         - CERTIFICATE_NOT_FOUND
+        - CERTIFICATE_NOT_EXPORTABLE
         - ALREADY_REVOKED
         - DATA_CORRUPTED
         - INVALID_WEBHOOK_SIGNATURE
@@ -3750,6 +3874,144 @@ components:
         alg: { type: string, const: EdDSA }
         use: { type: string, const: sig }
 
+    RsaJwk:
+      type: object
+      description: Chave pública RSA do Open Badges (P3-07), JWK conforme RFC 7517
+      required: [kty, n, e, kid, alg, use]
+      properties:
+        kty: { type: string, const: RSA }
+        n: { type: string, description: Módulo em base64url }
+        e: { type: string, description: Expoente em base64url }
+        kid: { type: string }
+        alg: { type: string, const: RS256 }
+        use: { type: string, const: sig }
+
+    # ---------------------------------------------------------- open badges
+    OpenBadgeProfile:
+      type: object
+      description: '`Profile` do Open Badges 3.0: o emissor Skillproof (P3-03)'
+      required: [id, type, name]
+      properties:
+        id: { type: string, format: uri, description: 'URL de `/v1/openbadges/issuer`' }
+        type:
+          type: array
+          items: { type: string, const: Profile }
+          minItems: 1
+          maxItems: 1
+        name: { type: string }
+        url: { type: string, format: uri, description: Site do Skillproof (`WEB_URL`) }
+
+    OpenBadgeAchievement:
+      type: object
+      description: '`Achievement` do Open Badges 3.0: uma trilha (P3-04)'
+      required: [id, type, name, description, criteria]
+      properties:
+        id: { type: string, format: uri, description: 'URL de `/v1/openbadges/achievements/{track}`' }
+        type:
+          type: array
+          items: { type: string, const: Achievement }
+          minItems: 1
+          maxItems: 1
+        name: { type: string }
+        description: { type: string }
+        criteria:
+          type: object
+          required: [narrative]
+          properties:
+            narrative: { type: string, description: 'Critérios de aprovação, em Markdown' }
+
+    OpenBadgeIdentityObject:
+      type: object
+      description: |
+        O candidato, só pelo hash do e-mail com salt (P3-06): `identityHash` = `sha256$` + SHA-256 em hex do
+        e-mail em minúsculas seguido do salt, sem separador. O e-mail em texto nunca aparece.
+      required: [type, hashed, identityHash, identityType, salt]
+      properties:
+        type: { type: string, const: IdentityObject }
+        hashed: { type: boolean, const: true }
+        identityHash: { type: string, pattern: '^sha256\$[0-9a-f]{64}$' }
+        identityType: { type: string, const: emailAddress }
+        salt: { type: string }
+
+    OpenBadgeCredential:
+      type: object
+      description: |
+        `OpenBadgeCredential` do Open Badges 3.0 sobre o VC Data Model 2.0 (P3-02). O `@context` tem só estes dois
+        itens, nessa ordem. `id` e `credentialSubject.id` são `urn:uuid:` de UUIDv5 (namespace URL) de
+        `skillproof:openbadges:credential:<código>` e `skillproof:openbadges:subject:<código>`: iguais em todo export
+        do mesmo certificado. `validFrom` é a emissão e `validUntil` a validade do certificado. Não há
+        `credentialStatus` (AD-013).
+      required: ['@context', id, type, name, issuer, validFrom, validUntil, credentialSubject, evidence]
+      properties:
+        '@context':
+          type: array
+          prefixItems:
+            - { type: string, const: 'https://www.w3.org/ns/credentials/v2' }
+            - { type: string, const: 'https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json' }
+          minItems: 2
+          maxItems: 2
+        id: { type: string, pattern: '^urn:uuid:[0-9a-f-]{36}$' }
+        type:
+          type: array
+          prefixItems:
+            - { type: string, const: VerifiableCredential }
+            - { type: string, const: OpenBadgeCredential }
+          minItems: 2
+          maxItems: 2
+        name: { type: string }
+        issuer:
+          $ref: '#/components/schemas/OpenBadgeProfile'
+        validFrom: { type: string, format: date-time }
+        validUntil: { type: string, format: date-time }
+        credentialSubject:
+          type: object
+          required: [id, type, identifier, achievement]
+          properties:
+            id: { type: string, pattern: '^urn:uuid:[0-9a-f-]{36}$' }
+            type:
+              type: array
+              items: { type: string, const: AchievementSubject }
+              minItems: 1
+              maxItems: 1
+            identifier:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpenBadgeIdentityObject'
+              minItems: 1
+              maxItems: 1
+            achievement:
+              $ref: '#/components/schemas/OpenBadgeAchievement'
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: object
+            required: [id, type, name]
+            properties:
+              id: { type: string, format: uri, description: '`<WEB_URL>/verify/<código>` (P3-06)' }
+              type:
+                type: array
+                items: { type: string, const: Evidence }
+                minItems: 1
+                maxItems: 1
+              name: { type: string }
+
+    OpenBadgeExport:
+      type: object
+      required: [jwt, credential]
+      properties:
+        jwt:
+          type: string
+          pattern: '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$'
+          description: |
+            VC-JWT (JWS compacto). Cabeçalho só com `alg: RS256`, `typ: JWT` e `kid` com a URL de
+            `/.well-known/skillproof-openbadges-key`. O payload é a própria credencial, sem claim `vc`, mais `iss`,
+            `sub`, `jti`, `nbf` e `exp`, que espelham `issuer.id`, `credentialSubject.id`, `id`, `validFrom` e
+            `validUntil`.
+        credential:
+          $ref: '#/components/schemas/OpenBadgeCredential'
+
     # ---------------------------------------------------------- verification
     Verification:
       type: object
@@ -4404,6 +4666,49 @@ components:
           publicKeyUrl: /.well-known/skillproof-signing-key
         evidence: *verification-evidence
 
+    # ---------------------------------------------------------- open badges
+    openbadge-achievement-ai-engineer:
+      summary: Achievement da trilha AI Engineer (P3-04)
+      value: &openbadge-achievement
+        id: https://api.skillproof.example/v1/openbadges/achievements/ai-engineer
+        type: [Achievement]
+        name: Skillproof AI Engineer
+        description: "Certificação de AI Engineer: teoria, code challenge num repositório do GitHub e defesa técnica oral com IA."
+        criteria:
+          narrative: "Aprovação nas três etapas (teoria, code challenge e defesa) com nota final mínima de 70."
+    openbadge-export:
+      summary: Certificado válido exportado (P3-02, P3-06)
+      value:
+        jwt: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Imh0dHBzOi8vYXBpLnNraWxscHJvb2YuZXhhbXBsZS8ud2VsbC1rbm93bi9za2lsbHByb29mLW9wZW5iYWRnZXMta2V5In0.eyJAY29udGV4dCI6WyJodHRwczovL3d3dy53My5vcmcvbnMvY3JlZGVudGlhbHMvdjIiLCJodHRwczovL3B1cmwuaW1zZ2xvYmFsLm9yZy9zcGVjL29iL3YzcDAvY29udGV4dC0zLjAuMy5qc29uIl0sImlkIjoidXJuOnV1aWQ6ZTFkOWUzZGEtNjJlOS01MzAxLWFjZmQtZTc3ZjMwYTk1M2E4IiwidHlwZSI6WyJWZXJpZmlhYmxlQ3JlZGVudGlhbCIsIk9wZW5CYWRnZUNyZWRlbnRpYWwiXSwibmFtZSI6IlNraWxscHJvb2YgQUkgRW5naW5lZXIiLCJpc3N1ZXIiOnsiaWQiOiJodHRwczovL2FwaS5za2lsbHByb29mLmV4YW1wbGUvdjEvb3BlbmJhZGdlcy9pc3N1ZXIiLCJ0eXBlIjpbIlByb2ZpbGUiXSwibmFtZSI6IlNraWxscHJvb2YiLCJ1cmwiOiJodHRwczovL3NraWxscHJvb2YuZXhhbXBsZSJ9LCJ2YWxpZEZyb20iOiIyMDI2LTEyLTEyVDE1OjQ0OjAwWiIsInZhbGlkVW50aWwiOiIyMDI4LTEyLTEyVDE1OjQ0OjAwWiIsImNyZWRlbnRpYWxTdWJqZWN0Ijp7ImlkIjoidXJuOnV1aWQ6NDkyNTBkY2QtMmNkNS01NjgwLTg2OGItMjRlNzAyODFiZTc1IiwidHlwZSI6WyJBY2hpZXZlbWVudFN1YmplY3QiXSwiaWRlbnRpZmllciI6W3sidHlwZSI6IklkZW50aXR5T2JqZWN0IiwiaWRlbnRpdHlIYXNoIjoic2hhMjU2JGMzZTcwYWRmNjU1NjA4YmE1ZTE2ZDg4ZDUyN2Q1ZGE3NzE2MWI1ZWVkOWZhMDAwM2YyZTM3M2M1NzY0ODA1M2IiLCJpZGVudGl0eVR5cGUiOiJlbWFpbEFkZHJlc3MiLCJoYXNoZWQiOnRydWUsInNhbHQiOiJiMGM0ZTJmMTlhN2QzZTU4In1dLCJhY2hpZXZlbWVudCI6eyJpZCI6Imh0dHBzOi8vYXBpLnNraWxscHJvb2YuZXhhbXBsZS92MS9vcGVuYmFkZ2VzL2FjaGlldmVtZW50cy9haS1lbmdpbmVlciIsInR5cGUiOlsiQWNoaWV2ZW1lbnQiXSwibmFtZSI6IlNraWxscHJvb2YgQUkgRW5naW5lZXIiLCJkZXNjcmlwdGlvbiI6IkNlcnRpZmljYcOnw6NvIGRlIEFJIEVuZ2luZWVyOiB0ZW9yaWEsIGNvZGUgY2hhbGxlbmdlIG51bSByZXBvc2l0w7NyaW8gZG8gR2l0SHViIGUgZGVmZXNhIHTDqWNuaWNhIG9yYWwgY29tIElBLiIsImNyaXRlcmlhIjp7Im5hcnJhdGl2ZSI6IkFwcm92YcOnw6NvIG5hcyB0csOqcyBldGFwYXMgKHRlb3JpYSwgY29kZSBjaGFsbGVuZ2UgZSBkZWZlc2EpIGNvbSBub3RhIGZpbmFsIG3DrW5pbWEgZGUgNzAuIn19fSwiZXZpZGVuY2UiOlt7ImlkIjoiaHR0cHM6Ly9za2lsbHByb29mLmV4YW1wbGUvdmVyaWZ5L1NLUC03RjNLLVE5RE0iLCJ0eXBlIjpbIkV2aWRlbmNlIl0sIm5hbWUiOiJWZXJpZmljYcOnw6NvIHDDumJsaWNhIGRvIGNlcnRpZmljYWRvIn1dLCJpc3MiOiJodHRwczovL2FwaS5za2lsbHByb29mLmV4YW1wbGUvdjEvb3BlbmJhZGdlcy9pc3N1ZXIiLCJzdWIiOiJ1cm46dXVpZDo0OTI1MGRjZC0yY2Q1LTU2ODAtODY4Yi0yNGU3MDI4MWJlNzUiLCJqdGkiOiJ1cm46dXVpZDplMWQ5ZTNkYS02MmU5LTUzMDEtYWNmZC1lNzdmMzBhOTUzYTgiLCJuYmYiOjE3OTcwOTAyNDAsImV4cCI6MTg2MDI0ODY0MH0.KzCdipM88TxFqwbxbPgd7VxbZQKwQLeJGDN75opX3Xd1ZKpCPMKP-KfpwFqreLiC4fTWH_aBOIFXrtriqtOmOgL0i05wWJe1c5ThvBX9qNTxggPfSGFTt5y1_p8xZBFTzFcBEG04yHuhnykAWY9oI4MlnloGT4YMVGkSqnzjoIE5jnh-ssD-5eVzXx5FvxL2TzyRaJyMgO-hzgiaqGCo3_CbKPZNoOQ2E0zqvym_WO-cycbWTScEp8-u3jbp9yXHamL4cP5qUeXWeD6eBesb1rQvjdp-YjCIq4a5QAcFE_K3MeIrSnMbFDDSlUM-1MZUn_NTNqfJkaq_U9tQZet8XA
+        credential:
+          '@context':
+            - https://www.w3.org/ns/credentials/v2
+            - https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json
+          id: urn:uuid:e1d9e3da-62e9-5301-acfd-e77f30a953a8
+          type: [VerifiableCredential, OpenBadgeCredential]
+          name: Skillproof AI Engineer
+          issuer:
+            id: https://api.skillproof.example/v1/openbadges/issuer
+            type: [Profile]
+            name: Skillproof
+            url: https://skillproof.example
+          validFrom: '2026-12-12T15:44:00Z'
+          validUntil: '2028-12-12T15:44:00Z'
+          credentialSubject:
+            id: urn:uuid:49250dcd-2cd5-5680-868b-24e70281be75
+            type: [AchievementSubject]
+            identifier:
+              - type: IdentityObject
+                hashed: true
+                identityHash: "sha256$c3e70adf655608ba5e16d88d527d5da77161b5eed9fa0003f2e373c57648053b"
+                identityType: emailAddress
+                salt: "b0c4e2f19a7d3e58"
+            achievement: *openbadge-achievement
+          evidence:
+            - id: https://skillproof.example/verify/SKP-7F3K-Q9DM
+              type: [Evidence]
+              name: Verificação pública do certificado
+
     # ---------------------------------------------------------- admin
     admin-detalhe:
       summary: Detalhe com sinais e alerta resolvido (13-estados-19)
@@ -4473,3 +4778,11 @@ components:
         title: Certificado não encontrado
         status: 404
         code: CERTIFICATE_NOT_FOUND
+    problem-certificado-nao-exportavel:
+      summary: Certificado revogado, expirado ou com assinatura inválida não vira Open Badge (P3-05)
+      value:
+        type: about:blank
+        title: Certificado não pode ser exportado
+        status: 409
+        code: CERTIFICATE_NOT_EXPORTABLE
+        details: { status: REVOKED }

@@ -14,10 +14,11 @@ import { swaggerSubmitMethods } from './infra/config/domain/swagger-read-only';
 
 export async function createApp() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true }); // o HMAC do webhook é sobre o corpo cru
-  // A chave pública (CERT-03) e o webhook do GitHub ficam em URLs fixas, fora do /v1.
+  // As chaves públicas (CERT-03, P3-07) e o webhook do GitHub ficam em URLs fixas, fora do /v1.
   app.setGlobalPrefix('v1', {
     exclude: [
       { path: '.well-known/skillproof-signing-key', method: RequestMethod.GET },
+      { path: '.well-known/skillproof-openbadges-key', method: RequestMethod.GET },
       { path: 'webhooks/github', method: RequestMethod.POST },
     ],
   });
