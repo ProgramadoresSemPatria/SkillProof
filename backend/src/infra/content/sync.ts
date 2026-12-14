@@ -131,16 +131,22 @@ export function loadContent(dir: string): TrackContent[] {
   for (const [folder, track] of Object.entries(TRACK_DIRS)) {
     const base = join(dir, folder);
     if (!existsSync(base)) continue;
+    // O questions.yaml vem do repositório privado: sem ele, a trilha fica de fora e o resto sincroniza.
+    if (!existsSync(join(base, 'questions.yaml'))) {
+      console.warn(`${join(base, 'questions.yaml')}: arquivo ausente; trilha ${track} ignorada`);
+      continue;
+    }
     const questions = readQuestions(join(base, 'questions.yaml'), problems);
     checkChallenge(join(base, 'challenge.yaml'), problems);
     tracks.push({ track, questions });
   }
   // O desafio do modo demo é opcional: sem a pasta, o DEMO_MODE não tem desafio e o provisionamento falha com o conteúdo ausente.
-  if (existsSync(join(dir, DEMO_DIR))) {
+  const hasDemo = existsSync(join(dir, DEMO_DIR));
+  if (hasDemo) {
     checkChallenge(join(dir, DEMO_DIR, 'challenge.yaml'), problems);
     readYaml(join(dir, DEMO_DIR, 'rubric.yaml'), problems);
   }
-  if (!tracks.length) problems.push(`${dir}: nenhuma trilha (${Object.keys(TRACK_DIRS).join(', ')})`);
+  if (!tracks.length && !hasDemo) problems.push(`${dir}: nenhuma trilha (${Object.keys(TRACK_DIRS).join(', ')})`);
   if (problems.length) throw new ContentError(problems);
   return tracks;
 }
