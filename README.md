@@ -363,7 +363,7 @@ O `content:sync` lê `content/`. A teoria exige um `questions.yaml` com 40+ ques
 
 ### Rodar com as imagens do Docker Hub
 
-O `docker-compose.yml` da raiz sobe `ai`, `api` e `web` a partir das imagens publicadas (`caiohseniuk/skillproof-{ai,api,web}`, tag `0.2.0` e `prod`, para `linux/amd64` e `linux/arm64`), na mesma rede.
+O `docker-compose.yml` da raiz sobe `ai`, `api` e `web` a partir das imagens publicadas (`caiohseniuk/skillproof-{ai,api,web}`, tag `0.3.1` e `prod`, para `linux/amd64` e `linux/arm64`), na mesma rede.
 
 > **Precisa de um banco de dados local.** O compose não traz Postgres e a imagem da `api` não migra o banco (não leva o Prisma CLI). Antes de subir, tenha na porta `5432` do seu computador um Postgres com as migrations e o conteúdo aplicados. O container da `api` o alcança por `host.docker.internal`.
 
@@ -394,7 +394,7 @@ Para **vincular o projeto ao teste local**, o que muda em relação a produção
 | IA real | `ANTHROPIC_API_KEY`, no `.env` da raiz | sua chave; sem ela revisão e defesa falham |
 | Modo demo | `DEMO_MODE=true` e, se o template do demo estiver em outra conta, `DEMO_TEMPLATE_OWNER` | no `.env` da raiz (veja [Modo demo](#modo-demo)) |
 
-Outra versão: `SKILLPROOF_VERSION=0.2.1 docker compose up -d`. Para construir do código local em vez de baixar: `docker compose up -d --build`. O webhook do GitHub não chega no `localhost`; sem túnel, a plataforma busca o push no GitHub quando a tela consulta o estado (AD-019).
+Outra versão: `SKILLPROOF_VERSION=0.3.0 docker compose up -d`. Para construir do código local em vez de baixar: `docker compose up -d --build`. O webhook do GitHub não chega no `localhost`; sem túnel, a plataforma busca o push no GitHub quando a tela consulta o estado (AD-019).
 
 ### Serviço de IA
 

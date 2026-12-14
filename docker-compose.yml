@@ -1,4 +1,4 @@
-# Roda o projeto com as imagens publicadas no Docker Hub (SKILLPROOF_VERSION, padrão 0.2.0): ai -> api -> web,
+# Roda o projeto com as imagens publicadas no Docker Hub (SKILLPROOF_VERSION, padrão 0.3.1): ai -> api -> web,
 # todos na rede `skillproof`. Precisa de um Postgres LOCAL na porta 5432 do seu computador, com as migrations e o
 # `content:sync` já aplicados (README, "Rodar com as imagens do Docker Hub").
 # Web em http://localhost:3000, API em http://localhost:3001. Opcionais, no `.env` da raiz: GITHUB_CLIENT_ID,
@@ -8,7 +8,7 @@ name: skillproof
 
 services:
   ai:
-    image: caiohseniuk/skillproof-ai:${SKILLPROOF_VERSION:-0.2.0}
+    image: caiohseniuk/skillproof-ai:${SKILLPROOF_VERSION:-0.3.1}
     build:
       context: .
       dockerfile: infra/docker/ai.Dockerfile
@@ -25,7 +25,7 @@ services:
     networks: [skillproof]
 
   api:
-    image: caiohseniuk/skillproof-api:${SKILLPROOF_VERSION:-0.2.0}
+    image: caiohseniuk/skillproof-api:${SKILLPROOF_VERSION:-0.3.1}
     build:
       context: .
       dockerfile: infra/docker/api.Dockerfile
@@ -72,7 +72,7 @@ services:
         aliases: [skillproof-api]
 
   web:
-    image: caiohseniuk/skillproof-web:${SKILLPROOF_VERSION:-0.2.0}
+    image: caiohseniuk/skillproof-web:${SKILLPROOF_VERSION:-0.3.1}
     build:
       context: .
       dockerfile: infra/docker/web.Dockerfile
