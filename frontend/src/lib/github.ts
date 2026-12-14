@@ -9,6 +9,25 @@ export function githubConnectHref(returnTo: GithubReturnTo): string {
   return `${GITHUB_CONNECT_PATH}?returnTo=${encodeURIComponent(returnTo)}`;
 }
 
+export const GITHUB_CHANNEL = 'skillproof-github';
+/** localStorage: instante em que o OAuth abriu numa aba nova. Só então a aba que volta com `?github=` se fecha. */
+export const GITHUB_TAB_FLAG = 'skillproof:github-tab';
+/** sessionStorage: o mesmo instante, só na aba de origem; as outras abas da plataforma ignoram o resultado. */
+export const GITHUB_ORIGIN_KEY = 'skillproof:github-origin';
+
+/** Abre o OAuth numa aba nova (sem `features`, o navegador abre aba); `false` se bloqueou (aí vale a navegação normal do link). */
+export function openGithubTab(href: string): boolean {
+  // Sem BroadcastChannel a aba de origem nunca saberia o resultado: vale a navegação normal do link.
+  if (typeof BroadcastChannel === 'undefined' || !window.open(href, 'skillproof-github')) {
+    return false;
+  }
+  // Depois do `open`: a aba nova copia o sessionStorage na criação e não pode herdar a origem.
+  const openedAt = String(Date.now());
+  sessionStorage.setItem(GITHUB_ORIGIN_KEY, openedAt);
+  localStorage.setItem(GITHUB_TAB_FLAG, openedAt);
+  return true;
+}
+
 /** Resultado do retorno do OAuth, lido de `?github=connected|error&code=...`. */
 export type GithubReturn = { status: 'connected' | 'error'; code?: string };
 

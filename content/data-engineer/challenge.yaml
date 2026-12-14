@@ -58,6 +58,9 @@ steps:
     title:
       pt: Carga tipada
       en: Typed load
+    objective:
+      pt: Ao final desta etapa, o ETL lê os CSVs da variante e grava cada pedido no DuckDB com datas, valores e textos normalizados.
+      en: By the end of this step, the ETL reads the variant's CSVs and stores each order in DuckDB with normalized dates, amounts and text.
     instructions:
       pt: |
         Implemente a leitura em `src/parse.py` e a carga em `src/pipeline.py`. A plataforma roda
@@ -102,6 +105,9 @@ steps:
     title:
       pt: Qualidade dos dados
       en: Data quality
+    objective:
+      pt: Ao final desta etapa, o ETL, que já carrega os pedidos, desvia as linhas inválidas para uma tabela de recusas, com o motivo, e grava um relatório de qualidade por arquivo.
+      en: By the end of this step, the ETL, which already loads the orders, routes invalid rows to a rejections table, with the reason, and stores a quality report per file.
     instructions:
       pt: |
         Implemente a validação em `src/quality.py` e use em `src/pipeline.py`. Uma linha inválida
@@ -149,6 +155,9 @@ steps:
     title:
       pt: Reprocessamento sem duplicar
       en: Reprocessing without duplicates
+    objective:
+      pt: Ao final desta etapa, o ETL pode rodar o mesmo lote de novo sem mudar nada, mantendo para cada pedido a versão mais recente, sem duplicar linhas.
+      en: By the end of this step, the ETL can run the same batch again without changing anything, keeping the most recent version of each order, without duplicating rows.
     instructions:
       pt: |
         Implemente a gravação em `src/merge.py` e use em `src/pipeline.py`. A plataforma roda o

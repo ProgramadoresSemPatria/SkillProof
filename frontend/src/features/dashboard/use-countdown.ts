@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { UNLIMITED_SECONDS } from '@/lib/unlimited';
 
 /**
  * Segundos que faltam para `deadline`, contados pelo relógio da API: `serverTime` é o
@@ -23,8 +24,11 @@ export function useCountdown(deadline: string | null, serverTime: string): numbe
   return Math.max(0, Math.ceil((new Date(deadline).getTime() - (now + offset)) / 1000));
 }
 
-/** `mm:ss`, ou `h:mm:ss` a partir de uma hora. */
+/** `mm:ss`, ou `h:mm:ss` a partir de uma hora; `∞` para o prazo sem limite. */
 export function formatCountdown(totalSeconds: number): string {
+  if (totalSeconds >= UNLIMITED_SECONDS) {
+    return '∞';
+  }
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;

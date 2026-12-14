@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app';
-import { PauseAttemptService } from '../src/jobs/pause-attempt.service';
+import { PauseAttemptService } from '../src/infra/jobs/pause-attempt.service';
 import { signupSession } from './support/helpers';
 
 describe('T29 leitura da tentativa pausada', () => {

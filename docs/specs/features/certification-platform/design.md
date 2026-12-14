@@ -280,7 +280,7 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 - **Location**: `ai/`
 - **Interfaces** (modelos Pydantic, publicados em OpenAPI):
   - `POST /v1/review` - entrada: `track`, `locale`, `statement`, `rubric`, `seed`, `files[{path, content}]`, `allowedPaths`, `testResults`. Saída: `criteria[{id, score, maxScore, justification, citations[{path, startLine, endLine}]}]`, `score` (0-40), `summary`, `investigationPoints[{path, startLine, endLine, topic}]`, `omittedFiles`, `usage`.
-  - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer}]`, `previousQuestions` (perguntas da tentativa anterior da defesa, para não repetir, DEF-12; vazio na 1ª), `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `usage`.
+  - `POST /v1/defense/question` - entrada: `track`, `locale`, `files`, `investigationPoints`, `history[{question, answer, anchor?, kind?, followUp?}]`, `previousQuestions` (perguntas da tentativa anterior da defesa, para não repetir, DEF-12; vazio na 1ª), `index`, `total`. Saída: `question`, `anchor{path, startLine, endLine, snippet}`, `kind`, `followUp`, `usage` (DEF-15, DEF-16).
   - `POST /v1/defense/evaluate` - entrada: `track`, `locale`, `files`, `turns[{index, question, anchor, answer}]`. A rubrica (descrições e pesos 25/25/20/15/15) fica no `ai`; o `backend` recebe os pesos no `maxScore` de cada critério. Saída: `criteria[{id, score, maxScore, justification, quotes[]}]`, `score` (0-100), `turnAssessments`, `usage`.
   - `usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsdMicros`, `model`.
   - `GET /healthz`.
@@ -292,6 +292,15 @@ Módulos, cada um com controller fino, serviço de aplicação (Prisma, Octokit,
 - **Testes:** um `FakeLLM` injetado devolve respostas fixas; os testes do `ai` não chamam a API real.
 - **Avaliação de qualidade antes da demo** (D2-Q5): `ai/evals/` com cerca de 10 soluções de exemplo por trilha vitrine, ordenadas de boa a ruim. Um script roda a revisão e a avaliação sobre elas e confere se a ordem das notas se mantém. Se o Haiku errar a ordem, `REVIEW_MODEL` passa para `claude-sonnet-5-5`.
 - **Dependencies**: SDK `anthropic`, FastAPI, Pydantic. Sem banco.
+
+### Tipos de pergunta e consistência da defesa (DEF-15..17)
+
+O `ai` não guarda estado, então o que ele precisa saber das perguntas anteriores vem no `history`, que a API monta dos turnos já gravados em `DefenseSession.turns`. As regras que dão para checar no código rodam no código; o que é julgamento (a resposta é vaga? contradiz o código?) fica com o modelo, e o código confere a coerência da saída. Saída que fere uma regra vira `LLM_INVALID_OUTPUT` (502), que a fila repete como as outras (REV-06).
+
+- **Tipo de cada pergunta (DEF-15).** `DefenseQuestionKind`: `TRACE` (rastrear a execução de um trecho para uma entrada dada), `EDGE_CASE` (contrafactual ou caso de borda), `DECISION` (decisão e alternativa descartada) e `OTHER`. O modelo devolve o `kind` de cada pergunta; a API grava no turno e o devolve no `history`. O `ai` calcula os tipos obrigatórios que ainda faltam (`TRACE`, `EDGE_CASE`, `DECISION` menos os que estão no `history`) e quantas perguntas restam contando a atual (`total - index + 1`). Quando as que restam não passam dos tipos que faltam, o prompt diz que a pergunta tem de ser de um deles, e o código recusa um `kind` fora da lista. Antes disso, o prompt só lista os tipos e os que faltam. No modo demo (`total` 3) as três perguntas saem uma de cada tipo. Turno gravado antes desta mudança, sem `kind`, conta como `OTHER`.
+- **Insistir uma vez (DEF-16).** O prompt manda, quando a última resposta não traz detalhe técnico concreto sobre o trecho citado (serviria para qualquer código), fazer a pergunta seguinte sobre o mesmo trecho, pedindo uma linha, um valor ou um caso, e marcar `followUp: true`. Resposta vazia por tempo esgotado (DEF-06) não é vaga: segue adiante. O código recusa `followUp: true` quando não há turno anterior, quando a resposta anterior está vazia, quando o turno anterior já era `followUp` (no máximo uma insistência por trecho) ou quando a âncora não cruza as linhas da âncora anterior no mesmo arquivo. O `history` passa a levar a `anchor` de cada turno para essa conferência. Quando a regra do DEF-15 obriga um tipo, a insistência também tem de ser desse tipo.
+- **Contradição com o código (DEF-17).** O schema interno da avaliação (o que o `ai` pede ao Claude, não o contrato HTTP, como no T48) ganha `contradictions[{turnIndex, quote, explanation}]`: respostas que descrevem algo que o código do SHA final não faz, ou que não reconhecem um trecho do próprio código. O prompt manda baixar `CODE_UNDERSTANDING` por elas e citá-las. O código recusa a saída quando o `quote` não está na resposta daquele `turnIndex`, quando há contradição e `CODE_UNDERSTANDING` está no peso máximo, ou quando os `quotes` de `CODE_UNDERSTANDING` não incluem cada `turnIndex` com contradição. As contradições não saem na resposta HTTP nem viram sinal de integridade (INT-03); aparecem na justificativa do critério, que já vai para o candidato e para a verificação.
+- **Compatibilidade.** No contrato, `kind` e `followUp` são obrigatórios na resposta e opcionais no `history`; a API antiga continua válida até a T100 gravar e enviar os campos. O `api.openapi.yaml` e o web não mudam.
 
 ### Teto de custo por tentativa
 
@@ -347,6 +356,7 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 - **Chave pública** em `GET /.well-known/skillproof-signing-key` (JWK), URL fixa (CERT-03). A chave privada fica no Key Vault.
 - **Verificação** (VER-01..13): a cada acesso a API recalcula o hash do payload guardado e confere a assinatura. Devolve o status (`certificateStatus`), o hash e as evidências: notas por etapa e por critério, testes por etapa (só nomes e resultado), perguntas, respostas e justificativas da defesa, linha do tempo. Nunca devolve questões da teoria nem sinais de integridade.
 - **Evidências próprias:** tudo o que a página mostra vem do banco (`TimelineEvent`, `StepSubmission`, `CodeReview`, `DefenseSession`). A página continua igual se o repositório for apagado (VER-13).
+- **Open Badges 3.0** (P3-02..06, AD-013): três rotas novas. `GET /v1/openbadges/issuer` devolve o `Profile` do Skillproof, e `GET /v1/openbadges/achievements/{track}` o `Achievement` da trilha; as duas são públicas e os `id` são as próprias URLs, montadas com `PUBLIC_API_URL`. `GET /v1/certificates/mine/openbadge` (sessão do dono) monta a `OpenBadgeCredential` a partir do certificado guardado (função pura em `certificates/domain/openbadge.ts`) e a assina em VC-JWT: cabeçalho `alg: EdDSA`, `typ: JWT` e `kid` com a URL da chave pública (CERT-03); `iss`, `jti`, `nbf` e `exp` espelham `issuer.id`, `id`, `validFrom` e `validUntil`. Devolve `{ jwt, credential }`. O sujeito é um `IdentityObject` com `identityHash` = `sha256$` + SHA-256 de e-mail + salt, e o salt vai na credencial. A `evidence` aponta para `<WEB_URL>/verify/<código>`. Sem `credentialStatus`. Certificado fora de `VALID` (`resolveCertificate()`) → `409 CERTIFICATE_NOT_EXPORTABLE`; sem certificado → `404 CERTIFICATE_NOT_FOUND`.
 - **PDF** (CERT-04): uma página, gerada pela API com `pdfkit`, no idioma do `Accept-Language`: nome, trilha, datas, nota final, nota de cada etapa, SHA final, código e QR code para `<WEB_URL>/verify/<código>`. As evidências completas ficam só na verificação, que mostra sempre o status atual.
 
 ### Idioma
@@ -360,13 +370,23 @@ Cada trilha tem um repositório-template no GitHub (fonte em `templates/<trilha>
 
 | | Normal | `DEMO_MODE=true` |
 | --- | --- | --- |
-| Questão da teoria | 3 min | 20 s |
-| Desafio | 1 h | 5 min |
-| Resposta da defesa | 4 min | 60 s |
+| Questões da teoria | 15 | 5 |
+| Questão da teoria | 3 min | sem limite (1 ano) |
+| Desafio | 1 h | sem limite (1 ano) |
+| Janela para iniciar a defesa | 24 h | sem limite (1 ano) |
+| Resposta da defesa | 4 min | sem limite (1 ano) |
 | Perguntas da defesa | 6 | 3 |
 | Carência | 3 dias | 0 |
 
 `GET /config` informa o modo; o web mostra o selo "Modo demo" em todas as telas (DEMO-02).
+
+Além dos tempos, o modo demo troca o desafio (DEMO-04): qualquer trilha usa `content/demo/` e o
+template `skillproof-template-demo` (soma, slug e estatísticas, sem LLM), escolhido por
+`loadChallengeContent(track, demoMode)`. O repositório do candidato ganha a issue "Desafio
+SkillProof" (`start.yml` e um workflow por etapa, `1-step.yml` a `3-step.yml`, que rodam depois do
+`grade.yml`; os textos ficam em `.github/steps/`), só como orientação: a nota segue vindo do run e
+do artefato (AD-003). O `README.md` leva à issue e o `.devcontainer` abre o Codespaces. A revisão e a defesa continuam no serviço `ai`, com o Claude real
+(DEMO-05), então o `ai` precisa da `ANTHROPIC_API_KEY`.
 
 ### Infraestrutura (AD-004)
 
@@ -633,6 +653,7 @@ model TimelineEvent {
 | Conta do GitHub já vinculada | 409 | "Esta conta do GitHub já está em uso" (GH-04) |
 | Transição de estado inválida | 409 `INVALID_TRANSITION`, nada muda | Tela atual recarregada |
 | Falha ao criar repositório ou webhook | `provisionStatus=FAILED`, prazo não inicia | Erro do GitHub + "Tentar de novo" (CHAL-06) |
+| Token do GitHub recusado (401) na criação | `provisionStatus=FAILED` com `GITHUB_TOKEN_REVOKED`, prazo não inicia | "Reconectar GitHub"; na volta do OAuth a criação é refeita sozinha (CHAL-06) |
 | Envio com arquivo fora da lista | `REJECTED_FILES`, etapa segue em andamento, não gasta tentativa | Lista de arquivos e comando para reverter (CHAL-10, CHAL-15) |
 | Pipeline rodando | `PENDING_PIPELINE`; reavaliado no `workflow_run` | "Aguardando pipeline" (CHAL-11) |
 | Sem run em 10 min | `PIPELINE_NOT_FOUND`, etapa em andamento | "Pipeline não encontrado para este commit" (CHAL-24) |
@@ -676,9 +697,11 @@ model TimelineEvent {
 | Uma tentativa ativa | Índice único parcial no Postgres | A regra ATT-02 vale mesmo com requisições simultâneas |
 | Segredo do webhook | Um segredo HMAC por repositório | Um repositório não forja evento de outro |
 | Assinatura | JCS (RFC 8785) + SHA-256 + Ed25519 | Payload estável byte a byte; verificação com a chave pública |
+| Open Badges 3.0 | VC-JWT (EdDSA) com a chave do certificado, sem `credentialStatus` | Reaproveita `node:crypto`/`jose` e a chave publicada; a prova Data Integrity pediria canonicalização RDF (AD-013) |
 | PDF | Gerado na API com `pdfkit` | Fica junto dos dados assinados; um só lugar decide o conteúdo |
 | Modelos de IA | Haiku 5.5 nas três funções, por variável de ambiente | Custo de centavos (D2-Q5); troca para Sonnet só na revisão, se o eval pedir |
 | Rubrica da defesa e base da revisão | No `ai` | São iguais para todas as trilhas; o critério da trilha vem do `content/` |
 | Grader | Opção A + dados gerados na hora | Decisão do ponto 4; fecha a fraude no resultado e reduz respostas fixas |
+| Tipos de pergunta e insistência na defesa | `kind` e `followUp` na saída da pergunta e no `history`, conferidos no código do `ai` | O `ai` não tem estado; a regra do mínimo e o limite de uma insistência ficam testáveis com o `FakeLLM` |
 
-> Decisões de projeto registradas em `docs/specs/STATE.md`: AD-004 (infraestrutura), AD-007 (isolamento) e AD-008 (o NestJS é o único dono do estado e os contratos vêm primeiro).
+> Decisões de projeto registradas em `docs/specs/STATE.md`: AD-004 (infraestrutura), AD-007 (isolamento) e AD-008 (o NestJS é o único dono do estado e os contratos vêm primeiro) e AD-013 (Open Badges 3.0).

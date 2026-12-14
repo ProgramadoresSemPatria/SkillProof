@@ -2,7 +2,7 @@
 # Publica templates/<trilha> como repositório-template público no GitHub (AD-009).
 #
 # Uso: templates/publish.sh <trilha> [dono]
-#   trilha: ai-engineer, full-stack ou data-engineer
+#   trilha: ai-engineer, full-stack, data-engineer ou demo (desafio do DEMO_MODE)
 #   dono:   conta ou organização do GitHub; padrão, a conta logada no gh
 #
 # Publica só os arquivos versionados da pasta no HEAD (git archive): as soluções e os
@@ -13,7 +13,7 @@ set -euo pipefail
 
 trilha="${1:?uso: templates/publish.sh <trilha> [dono]}"
 case "$trilha" in
-  ai-engineer | full-stack | data-engineer) ;;
+  ai-engineer | full-stack | data-engineer | demo) ;;
   *) echo "trilha desconhecida: $trilha" >&2; exit 1 ;;
 esac
 

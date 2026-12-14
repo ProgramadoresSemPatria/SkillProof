@@ -1,17 +1,19 @@
 import 'reflect-metadata';
 import cookieParser from 'cookie-parser';
 import { RequestMethod } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import type { AppConfig } from './config/config';
-import { APP_CONFIG } from './config/config.module';
-import { ProblemDetailsFilter } from './common/problem-details.filter';
+import type { AppConfig } from './infra/config/config';
+import { APP_CONFIG } from './infra/config/config.module';
+import { ProblemDetailsFilter } from './common/filters/problem-details.filter';
 import { officialContract } from './common/openapi-contract';
-import { swaggerSubmitMethods } from './config/domain/swagger-read-only';
+import { securityHeaders } from './common/security-headers';
+import { swaggerSubmitMethods } from './infra/config/domain/swagger-read-only';
 
 export async function createApp() {
-  const app = await NestFactory.create(AppModule, { rawBody: true }); // o HMAC do webhook é sobre o corpo cru
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true }); // o HMAC do webhook é sobre o corpo cru
   // A chave pública (CERT-03) e o webhook do GitHub ficam em URLs fixas, fora do /v1.
   app.setGlobalPrefix('v1', {
     exclude: [
@@ -20,9 +22,12 @@ export async function createApp() {
     ],
   });
   app.use(cookieParser());
+  app.use(securityHeaders);
   app.useGlobalFilters(new ProblemDetailsFilter());
 
   const config = app.get<AppConfig>(APP_CONFIG);
+  // Sem isto, atrás de um proxy todo mundo tem o IP do proxy e o limite de login/cadastro (por IP) vale para todos juntos.
+  if (config.trustProxy > 0) app.set('trust proxy', config.trustProxy);
   // CORS só importa quando o navegador chama o backend diretamente; a chamada
   // servidor-a-servidor do Next.js (rewrites via API_URL) não passa por CORS.
   app.enableCors({ origin: config.frontendOrigin, credentials: true });

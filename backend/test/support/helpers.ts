@@ -4,7 +4,7 @@ import { getStorageToken } from '@nestjs/throttler';
 import nock from 'nock';
 import request from 'supertest';
 import { vi } from 'vitest';
-import { CHALLENGE_CODE_SOURCE, type ChallengeCodeSource, type RepoRef } from '../../src/review/challenge-code-source';
+import { CHALLENGE_CODE_SOURCE, type ChallengeCodeSource, type RepoRef } from '../../src/features/review/sources/challenge-code-source';
 
 export const AI_URL = 'http://ai.test';
 
@@ -93,9 +93,15 @@ export function nockAi() {
 
 export const FINAL_SHA = 'a3f9c21e0b7d4c1f9a2e5b8c3d6f0a1b2c3d4e5f';
 
-export const questionResponse = (index: number, costUsdMicros = 1_000) => ({
+export const questionResponse = (
+  index: number,
+  costUsdMicros = 1_000,
+  { kind = 'OTHER', followUp = false }: { kind?: 'TRACE' | 'EDGE_CASE' | 'DECISION' | 'OTHER'; followUp?: boolean } = {},
+) => ({
   question: `Pergunta ${index} sobre o código?`,
   anchor: { path: 'src/retriever.py', startLine: 40, endLine: 43, snippet: 'def retrieve(query, k=4):' },
+  kind,
+  followUp,
   usage: usage(costUsdMicros),
 });
 
@@ -213,6 +219,7 @@ export function storedEvaluation(scores: [number, number, number, number, number
  */
 export async function signupSession(app: INestApplication, body: { name: string; email: string; password: string }) {
   const server = app.getHttpServer();
+  app.get(getStorageToken()).onApplicationShutdown();
   const created = await request(server).post('/v1/auth/signup').send(body);
   if (created.status !== 201) {
     throw new Error(`signup falhou: ${created.status} ${JSON.stringify(created.body)}`);

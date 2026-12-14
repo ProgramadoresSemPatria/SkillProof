@@ -1,11 +1,352 @@
 {
   "Home": {
-    "title": "A certificate that shows the work, not just the score.",
-    "lead": "Theory, a coding challenge in your own GitHub and a technical defense with AI about what you wrote. Whoever checks the certificate sees the commit, the tests and the answers.",
+    "meta": {
+      "title": "SkillProof · Technical certification you have to defend",
+      "description": "Theory, a coding challenge in your GitHub and a technical defense about what you wrote. Ed25519-signed certificate, verifiable without signing in."
+    },
+    "nav": {
+      "label": "Main",
+      "how": "How it works",
+      "scoring": "Scoring",
+      "companies": "For companies",
+      "tracks": "Tracks",
+      "faq": "FAQ"
+    },
     "actions": {
-      "signup": "Create account",
+      "start": "Start certification",
       "login": "Sign in",
       "verify": "Verify a certificate"
+    },
+    "hero": {
+      "title": "A certificate you have to <em>defend</em>.",
+      "lead": "Technical certification for Full Stack, AI and Data Engineers: theory, a coding challenge in your own GitHub and a technical interview about the lines you wrote. Whoever passes gets a signed certificate that any company can check without signing in."
+    },
+    "heroFrame": {
+      "title": "Technical defense · AI Engineer",
+      "counter": "Question {current} of {total}",
+      "question": "In <code>retriever.py</code>, lines 42 to 47, you filter chunks with a fixed similarity cutoff of 0.25. What happens with short questions, and how would you tune that cutoff?",
+      "answer": "Short questions produce embeddings with lower scores, so the cutoff drops useful context. I would replace the fixed value with a per-query percentile…",
+      "codeComment": "fixed similarity cutoff",
+      "remaining": "{time} left",
+      "exampleLabel": "Defense example.",
+      "explainer": "The AI reads the code you delivered and asks about it; you answer in writing.",
+      "asker": "The AI asks",
+      "snippet": "A snippet from your repository, quoted in the question",
+      "you": "You answer"
+    },
+    "stats": {
+      "label": "The certification in numbers",
+      "stages": {
+        "value": "3",
+        "label": "stages in sequence: theory, code and defense"
+      },
+      "challenge": {
+        "value": "{duration}",
+        "label": "of coding challenge, in a repository of yours"
+      },
+      "challengeUnlimited": {
+        "value": "∞",
+        "label": "no time limit on the coding challenge, in a repository of yours"
+      },
+      "questions": {
+        "value": "{count}",
+        "label": "questions about your own code"
+      },
+      "validity": {
+        "value": "2 years",
+        "label": "of validity, with an Ed25519 signature"
+      }
+    },
+    "problem": {
+      "label": "The problem",
+      "statement": "Today AI writes working code for anyone.",
+      "statementMuted": "A certificate is only worth something if it shows that you understand, justify and can evolve what you shipped.",
+      "points": {
+        "ai": {
+          "title": "AI is not forbidden",
+          "body": "In the coding challenge, use the tools you would use at work, AI included. The assessment measures something else."
+        },
+        "defense": {
+          "title": "The defense decides",
+          "body": "The questions cite file and line from your repository. Whoever cannot explain their own code does not pass."
+        },
+        "score": {
+          "title": "The score does not come from you",
+          "body": "Test results are read straight from GitHub. No screen accepts a score sent by the candidate."
+        }
+      }
+    },
+    "how": {
+      "label": "How it works",
+      "title": "Three stages, one at a time. Each with its own clock.",
+      "weight": "{percent}% of the final score",
+      "theory": {
+        "title": "Theory",
+        "body": "{count} scenario questions, drawn from a bank of 40 or more. One at a time, with shuffled options.",
+        "bullets": {
+          "time": "{duration} per question, no going back",
+          "key": "The answer key never reaches the browser",
+          "reload": "Reloading the page does not give time back"
+        }
+      },
+      "challenge": {
+        "title": "Coding challenge",
+        "body": "A public repository is created in your GitHub account from a template. You solve {steps} steps in {duration}, with the editor and tools you prefer.",
+        "bullets": {
+          "grade": "Tests run on GitHub Actions and the score is read through the API",
+          "files": "Each step has a list of files that may change",
+          "seed": "Test data comes from your attempt's seed"
+        }
+      },
+      "defense": {
+        "title": "Technical defense",
+        "body": "A text interview about the code you delivered. The AI reviews the final commit and asks about your decisions, citing file and lines.",
+        "bullets": {
+          "time": "{count} questions, {duration} per answer",
+          "paste": "Pasting is disabled during the defense",
+          "content": "It grades technical content, not fluency"
+        }
+      }
+    },
+    "theoryFrame": {
+      "title": "Theory · {count} questions",
+      "counter": "Question {current} of {total} · scenario",
+      "question": "Your RAG chatbot answers confidently, but cites the wrong documents in 1 out of 5 answers. What is the first step?",
+      "options": {
+        "a": "Increase the chunk size until the whole document fits",
+        "b": "Measure the retriever's recall on a labeled set before touching the prompt",
+        "c": "Switch to a larger model and keep the pipeline"
+      }
+    },
+    "challengeFrame": {
+      "title": "Coding challenge · {duration}",
+      "tag": "score via GitHub API",
+      "steps": {
+        "one": "Step 1 · document retrieval",
+        "two": "Step 2 · answer with citations",
+        "three": "Step 3 · refusal and retry"
+      },
+      "running": "running tests…",
+      "passed": "Step completed",
+      "refused": "Submission refused: <file>tests/test_eval.py</file> is outside the step's allowed list."
+    },
+    "defenseFrame": {
+      "title": "Defense evaluation",
+      "tag": "5-criteria rubric",
+      "criteria": {
+        "understanding": "Understanding of your own code",
+        "justification": "Justification of decisions",
+        "concepts": "Command of concepts",
+        "problems": "Spotting problems",
+        "improvements": "Proposing improvements"
+      }
+    },
+    "scoring": {
+      "label": "Scoring",
+      "title": "Clear rules, published before you start.",
+      "lead": "To pass, the final score must be {finalMinimum} or more and no stage can fall below {stageMinimum}.",
+      "parts": {
+        "theory": {
+          "name": "Theory",
+          "detail": "{count} scenario questions"
+        },
+        "challenge": {
+          "name": "Coding challenge",
+          "detail": "60 pts from GitHub tests + 40 pts from code review"
+        },
+        "defense": {
+          "name": "Technical defense",
+          "detail": "{count} answers about your repository"
+        }
+      },
+      "rules": {
+        "chances": {
+          "title": "{tries} chances per stage",
+          "body": "Below {stageMinimum} in a stage, you retake it once; a second failure ends the attempt. A final score below {finalMinimum} ends it too."
+        },
+        "grace": {
+          "title": "{duration} cooldown",
+          "body": "After a failed attempt, it applies to every role.",
+          "titleNone": "No cooldown",
+          "bodyNone": "In demo mode, a failed attempt does not block starting another."
+        },
+        "server": {
+          "title": "Deadlines counted on the server",
+          "body": "Time runs on the server, so closing the tab does not stop the clock."
+        },
+        "failure": {
+          "title": "A technical failure costs you no points",
+          "body": "If the AI or GitHub go down during analysis or the defense, the attempt pauses with its deadlines frozen."
+        }
+      }
+    },
+    "integrity": {
+      "label": "Integrity",
+      "title": "Designed for people who try to cheat.",
+      "lead": "Every known shortcut has a barrier. Suspicious signals go to human review and never change the score.",
+      "columns": {
+        "attempt": "Attempt",
+        "barrier": "What stops it"
+      },
+      "rows": {
+        "forge": {
+          "attempt": "Forging the test results",
+          "barrier": "The score is read from the GitHub run, anchored to the commit. Code and tests run in separate containers."
+        },
+        "tamper": {
+          "attempt": "Changing the tests or the pipeline",
+          "barrier": "Each step accepts only a list of files. A submission that touches any other file is refused."
+        },
+        "hardcode": {
+          "attempt": "Hardcoding the answer",
+          "barrier": "Test data comes from your attempt's seed and changes on every run."
+        },
+        "understand": {
+          "attempt": "Shipping code you do not understand",
+          "barrier": "The defense asks about your own code and grades the technical content of the answer."
+        },
+        "copy": {
+          "attempt": "Cheating on theory",
+          "barrier": "Short time per question, no copying or selecting the question, and tab switches logged for human review."
+        },
+        "certificate": {
+          "attempt": "Forging the certificate",
+          "barrier": "The content is signed with Ed25519 and the public key lives at a fixed address."
+        }
+      }
+    },
+    "companies": {
+      "label": "For companies",
+      "title": "From QR code to verdict in seconds.",
+      "lead": "Recruiters do not need to take anyone's word for it. The public page shows what the certificate proves and how the score was built.",
+      "points": {
+        "link": {
+          "title": "Link or QR code",
+          "body": "Opens straight away, no account and no sign-up."
+        },
+        "signature": {
+          "title": "Signature checked on the spot",
+          "body": "The status shows at the top: valid, expired, revoked or invalid signature."
+        },
+        "evidence": {
+          "title": "The evidence alongside",
+          "body": "Scores per stage, GitHub tests, defense questions and the attempt's timeline, for valid or expired certificates."
+        }
+      }
+    },
+    "verifyFrame": {
+      "title": "Public verification · no sign-in",
+      "valid": "Valid certificate",
+      "rows": {
+        "holder": "Professional",
+        "role": "Role",
+        "final": "Final score",
+        "stages": "Theory · Challenge · Defense",
+        "tests": "GitHub tests",
+        "validity": "Valid until"
+      },
+      "values": {
+        "tests": "60 of 60 points (3 of 3 steps)",
+        "validity": "12/12/2028"
+      },
+      "chips": {
+        "repo": "View repository",
+        "questions": "Defense questions",
+        "timeline": "Timeline"
+      }
+    },
+    "tracks": {
+      "label": "Tracks",
+      "title": "One role per person. Pick yours.",
+      "lead": "Once certified in a role, you cannot start another track. The point is to prove depth, not to collect badges.",
+      "role": "role",
+      "featured": "Featured track",
+      "cta": "Create account",
+      "topics": {
+        "ai": {
+          "rag": "RAG",
+          "evals": "Model evaluation",
+          "prompting": "Prompting",
+          "embeddings": "Embeddings",
+          "python": "Python"
+        },
+        "fullStack": {
+          "typescript": "TypeScript",
+          "node": "Node.js",
+          "apis": "REST APIs",
+          "validation": "Validation",
+          "tests": "Testing"
+        },
+        "data": {
+          "sql": "Advanced SQL",
+          "etl": "ETL / ELT",
+          "modeling": "Modeling",
+          "reprocessing": "Idempotent reprocessing",
+          "quality": "Quality"
+        }
+      }
+    },
+    "faq": {
+      "label": "FAQ",
+      "title": "What people ask before they start.",
+      "items": {
+        "github": {
+          "q": "Do I need GitHub?",
+          "a": "Only for the coding challenge. The platform creates a repository of yours from a template, and the score comes from the tests that run on it. Theory and defense do not use GitHub."
+        },
+        "ai": {
+          "q": "Can I use AI in the challenge?",
+          "a": "Yes, use the tools you would use at work. What the evaluation measures is whether you understand what you delivered: the defense asks about your own code."
+        },
+        "score": {
+          "q": "How is the score calculated?",
+          "a": "Theory {theory}%, coding challenge {challenge}% and defense {defense}%. To pass, the final score must be {finalMinimum} or more and no stage can fall below {stageMinimum}."
+        },
+        "retry": {
+          "q": "What if I fail a stage?",
+          "a": "Below {stageMinimum} in a stage, you retake it once; a second failure ends the attempt."
+        },
+        "verify": {
+          "q": "How do companies verify it?",
+          "a": "With the certificate code, on the public verification page. The certificate is signed with Ed25519 and is valid for 2 years."
+        },
+        "oneRole": {
+          "q": "Can I take another track?",
+          "a": "No. It is one role per person: the point is to prove depth, not to collect badges."
+        }
+      },
+      "list": "Frequently asked questions about the certification",
+      "previous": "Previous question",
+      "next": "Next question",
+      "close": "Close"
+    },
+    "cta": {
+      "title": "Show what you <em>built</em>.<br></br>And explain why.",
+      "lead": "Create your account, pick a track and start with theory. GitHub only comes in at the coding challenge."
+    },
+    "footer": {
+      "tagline": "Technical certification with evidence anyone can check.",
+      "product": "Product",
+      "account": "Account",
+      "signup": "Create account",
+      "copyright": "© {year} SkillProof",
+      "motto": "Made for people who can explain their own code.",
+      "navLabel": "Footer",
+      "top": "Back to top"
+    },
+    "duration": {
+      "long": {
+        "days": "{count, plural, one {# day} other {# days}}",
+        "hours": "{count, plural, one {# hour} other {# hours}}",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}",
+        "seconds": "{count, plural, one {# second} other {# seconds}}"
+      },
+      "short": {
+        "days": "{count} d",
+        "hours": "{count} h",
+        "minutes": "{count} min",
+        "seconds": "{count} s"
+      }
     }
   },
   "Demo": {
@@ -118,6 +459,9 @@
       "retry": "Try again"
     }
   },
+  "Theme": {
+    "toggle": "Dark mode"
+  },
   "Shell": {
     "navLabel": "Main navigation",
     "home": "Home",
@@ -228,7 +572,18 @@
     },
     "hint": "Each stage allows one retry. Failing the same stage twice opens a waiting period.",
     "start": "Start with theory",
-    "startError": "We couldn't start the track. Please try again."
+    "startError": "We couldn't start the track. Please try again.",
+    "blocked": {
+      "ATTEMPT_ACTIVE": "You already have the {track} certification in progress. You can choose again once it ends.",
+      "COOLDOWN": "You can start a new attempt on {date}.",
+      "CERTIFIED": "You already hold the {track} certificate. Once issued, the track is final.",
+      "generic": "You cannot start a new attempt right now.",
+      "cta": "Go to home",
+      "tags": {
+        "active": "In progress",
+        "certified": "Certified"
+      }
+    }
   },
   "Theory": {
     "eyebrow": "Theory assessment",
@@ -259,11 +614,6 @@
     "result": {
       "title": "Theory result",
       "scoreOf": "out of 100",
-      "badge": {
-        "PASSED": "Theory completed",
-        "RETRY_AVAILABLE": "Below the minimum",
-        "FAILED": "Attempt ended"
-      },
       "headline": {
         "PASSED": "{correct} of {total} questions correct.",
         "below": "You scored {score} on the theory. The minimum is {min}."
@@ -283,10 +633,6 @@
         "tries": "Tries at this stage",
         "triesValue": "{tryNumber} of {maxTries}",
         "minimum": "Minimum score"
-      },
-      "privacy": {
-        "title": "Questions and answer key are not shown.",
-        "body": "That keeps the question bank valid for the next try. On public verification, only the theory score appears."
       }
     }
   },
@@ -298,7 +644,8 @@
     "github": {
       "connected": "GitHub connected.",
       "error": "We couldn't connect to GitHub. Try again from the track selection.",
-      "errorInUse": "This GitHub account is already in use."
+      "errorInUse": "This GitHub account is already in use.",
+      "opensInNewTab": "Opens in a new tab."
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",
@@ -310,6 +657,11 @@
       "CHALLENGE": "code challenge",
       "DEFENSE": "technical defense"
     },
+    "stageTitles": {
+      "THEORY": "Theory assessment",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Technical defense"
+    },
     "none": {
       "badge": "No attempt",
       "title": "Hi, {name}. Pick a track to get started.",
@@ -319,9 +671,12 @@
     "active": {
       "badge": "In progress",
       "startedAt": "Started on {date}",
-      "title": "Hi, {name}. Your {track} certification is at the {stage}.",
-      "titleStep": "Hi, {name}. Your {track} certification is at step {current} of {total} of the {stage}.",
+      "title": "Hi, {name}. Your <hl>{track}</hl> certification is at the {stage}.",
+      "titleStep": "Hi, {name}. Your <hl>{track}</hl> certification is at step {current} of {total} of the {stage}.",
       "timeLeft": "Time left",
+      "stageStep": "{stage} · Step {current} of {total}",
+      "pushTests": "{passed} of {total} tests passing on the last push",
+      "pushRunning": "Last push tests running",
       "cta": "Continue {stage}",
       "ctaRetry": "Redo {stage}",
       "retryNotice": "Your 1st try in this stage did not reach the minimum. You have one more.",
@@ -331,6 +686,7 @@
       "tries": "{current} of {max}",
       "triesHint": "Failing the same stage twice starts a waiting period before a new attempt.",
       "repoTitle": "Repository",
+      "repoEmpty": "Created in your GitHub when you start the code challenge.",
       "openRepo": "Open on GitHub"
     },
     "cooldown": {
@@ -572,6 +928,8 @@
       "creating": "Creating the repository on your GitHub account…",
       "creatingHint": "The 1-hour deadline only starts once the repository and the webhook are ready.",
       "failedBody": "The deadline did not start and this try was not spent. GitHub answered:",
+      "revokedBody": "GitHub no longer accepts your account's authorization. Reconnect GitHub to create the repository. The deadline did not start and this try was not spent.",
+      "reconnect": "Reconnect GitHub",
       "retry": "Try again",
       "actionError": "Could not try again. Please retry."
     },
@@ -604,6 +962,8 @@
     "steps": {
       "eyebrow": "Code challenge",
       "title": "Step {current} of {total}",
+      "projectLabel": "About the challenge",
+      "objectiveLabel": "Step goal",
       "timeLabel": "Time left",
       "variant": "Variant {variant}",
       "openRepo": "Open on GitHub",
@@ -794,7 +1154,7 @@
       "copied": "Link copied",
       "copyError": "Could not copy the link.",
       "openPublic": "Open public page",
-      "linkedin": "LinkedIn · coming soon",
+      "linkedin": "Add to LinkedIn",
       "status": "Status"
     },
     "status": {

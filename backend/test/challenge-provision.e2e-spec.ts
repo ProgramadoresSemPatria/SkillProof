@@ -4,8 +4,8 @@ import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app';
-import { timing } from '../src/config/domain/timing';
-import { decryptToken } from '../src/github/token-crypto';
+import { timing } from '../src/common/domain/timing';
+import { decryptToken } from '../src/features/github/token-crypto';
 import { resetDb, waitFor, signupSession } from './support/helpers';
 import { BASE_SHA_TEMPLATE, CONFIG_COMMIT, encryptedGhToken, mockProvision, tokenKey } from './support/github-mocks';
 
@@ -155,9 +155,14 @@ describe('T37 provisionar o desafio', () => {
     expect(offset).toBeLessThan(expected + 20_000);
     expect(await prisma.timelineEvent.count({ where: { attemptId, kind: 'REPO_CREATED' } })).toBe(1);
     // O fim do prazo também é agendado, com a versão gravada na execução (CHAL-17).
-    const [job] = await prisma.$queryRaw<{ start_after: Date; data: { version: number } }[]>`select start_after, data from pgboss.job where name = 'deadline.challenge' and data->>'runId' = ${ready.id}`;
-    expect(job!.start_after).toEqual(ready.deadlineAt);
-    expect(job!.data.version).toBe(ready.deadlineVersion);
+    // O job é enviado depois de gravar READY (provision.job.ts), então espera ele aparecer em vez de ler uma vez só.
+    const job = await vi.waitFor(async () => {
+      const [found] = await prisma.$queryRaw<{ start_after: Date; data: { version: number } }[]>`select start_after, data from pgboss.job where name = 'deadline.challenge' and data->>'runId' = ${ready.id}`;
+      expect(found).toBeDefined();
+      return found!;
+    }, { timeout: 5_000, interval: 100 });
+    expect(job.start_after).toEqual(ready.deadlineAt);
+    expect(job.data.version).toBe(ready.deadlineVersion);
   });
 
   it('CHAL-06 webhook recusado pelo GitHub: sem prazo, com o erro, e "tentar de novo" continua sem recriar o repositório', async () => {
@@ -199,6 +204,22 @@ describe('T37 provisionar o desafio', () => {
     expect(failed.provisionError).toBe('GITHUB_UNAVAILABLE: Service Unavailable');
     expect(failed.deadlineAt).toBeNull();
     expect(failed.repoName).toBeNull();
+  });
+
+  it('CHAL-06 token recusado pelo GitHub (401): falha sem repetir o job, com GITHUB_TOKEN_REVOKED para o candidato reconectar', async () => {
+    await connectGithub();
+    const scope = nock('https://api.github.com').post('/repos/matheuscostabeber/skillproof-template-ai-engineer/generate').once().reply(401, { message: 'Bad credentials' });
+
+    await start();
+    const failed = await until('FAILED');
+
+    expect(failed.provisionError).toBe('GITHUB_TOKEN_REVOKED: Bad credentials');
+    expect(failed.deadlineAt).toBeNull();
+    expect(scope.isDone()).toBe(true);
+    expect(await prisma.adminAlert.count()).toBe(0);
+
+    const state = await request(app.getHttpServer()).get('/v1/attempts/current/challenge').set('Cookie', cookie);
+    expect(state.body).toMatchObject({ status: 'PROVISION_FAILED', provisionError: { code: 'GITHUB_TOKEN_REVOKED', message: 'Bad credentials' } });
   });
 
   it('CHAL-02 a branch do repo novo ainda não existe (404): o job é repetido e a provisão termina READY, sem pausar a tentativa', async () => {

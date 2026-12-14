@@ -1,8 +1,8 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { unwrapAi } from '../src/ai-client/call';
-import { createAiClient } from '../src/ai-client/client';
+import { unwrapAi } from '../src/infra/ai-client/call';
+import { createAiClient } from '../src/infra/ai-client/client';
 
 describe('REV-06 chamada ao ai com prazo', () => {
   let server: Server;

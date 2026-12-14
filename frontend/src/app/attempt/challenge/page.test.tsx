@@ -30,6 +30,7 @@ const REPO = {
 const STEP_1_DONE: ChallengeStep = {
   number: 1,
   title: 'Busca nos documentos',
+  objective: 'Ao final desta etapa, o assistente indexa os documentos e devolve os trechos mais parecidos.',
   instructions: 'Implemente `retrieve()` para devolver os trechos mais relevantes.',
   allowedFiles: ['src/retriever.py', 'src/index.py', 'tests/test_mine_*.py'],
   state: 'DONE',
@@ -41,6 +42,7 @@ const STEP_1_DONE: ChallengeStep = {
 const STEP_2: ChallengeStep = {
   number: 2,
   title: 'Resposta com citações',
+  objective: 'Ao final desta etapa, o assistente gera a resposta citando o id de cada trecho usado.',
   instructions: 'Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.',
   allowedFiles: ['src/answer.py', 'src/schema.py', 'tests/test_mine_*.py'],
   state: 'IN_PROGRESS',
@@ -52,6 +54,7 @@ const STEP_2: ChallengeStep = {
 const STEP_3_LOCKED: ChallengeStep = {
   number: 3,
   title: 'Recusa e nova tentativa',
+  objective: 'Ao final desta etapa, o assistente recusa quando nenhum trecho passa do limiar.',
   instructions: 'Recuse quando não houver trecho acima do limiar.',
   allowedFiles: ['src/answer.py', 'src/guard.py', 'tests/test_mine_*.py'],
   state: 'LOCKED',
@@ -95,6 +98,7 @@ const IN_PROGRESS_BASE: ChallengeState = {
   deadlineAt: '2026-12-12T15:36:00Z',
   provisionError: null,
   currentStep: 2,
+  statement: 'Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas:\n1. Busca nos documentos.\n2. Resposta com citações.',
   steps: [STEP_1_DONE, STEP_2, STEP_3_LOCKED],
   lastPush: LAST_PUSH_4_DE_7,
   closed: null,
@@ -134,6 +138,10 @@ const DESAFIO_ERRO_REPO: ChallengeState = {
     message: 'Repository creation failed: name already exists on this account',
   },
   serverTime: '2026-12-12T14:35:55Z',
+};
+const DESAFIO_TOKEN_REVOGADO: ChallengeState = {
+  ...DESAFIO_ERRO_REPO,
+  provisionError: { code: 'GITHUB_TOKEN_REVOKED', message: 'Bad credentials - https://docs.github.com/rest' },
 };
 const CODE_CHALLENGE: ChallengeState = IN_PROGRESS_BASE;
 
@@ -380,6 +388,35 @@ describe('tela do code challenge', () => {
     expect(calls('POST')).toEqual(['/retry-provision']);
   });
 
+  it('CHAL-06 token recusado pelo GitHub troca "Tentar de novo" por "Reconectar GitHub", que volta para esta tela', async () => {
+    serve(DESAFIO_TOKEN_REVOGADO);
+    await renderChallenge();
+
+    expect(
+      await screen.findByText(/O GitHub não aceita mais a autorização da sua conta\. Reconecte o GitHub/),
+    ).toBeInTheDocument();
+    const reconnect = screen.getByRole('link', { name: 'Reconectar GitHub' });
+    expect(reconnect).toHaveAttribute('href', '/api/v1/github/connect?returnTo=%2Fattempt%2Fchallenge');
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument();
+  });
+
+  it('CHAL-06 de volta do GitHub reconectado, a criação do repositório é refeita sem outro clique', async () => {
+    window.history.replaceState(null, '', '/attempt/challenge?github=connected');
+    serve(DESAFIO_TOKEN_REVOGADO, { '/retry-provision': () => Response.json(DESAFIO_CRIANDO_REPO, { status: 202 }) });
+    await renderChallenge({ github: 'connected' });
+
+    expect(await screen.findByText('Criando o repositório na sua conta do GitHub…')).toBeInTheDocument();
+    expect(calls('POST')).toEqual(['/retry-provision']);
+  });
+
+  it('CHAL-06 sem voltar do GitHub, o token recusado não refaz a criação sozinho', async () => {
+    serve(DESAFIO_TOKEN_REVOGADO);
+    await renderChallenge();
+
+    await screen.findByRole('link', { name: 'Reconectar GitHub' });
+    expect(calls('POST')).toEqual([]);
+  });
+
   it('erro ao iniciar o desafio mostra a mensagem do termo em toast, e não a chave da tradução', async () => {
     serve(DESAFIO_TERMO, { '/start': () => problem(500, 'INTERNAL') });
     await renderChallenge();
@@ -479,6 +516,18 @@ describe('tela do code challenge', () => {
     expect(screen.getByText('Bloqueada')).toBeInTheDocument();
     expect(screen.getByText('src/answer.py')).toBeInTheDocument();
     expect(screen.getByText('4 de 7 passando')).toBeInTheDocument();
+    expect(screen.getByText('Objetivo da etapa')).toBeInTheDocument();
+    expect(screen.getByText(STEP_2.objective)).toBeInTheDocument();
+    expect(screen.getByText('Sobre o desafio')).toBeInTheDocument();
+    expect(screen.getByText(/Construa um assistente de perguntas/)).toBeInTheDocument();
+  });
+
+  it('uma API sem o enunciado do projeto (versão antiga) não derruba a tela das etapas', async () => {
+    serve({ ...CODE_CHALLENGE, statement: undefined } as unknown as ChallengeState);
+    await renderChallenge();
+
+    expect(await screen.findByRole('heading', { name: 'Etapa 2 de 3' })).toBeInTheDocument();
+    expect(screen.queryByText('Sobre o desafio')).not.toBeInTheDocument();
   });
 
   it('CHAL-10 envio recusado lista os arquivos proibidos e o comando para desfazer', async () => {

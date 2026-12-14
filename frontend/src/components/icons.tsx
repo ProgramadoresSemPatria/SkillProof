@@ -7,7 +7,7 @@ const ICON_PROPS = {
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: 'currentColor',
-  strokeWidth: 2,
+  strokeWidth: 1.75,
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
   'aria-hidden': true,
@@ -49,14 +49,6 @@ export function CloseIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
-export function LogoutIcon({ className = 'size-5' }: { className?: string }) {
-  return (
-    <svg {...ICON_PROPS} className={className}>
-      <path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" />
-    </svg>
-  );
-}
-
 export function AlertCircleIcon({ className = 'size-[18px]' }: { className?: string }) {
   return (
     <svg {...ICON_PROPS} className={className}>
@@ -72,6 +64,23 @@ export function CheckCircleIcon({ className = 'size-[18px]' }: { className?: str
     <svg {...ICON_PROPS} className={className}>
       <circle cx="12" cy="12" r="9" />
       <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+    </svg>
+  );
+}
+
+export function AwardIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className}>
+      <circle cx="12" cy="9" r="5" />
+      <path d="m9 13.5-1.5 7L12 18l4.5 2.5-1.5-7" />
+    </svg>
+  );
+}
+
+export function MoonIcon({ className = 'size-4' }: { className?: string }) {
+  return (
+    <svg {...ICON_PROPS} className={className}>
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
     </svg>
   );
 }

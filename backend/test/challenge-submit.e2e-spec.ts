@@ -3,10 +3,10 @@ import { PrismaClient } from '@prisma/client';
 import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EvaluateStepJob } from '../src/challenge/evaluate-step.job';
+import { EvaluateStepJob } from '../src/features/challenge/jobs/evaluate-step.job';
 import { createApp } from '../src/create-app';
-import { GithubService } from '../src/github/github.service';
-import { loadChallengeContent } from '../src/review/challenge-content';
+import { GithubService } from '../src/features/github/services/github.service';
+import { loadChallengeContent } from '../src/features/review/sources/challenge-content';
 import { encryptedGhToken, mockEvaluation } from './support/github-mocks';
 import { resetDb, waitFor, signupSession } from './support/helpers';
 

@@ -60,6 +60,9 @@ steps:
     title:
       pt: Busca nos documentos
       en: Document retrieval
+    objective:
+      pt: Ao final desta etapa, o assistente indexa os documentos e, para cada pergunta, devolve os trechos mais parecidos, acima de um limiar de score.
+      en: By the end of this step, the assistant indexes the documents and, for each question, returns the most similar chunks, above a score threshold.
     instructions:
       pt: |
         Implemente `VectorIndex` em `src/index.py` e `retrieve()` em `src/retriever.py`.
@@ -90,6 +93,9 @@ steps:
     title:
       pt: Resposta com citações
       en: Answer with citations
+    objective:
+      pt: Ao final desta etapa, o assistente usa os trechos recuperados na etapa 1 para gerar a resposta com o modelo, cita o id de cada trecho usado e valida a saída contra um schema.
+      en: By the end of this step, the assistant uses the chunks retrieved in step 1 to generate the answer with the model, cites the id of each chunk it used and validates the output against a schema.
     instructions:
       pt: |
         Gere a resposta a partir dos trechos recuperados, em `src/answer.py`, e valide a saída do
@@ -125,6 +131,9 @@ steps:
     title:
       pt: Recusa e nova tentativa
       en: Refusal and retry
+    objective:
+      pt: Ao final desta etapa, o assistente protege a resposta da etapa 2, recusando sem chamar o modelo quando nenhum trecho da etapa 1 passa do limiar e repetindo a chamada, até um limite, quando o modelo devolve um JSON inválido.
+      en: By the end of this step, the assistant guards the step 2 answer by refusing without calling the model when no chunk from step 1 clears the threshold and retrying the call, up to a limit, when the model returns invalid JSON.
     instructions:
       pt: |
         - Sem trecho acima do limiar, não chame o modelo. Devolva `{{answerField}}` =

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { stringify } from 'yaml';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ContentError, syncContent } from '../src/content/sync';
+import { ContentError, syncContent } from '../src/infra/content/sync';
 
 // Conteúdo de teste gerado aqui: o `content/` real é de outro dono (T65, T67, T69).
 const question = (n: number) => ({
@@ -16,6 +16,7 @@ const question = (n: number) => ({
 
 const step = (n: number) => ({
   title: { pt: `Etapa ${n}`, en: `Step ${n}` },
+  objective: { pt: 'Objetivo', en: 'Goal' },
   instructions: { pt: 'Faça', en: 'Do it' },
   allowedFiles: [`src/step${n}.py`],
   tests: [`test_step${n}`],
@@ -26,11 +27,11 @@ describe('T31 sincronização do conteúdo versionado', () => {
   const root = join(__dirname, 'fixtures');
   let dir: string;
 
-  function write(questions: unknown[], steps: unknown[]) {
+  function write(questions: unknown[], steps: unknown[], statement: unknown = { pt: 'Projeto', en: 'Project' }) {
     const base = join(dir, 'ai-engineer');
     mkdirSync(base, { recursive: true });
     writeFileSync(join(base, 'questions.yaml'), stringify({ questions }));
-    writeFileSync(join(base, 'challenge.yaml'), stringify({ steps }));
+    writeFileSync(join(base, 'challenge.yaml'), stringify({ statement, steps }));
   }
 
   const bank = (n: number) => Array.from({ length: n }, (_, i) => question(i + 1));
@@ -93,6 +94,15 @@ describe('T31 sincronização do conteúdo versionado', () => {
     const error = await rejection(syncContent(prisma, dir));
 
     expect(error.problems).toEqual([expect.stringMatching(/etapa 2: sem arquivos permitidos$/)]);
+    expect(await prisma.question.count()).toBe(0);
+  });
+
+  it('CHAL-07 enunciado sem a versão em inglês é recusado e nada é gravado', async () => {
+    write(bank(40), steps(), { pt: 'Só em português' });
+
+    const error = await rejection(syncContent(prisma, dir));
+
+    expect(error.problems).toEqual([expect.stringMatching(/enunciado \(statement\) sem pt e en$/)]);
     expect(await prisma.question.count()).toBe(0);
   });
 

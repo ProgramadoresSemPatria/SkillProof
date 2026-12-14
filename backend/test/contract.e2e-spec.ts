@@ -9,8 +9,9 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { parse } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { securityHeaders } from '../src/common/security-headers';
 import { createApp } from '../src/create-app';
-import { ProblemDetailsFilter } from '../src/common/problem-details.filter';
+import { ProblemDetailsFilter } from '../src/common/filters/problem-details.filter';
 
 const cookieParsers = vi.hoisted(() => new WeakMap<object, boolean>());
 
@@ -502,6 +503,7 @@ describe('T11 contrato OpenAPI', () => {
     try {
       infrastructure.setGlobalPrefix('v1');
       infrastructure.use(cookieParser());
+      infrastructure.use(securityHeaders);
       infrastructure.enableCors({ origin: 'http://localhost:3000', credentials: true });
       const document = SwaggerModule.createDocument(infrastructure, new DocumentBuilder().setTitle('probe').setVersion('1').build());
       SwaggerModule.setup('v1/docs', infrastructure, document);

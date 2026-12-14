@@ -10,4 +10,5 @@
 .claude
 docs/specs
 templates
-content
+# O enunciado e a rubrica vão para a imagem da API; o banco de questões (com o gabarito) nunca.
+content/*/questions.yaml

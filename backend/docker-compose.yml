@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: skillproof
       POSTGRES_DB: skillproof_dev
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - skillproof-postgres-dev:/var/lib/postgresql/data
 
@@ -20,7 +20,7 @@ services:
       POSTGRES_PASSWORD: skillproof
       POSTGRES_DB: skillproof_e2e
     ports:
-      - '5433:5432'
+      - '127.0.0.1:5433:5432'
 
 volumes:
   skillproof-postgres-dev:

@@ -9,7 +9,7 @@ import type { Schemas } from '@/lib/api/client';
 import { notifyError } from '@/lib/notify';
 
 const INPUT_CLASS =
-  'h-11 w-full rounded-control border border-card-border bg-canvas px-4 text-small text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-purple disabled:opacity-60';
+  'h-11 w-full rounded-full border border-card-border bg-fg/5 px-5 text-small text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-purple disabled:opacity-60';
 
 type Translate = ReturnType<typeof useTranslations<'Login'>>;
 
@@ -130,7 +130,7 @@ export function LoginForm({ next }: { next: string }) {
         type="submit"
         disabled={pending || locked}
         data-locked={locked ? '' : undefined}
-        className="flex h-12 items-center justify-center gap-2 rounded-control bg-purple px-4 text-small font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 data-[locked]:bg-option data-[locked]:text-fg-faint data-[locked]:opacity-100"
+        className="flex h-12 items-center justify-center gap-2 rounded-full bg-purple px-4 shadow-[0_6px_24px_-8px_var(--color-purple)] text-small font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 data-[locked]:bg-option data-[locked]:text-fg-faint data-[locked]:opacity-100"
       >
         {locked ? <LockIcon className="size-4" /> : null}
         {pending ? t('submitting') : t('submit')}

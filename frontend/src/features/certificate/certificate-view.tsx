@@ -6,6 +6,7 @@ import { Logo } from '@/components/logo';
 import { CARD, PRIMARY_BUTTON } from '@/features/challenge/styles';
 import { browserApi } from '@/lib/api/browser';
 import type { Schemas } from '@/lib/api/client';
+import { linkedInAddToProfileUrl, linkedInCertificationName } from './linkedin';
 
 type MyCertificate = Schemas['MyCertificate'];
 type CertificateStatus = MyCertificate['status'];
@@ -155,6 +156,32 @@ function CertificateCard({ certificate }: { certificate: MyCertificate }) {
   );
 }
 
+/**
+ * "Adicionar ao LinkedIn" (SHARE-01): abre o formulário do LinkedIn com os dados do certificado na URL.
+ * Só com certificado Válido (SHARE-03).
+ */
+function LinkedInAction({ certificate }: { certificate: MyCertificate }) {
+  const t = useTranslations('Certificate');
+
+  if (certificate.status !== 'VALID') {
+    return (
+      <button type="button" disabled className={`${ACTION_BUTTON} border-transparent bg-option text-fg-faint`}>
+        <LinkedInIcon />
+        {t('actions.linkedin')}
+      </button>
+    );
+  }
+
+  const name = linkedInCertificationName(t(`tracks.${certificate.track}`));
+
+  return (
+    <a href={linkedInAddToProfileUrl(certificate, name)} target="_blank" rel="noopener noreferrer" className={ACTION_BUTTON}>
+      <LinkedInIcon />
+      {t('actions.linkedin')}
+    </a>
+  );
+}
+
 function ActionsPanel({ certificate }: { certificate: MyCertificate }) {
   const t = useTranslations('Certificate');
   return (
@@ -166,9 +193,7 @@ function ActionsPanel({ certificate }: { certificate: MyCertificate }) {
         <ExternalIcon />
         {t('actions.openPublic')}
       </a>
-      <button type="button" disabled className={`${ACTION_BUTTON} border-transparent bg-option text-fg-faint`}>
-        {t('actions.linkedin')}
-      </button>
+      <LinkedInAction certificate={certificate} />
       <dl className="mt-3 border-t border-line pt-4">
         <dt className="text-caption text-fg-subtle">{t('actions.status')}</dt>
         <dd className={`mt-1 text-small font-bold ${STATUS_TONE[certificate.status]}`}>{t(`status.${certificate.status}`)}</dd>
@@ -231,6 +256,14 @@ function LinkIcon() {
   return (
     <Icon>
       <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </Icon>
+  );
+}
+
+function LinkedInIcon() {
+  return (
+    <Icon>
+      <path d="M4 4h16v16H4zM8 11v5M8 8v.01M12 16v-5M12 13a2 2 0 0 1 4 0v3" />
     </Icon>
   );
 }

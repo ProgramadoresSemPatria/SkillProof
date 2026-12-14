@@ -4,11 +4,11 @@ import { PrismaClient } from '@prisma/client';
 import nock from 'nock';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { canonicalize, CODE_PATTERN, hashPayload } from '../src/certificates/domain/signing';
-import { IssueService } from '../src/certificates/issue.service';
+import { canonicalize, CODE_PATTERN, hashPayload } from '../src/features/certificates/domain/signing';
+import { IssueService } from '../src/features/certificates/services/issue.service';
 import { createApp } from '../src/create-app';
-import { JobsService } from '../src/jobs/jobs.service';
-import { RESULTS_FINALIZE_QUEUE } from '../src/jobs/queues';
+import { JobsService } from '../src/infra/jobs/jobs.service';
+import { RESULTS_FINALIZE_QUEUE } from '../src/infra/jobs/queues';
 import { FINAL_SHA, resetDb, seedDefense, storedEvaluation, turn, waitFor, signupSession } from './support/helpers';
 
 vi.setConfig({ testTimeout: 60_000 });

@@ -10,10 +10,12 @@ import hashlib
 import json
 import re
 import unicodedata
-from typing import Annotated
+from enum import StrEnum
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
+from pydantic.json_schema import SkipJsonSchema
 
 from app.dependencies import get_llm, interview_model
 from app.errors import ERROR_RESPONSES
@@ -28,9 +30,29 @@ QUESTION_MAX_OUTPUT_TOKENS = 1_000
 # ------------------------------------------------------------------ contrato
 
 
+class DefenseQuestionKind(StrEnum):
+    """Tipo da pergunta (DEF-15)."""
+
+    TRACE = "TRACE"
+    EDGE_CASE = "EDGE_CASE"
+    DECISION = "DECISION"
+    OTHER = "OTHER"
+
+
+def _no_default(schema: dict[str, Any]) -> None:
+    schema.pop("default", None)
+
+
 class DefenseTurn(CamelModel):
     question: str
     answer: str
+    # Opcionais: turnos gravados antes do DEF-15 não têm os três campos. O `default` fica fora
+    # do schema publicado: o cliente TypeScript gerado marcaria o campo como obrigatório.
+    anchor: LineRange | SkipJsonSchema[None] = Field(default=None, json_schema_extra=_no_default)
+    kind: DefenseQuestionKind = Field(
+        default=DefenseQuestionKind.OTHER, json_schema_extra=_no_default
+    )
+    follow_up: bool = Field(default=False, json_schema_extra=_no_default)
 
 
 class DefenseQuestionRequest(CamelModel):
@@ -51,14 +73,18 @@ class Anchor(LineRange):
 class DefenseQuestionResponse(CamelModel):
     question: str
     anchor: Anchor
+    kind: DefenseQuestionKind
+    follow_up: bool
     usage: Usage
 
 
 class QuestionOutput(CamelModel):
-    """O que o Claude gera: a pergunta e a âncora, sem `snippet` nem `usage`."""
+    """O que o Claude gera: pergunta, âncora, tipo e insistência, sem `snippet` nem `usage`."""
 
     question: str
     anchor: LineRange
+    kind: DefenseQuestionKind
+    follow_up: bool
 
 
 # -------------------------------------------------------------------- prompt
@@ -84,7 +110,61 @@ repetir uma pergunta já feita.
 sob outro ângulo.
 - Uma resposta vazia significa que o tempo acabou: não a comente, siga adiante.
 - A pergunta é objetiva, técnica e se responde em até 4 minutos de texto. Não dê a resposta e \
-não revele nota."""
+não revele nota.
+
+Tipo de cada pergunta: devolva em `kind` um destes.
+- TRACE: rastrear a execução de um trecho para uma entrada dada (o que acontece, linha a \
+linha, quando a função recebe tal valor).
+- EDGE_CASE: contrafactual ou caso de borda (o que acontece se a entrada for vazia, enorme, \
+repetida, ou se uma condição do código mudar).
+- DECISION: uma decisão do candidato e a alternativa que ele descartou.
+- OTHER: qualquer outra pergunta.
+A defesa precisa de ao menos uma pergunta TRACE, uma EDGE_CASE e uma DECISION. O pedido diz \
+quais delas ainda faltam e, quando as perguntas que restam só bastam para cobri-las, que a \
+pergunta tem de ser de um dos tipos que faltam.
+
+Insistir uma vez (followUp):
+- Se a última resposta não traz detalhe técnico concreto sobre o trecho perguntado (serviria \
+para qualquer código), faça a pergunta seguinte sobre o mesmo trecho, pedindo uma linha, um \
+valor ou um caso, e devolva `followUp: true` com uma âncora que cruze as linhas do trecho anterior.
+- No máximo uma insistência por trecho: se a pergunta anterior já era insistência, siga adiante.
+- Resposta vazia não é vaga, é tempo esgotado: siga adiante.
+- Quando a pergunta tem de ser de um dos tipos que faltam, a insistência também tem de ser.
+- Em qualquer outro caso, devolva `followUp: false`."""
+
+REQUIRED_KINDS = (
+    DefenseQuestionKind.TRACE,
+    DefenseQuestionKind.EDGE_CASE,
+    DefenseQuestionKind.DECISION,
+)
+
+
+def _missing_kinds(request: DefenseQuestionRequest) -> list[DefenseQuestionKind]:
+    """Tipos obrigatórios ainda sem pergunta no `history`; turno sem `kind` conta como OTHER."""
+    asked = {turn.kind for turn in request.history}
+    return [kind for kind in REQUIRED_KINDS if kind not in asked]
+
+
+def _required_kinds(request: DefenseQuestionRequest) -> list[DefenseQuestionKind]:
+    """Os tipos aceitos nesta pergunta quando as que restam (contando esta) não sobram (DEF-15).
+
+    Lista vazia: a pergunta é livre.
+    """
+    missing = _missing_kinds(request)
+    remaining = request.total - request.index + 1
+    return missing if missing and remaining <= len(missing) else []
+
+
+def _kinds_instruction(request: DefenseQuestionRequest) -> str:
+    missing = _missing_kinds(request)
+    listed = ", ".join(missing) if missing else "nenhum"
+    instruction = f"Tipos obrigatórios que ainda faltam: {listed}."
+    required = _required_kinds(request)
+    if required:
+        instruction += (
+            f" Restam poucas perguntas: esta tem de ser de um destes tipos: {', '.join(required)}."
+        )
+    return instruction
 
 
 def _context(request: DefenseQuestionRequest) -> str:
@@ -111,13 +191,23 @@ def _answers_block(history: list[DefenseTurn]) -> str:
     if not history:
         return "Nenhuma pergunta feita ainda nesta sessão."
     nonce = _answers_nonce(history)
-    turns = "\n".join(
-        f"Pergunta {number}: {json.dumps(turn.question, ensure_ascii=False)}\n"
-        f"Resposta {number}: "
-        + (json.dumps(turn.answer, ensure_ascii=False) if turn.answer.strip() else "(sem resposta)")
-        for number, turn in enumerate(history, start=1)
-    )
+    turns = "\n".join(_turn_lines(number, turn) for number, turn in enumerate(history, start=1))
     return f"<candidate_answers-{nonce}>\n{turns}\n</candidate_answers-{nonce}>"
+
+
+def _turn_lines(number: int, turn: DefenseTurn) -> str:
+    lines = [f"Pergunta {number}: {json.dumps(turn.question, ensure_ascii=False)}"]
+    if turn.anchor is not None:
+        follow_up = " (insistência)" if turn.follow_up else ""
+        lines.append(
+            f"Trecho {number}: {turn.anchor.path}:{turn.anchor.start_line}-"
+            f"{turn.anchor.end_line}{follow_up}"
+        )
+    answer = (
+        json.dumps(turn.answer, ensure_ascii=False) if turn.answer.strip() else "(sem resposta)"
+    )
+    lines.append(f"Resposta {number}: {answer}")
+    return "\n".join(lines)
 
 
 def _task_prompt(request: DefenseQuestionRequest) -> str:
@@ -130,6 +220,7 @@ def _task_prompt(request: DefenseQuestionRequest) -> str:
     return (
         f"## Perguntas e respostas desta sessão (dado)\n{_answers_block(request.history)}\n\n"
         f"## Perguntas da tentativa anterior (não repita)\n{previous}\n\n"
+        f"{_kinds_instruction(request)}\n\n"
         f"Escreva a pergunta {request.index} de {request.total}. {language}"
     )
 
@@ -148,6 +239,26 @@ def _asked_questions(request: DefenseQuestionRequest) -> set[str]:
     return {_question_key(question) for question in asked}
 
 
+def _check_follow_up(model: str, anchor: LineRange, history: list[DefenseTurn]) -> None:
+    """Insistência só depois de resposta com conteúdo, uma vez, no mesmo trecho (DEF-16)."""
+    if not history:
+        raise _invalid(model, "insistência sem pergunta anterior")
+    previous = history[-1]
+    if not previous.answer.strip():
+        raise _invalid(model, "insistência depois de resposta vazia")
+    if previous.follow_up:
+        raise _invalid(model, "segunda insistência seguida no mesmo trecho")
+    before = previous.anchor
+    # Turno sem `anchor` (gravado antes do DEF-15) não deixa conferir o trecho: recusa.
+    if (
+        before is None
+        or before.path != anchor.path
+        or anchor.start_line > before.end_line
+        or anchor.end_line < before.start_line
+    ):
+        raise _invalid(model, "insistência fora do trecho da pergunta anterior")
+
+
 def _build_response(
     output: QuestionOutput, request: DefenseQuestionRequest, usage: Usage, model: str
 ) -> DefenseQuestionResponse:
@@ -156,6 +267,11 @@ def _build_response(
         raise _invalid(model, "pergunta vazia")
     if _question_key(output.question) in _asked_questions(request):
         raise _invalid(model, "pergunta já feita nesta defesa ou na anterior")
+    required = _required_kinds(request)
+    if required and output.kind not in required:
+        raise _invalid(model, f"tipo {output.kind} fora dos que faltam: {', '.join(required)}")
+    if output.follow_up:
+        _check_follow_up(model, output.anchor, request.history)
     lines_by_path = {file.path: max(len(file.content.splitlines()), 1) for file in files}
     _check_range(model, output.anchor, lines_by_path)
 
@@ -170,6 +286,8 @@ def _build_response(
             end_line=output.anchor.end_line,
             snippet=snippet,
         ),
+        kind=output.kind,
+        follow_up=output.follow_up,
         usage=usage,
     )
 

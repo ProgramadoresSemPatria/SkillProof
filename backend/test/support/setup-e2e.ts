@@ -1,5 +1,5 @@
 import { config } from 'dotenv';
-import { isSameDatabaseTarget } from '../../src/config/domain/db-url';
+import { isSameDatabaseTarget } from '../../src/infra/config/domain/db-url';
 
 // Carrega o `.env` do backend e aponta DATABASE_URL para o banco exclusivo de
 // e2e (DATABASE_URL_E2E). Se a variável estiver ausente ou apontar para o
@@ -41,6 +41,8 @@ process.env.GITHUB_TOKEN_KEY = Buffer.alloc(32, 7).toString('base64');
 process.env.AI_SERVICE_URL = 'http://ai.test';
 // O GitHub recusa webhook para localhost: o e2e usa uma origem pública (o loopback tem teste próprio).
 process.env.PUBLIC_API_URL = 'https://api.skillproof.test';
+// O .env do dev pode ligar o modo demo (outro desafio, outros tempos): os e2e partem do modo normal, e quem testa o demo o liga.
+process.env.DEMO_MODE = 'false';
 // Sem espera entre retries (REV-06 usa 2 s, 8 s e 32 s de verdade em produção).
 process.env.JOBS_RETRY_DELAYS_SECONDS = '0,0,0';
 

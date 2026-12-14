@@ -2,8 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { AmbientAura } from './ambient-aura';
+import { BAR_SCRIM, GLASS } from './glass';
 import { CloseIcon, MenuIcon } from './icons';
+import { GlassCard } from './liquid-glass/glass-card';
 import { LogoutButton } from './logout-button';
+import { ThemeToggle } from './theme-toggle';
 
 interface ShellFrameProps {
   /** Link com a logo: fica no topo do menu e, no celular, também na barra do topo. */
@@ -56,7 +60,8 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
   }
 
   return (
-    <div className="min-h-screen md:flex">
+    <div className="relative isolate min-h-dvh md:flex">
+      <AmbientAura calm />
       <a
         href={`#${MAIN_ID}`}
         onClick={focusMain}
@@ -71,7 +76,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
         id={menuId}
         data-state={open ? 'open' : 'closed'}
         onClick={closeOnLink}
-        className={`fixed inset-y-0 right-0 z-50 flex w-62 flex-col gap-8 border-l border-line bg-sidebar px-4 py-5 transition-[translate,visibility] duration-200 motion-reduce:transition-none md:sticky md:top-0 md:right-auto md:left-0 md:visible md:h-screen md:shrink-0 md:translate-x-0 md:border-r md:border-l-0 ${
+        className={`fixed inset-y-0 right-0 z-50 flex w-62 flex-col gap-8 border-l border-line bg-sidebar/90 px-4 py-5 backdrop-blur-xl md:bg-sidebar/55 transition-[translate,visibility] duration-200 motion-reduce:transition-none md:sticky md:top-0 md:right-auto md:left-0 md:visible md:h-screen md:shrink-0 md:translate-x-0 md:border-r md:border-l-0 ${
           open ? 'visible translate-x-0' : 'invisible translate-x-full'
         }`}
       >
@@ -85,7 +90,7 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
               openButton.current?.focus();
             }}
             aria-label={t('closeMenu')}
-            className="flex size-10 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
+            className="flex size-11 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
           >
             <CloseIcon />
           </button>
@@ -96,8 +101,13 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-17 shrink-0 items-center gap-2 border-b border-line px-2 md:px-8">
+        {/* Barra flutuante de vidro, como a da landing; `live` porque o conteúdo rola por trás dela. */}
+        <header className="sticky top-3 z-30 shrink-0 px-2 pt-3 md:px-8">
+          <span aria-hidden="true" className={BAR_SCRIM} />
+          <GlassCard {...GLASS} live className="rounded-full">
+            <div className="flex h-14 items-center gap-2 px-3 md:px-5">
           <div className="md:hidden">{brand}</div>
+          <ThemeToggle className="ml-auto" />
           <button
             ref={openButton}
             type="button"
@@ -105,10 +115,12 @@ export function ShellFrame({ brand, nav, children }: ShellFrameProps) {
             aria-label={t('openMenu')}
             aria-expanded={open}
             aria-controls={menuId}
-            className="ml-auto flex size-10 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
+            className="flex size-11 items-center justify-center rounded-control text-fg-muted hover:bg-option hover:text-fg md:hidden"
           >
             <MenuIcon />
           </button>
+            </div>
+          </GlassCard>
         </header>
         {/* No celular, o fim da página fica acima do selo fixo "Modo demo" (DemoBadge). */}
         <main id={MAIN_ID} tabIndex={-1} className="flex-1 px-4 pt-6 pb-20 outline-none md:px-8 md:py-8">{children}</main>

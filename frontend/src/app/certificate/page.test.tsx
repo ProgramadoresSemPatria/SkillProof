@@ -185,6 +185,47 @@ describe('tela do certificado', () => {
     expect(screen.queryByText('Link copiado')).not.toBeInTheDocument();
   });
 
+  it('SHARE-01 abre o formulário de certificação do LinkedIn com os dados do certificado', async () => {
+    serveCertificate();
+    await renderCertificate();
+
+    const link = await screen.findByRole('link', { name: 'Adicionar ao LinkedIn' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    const url = new URL(link.getAttribute('href') ?? '');
+    expect(`${url.origin}${url.pathname}`).toBe('https://www.linkedin.com/profile/add');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      startTask: 'CERTIFICATION_NAME',
+      name: 'Skillproof AI Engineer',
+      organizationName: 'Skillproof',
+      issueYear: '2026',
+      issueMonth: '12',
+      expirationYear: '2028',
+      expirationMonth: '12',
+      certUrl: 'https://skillproof.example/verify/SKP-7F3K-Q9DM',
+      certId: 'SKP-7F3K-Q9DM',
+    });
+  });
+
+  it('SHARE-01 usa o mês em UTC, de 1 a 12', async () => {
+    serveCertificate({ ...CERTIFICADO, issuedAt: '2027-01-01T01:00:00Z', expiresAt: '2029-01-01T01:00:00Z' });
+    await renderCertificate();
+
+    const link = await screen.findByRole('link', { name: 'Adicionar ao LinkedIn' });
+    const params = new URL(link.getAttribute('href') ?? '').searchParams;
+    expect([params.get('issueYear'), params.get('issueMonth')]).toEqual(['2027', '1']);
+    expect([params.get('expirationYear'), params.get('expirationMonth')]).toEqual(['2029', '1']);
+  });
+
+  it.each(['REVOKED', 'EXPIRED'] as const)('SHARE-03 com status %s desabilita o LinkedIn', async (status) => {
+    serveCertificate({ ...CERTIFICADO, status });
+    await renderCertificate();
+
+    await screen.findByRole('heading', { name: 'Ana Ribeiro' });
+    expect(screen.getByRole('button', { name: 'Adicionar ao LinkedIn' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Adicionar ao LinkedIn' })).not.toBeInTheDocument();
+  });
+
   it('mostra o carregamento enquanto o certificado não chega', async () => {
     fetchMock.mockImplementation(() => new Promise<Response>(() => undefined));
     await renderCertificate();

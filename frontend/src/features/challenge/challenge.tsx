@@ -191,6 +191,21 @@ export function Challenge({ github }: { github?: GithubReturn }) {
       return data ?? (isStaleState(response, error) ? 'reload' : null);
     }, 'provision.actionError');
 
+  // De volta do OAuth com o token recusado (CHAL-06): a pessoa reconectou para isso, então a criação é refeita
+  // sem outro clique. Uma vez só por retorno; se falhar de novo, a tela mostra o erro novo.
+  const reconnectRetried = useRef(false);
+  const revokedOnReturn =
+    github?.status === 'connected' &&
+    state?.status === 'PROVISION_FAILED' &&
+    state.provisionError?.code === 'GITHUB_TOKEN_REVOKED';
+  useEffect(() => {
+    if (!revokedOnReturn || reconnectRetried.current) {
+      return;
+    }
+    reconnectRetried.current = true;
+    void retryProvision();
+  });
+
   const submitStep = (step: number) =>
     run(async () => {
       const { data, error, response } = await browserApi().POST('/v1/attempts/current/challenge/steps/{n}/submit', {

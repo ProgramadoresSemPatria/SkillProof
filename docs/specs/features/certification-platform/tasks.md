@@ -11,6 +11,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 **Design**: `docs/specs/features/certification-platform/design.md`
 **Status**: Approved
 **Approved**: 2026-12-09 - user: "ok, pode ajustar as dependências e eu aprovo o plano"
+**Approved**: 2026-12-13 (Phase 16, T96-T100; aprovada como Phase 15, T90-T94, e renumerada depois do merge do Open Badges) - user: "aprovado, pode commitar e começar pelo T90"
 **Atualização AD-007**: cada serviço tem dependências e lockfile próprios. Referências
 abaixo a `packages/` e Turborepo são históricas: clientes
 ficam no app consumidor; use `pnpm --dir backend` ou `pnpm --dir frontend`.
@@ -22,7 +23,11 @@ ficam no app consumidor; use `pnpm --dir backend` ou `pnpm --dir frontend`.
 **Run ai**: `cd ai && uv run pytest -v`
 **Run web**: `pnpm --dir frontend exec vitest run --reporter=verbose`
 
-**Escopo deste plano:** todo o P1 e o painel admin (P2). Ficam fora, para depois do hackathon: modificação ao vivo na defesa (LIVE), verificação de e-mail e recuperação de senha (ACC), LinkedIn e página "Como usamos IA" (SHARE) e o P3.
+**Escopo deste plano:** todo o P1 e o painel admin (P2). Ficam fora, para depois do hackathon: modificação ao vivo na defesa (LIVE), verificação de e-mail e recuperação de senha (ACC), LinkedIn e página "Como usamos IA" (SHARE) e o P3, exceto o Open Badges 3.0 (P3-02 a P3-06), que entra na fase 15 (AD-013), e o "Adicionar ao LinkedIn" (SHARE-01, SHARE-03), que entra na fase 17.
+
+**Fase 15 (Open Badges 3.0)**: **Approved**: 2026-12-13 - user: "aprovo a lista de tarefas da fase 15"
+
+**Fase 17 (Adicionar ao LinkedIn)**: **Approved**: 2026-12-13 - user: "pode criar a task e fazer o SHARE-01"
 
 **Convenção de nomes de teste:** todo teste que prova um critério começa pelo ID do requisito. Vitest: `it('ATT-02 bloqueia uma segunda tentativa ativa', …)`. Pytest: `def test_rev_02_justificativa_cita_arquivos(): …`. É o que os checks abaixo procuram na saída.
 
@@ -227,6 +232,27 @@ T85 → T86
 T86 → T87
 T87 → T88
 T88 → T89
+```
+
+### Phase 15: Open Badges 3.0 (AD-013)
+
+```
+T89 → T90
+T90 → T91 → T92
+T92 → T93
+T93 → T94
+T94 → T95
+```
+
+### Phase 16: Defesa: tipos de pergunta e consistência com o código
+
+Acrescentada em 2026-12-13 (DEF-15..17, `context.md`, "Defesa: tipos de pergunta e consistência com o código"). Contrato primeiro (T96); as regras do `ai` (T97-T99) dependem dele; a API (T100) passa a gravar e enviar os campos novos.
+
+```
+T96 → T97
+T97 → T98
+T96 → T99
+T98 → T100
 ```
 
 ---
@@ -2164,6 +2190,268 @@ T88 → T89
 
 ---
 
+### Phase 15: Open Badges 3.0 - tarefas
+
+#### T90: Contrato do Open Badges
+
+**What**: `GET /v1/openbadges/issuer`, `GET /v1/openbadges/achievements/{track}` (públicas) e `GET /v1/certificates/mine/openbadge` (sessão), com o código `CERTIFICATE_NOT_EXPORTABLE`; regerar o cliente do web.
+**Where**: `backend/contracts/api.openapi.yaml`, cliente gerado do `frontend/`
+**Depends on**: T89
+**Reuses**: T11
+**Requirement**: P3-02, P3-03, P3-04, P3-05
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] As três operações e o código de erro estão no contrato, com exemplos
+- [ ] `redocly lint` passa e o cliente do web foi regerado, sem edição à mão
+- [ ] Gate passa: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
+
+**Tests**: none
+**Gate**: build
+
+**Commit**: `feat(contracts): rotas do open badges 3.0`
+
+---
+
+#### T91: Montar a credencial Open Badges
+
+**What**: Função pura certificado → `OpenBadgeCredential` (contextos, `type`, `issuer`, `credentialSubject` com `IdentityObject` e o `achievement` da trilha, `validFrom`, `validUntil`, `evidence`), e as funções do `Profile` e do `Achievement`.
+**Where**: `backend/src/certificates/domain/openbadge.ts`
+**Depends on**: T90
+**Reuses**: T20
+**Requirement**: P3-02, P3-03, P3-04, P3-06
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] unit: datas espelham emissão e validade; `issuer` e `achievement` citam as URLs públicas; o sujeito traz `identityHash` `sha256$…` com salt e nenhum campo com o e-mail; `evidence` aponta para `/verify/<código>`; sem `credentialStatus`
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): montar a credencial open badges`
+
+---
+
+#### T92: Assinatura VC-JWT
+
+**What**: Assinar e verificar a credencial em VC-JWT com EdDSA (`jose`), com a chave do certificado e `kid` com a URL da chave pública.
+**Where**: `backend/src/certificates/domain/vc-jwt.ts`
+**Depends on**: T91
+**Reuses**: T20, `jose`
+**Requirement**: P3-02
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] unit: o JWT confere com a chave pública; falha com a credencial alterada; `iss`, `jti`, `nbf` e `exp` batem com a credencial
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit`
+
+**Tests**: unit
+**Gate**: quick-api
+
+**Commit**: `feat(api): assinatura vc-jwt do open badges`
+
+---
+
+#### T93: Emissor e achievements públicos
+
+**What**: `GET /v1/openbadges/issuer` e `GET /v1/openbadges/achievements/{track}`, sem login.
+**Where**: `backend/src/certificates/openbadges.controller.ts`
+**Depends on**: T92
+**Reuses**: T91
+**Requirement**: P3-03, P3-04
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: um teste por requisito; trilha inexistente → 404
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): emissor e achievements do open badges`
+
+---
+
+#### T94: Exportar a credencial
+
+**What**: `GET /v1/certificates/mine/openbadge` devolve `{ jwt, credential }` do certificado do usuário; fora de `VALID` responde `409 CERTIFICATE_NOT_EXPORTABLE`.
+**Where**: `backend/src/certificates/`
+**Depends on**: T93
+**Reuses**: T21, T91, T92, `resolveCertificate()`
+**Requirement**: P3-02, P3-05, P3-06
+**Owner**: Caio (NestJS)
+
+**Done when**:
+
+- [ ] e2e: um teste por requisito; Revogado, Expirado e Assinatura inválida → 409; sem certificado → 404; sem sessão → 401
+- [ ] A credencial de um certificado da demo passa no validador público da 1EdTech (registrar o resultado no PR)
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): exportar o certificado como open badges`
+
+---
+
+#### T95: Botão de exportar o Open Badge
+
+**What**: "Exportar Open Badge" na tela do certificado: baixa o `.json` da credencial; `CERTIFICATE_NOT_EXPORTABLE` vira texto em pt e en.
+**Where**: `frontend/src/app/certificate/page.tsx`
+**Depends on**: T94
+**Reuses**: T83, cliente gerado
+**Requirement**: P3-02, P3-05
+**Owner**: Vandilson (Next.js)
+
+**Done when**:
+
+- [ ] Teste: o botão baixa o arquivo com a credencial; com `CERTIFICATE_NOT_EXPORTABLE` mostra a mensagem traduzida
+- [ ] Gate passa: `pnpm --dir frontend exec vitest run`
+
+**Tests**: unit
+**Gate**: quick-web
+
+**Commit**: `feat(web): exportar o certificado como open badge`
+
+---
+
+### Phase 16: Defesa: tipos de pergunta e consistência com o código - tarefas
+
+#### T96: Contrato da pergunta da defesa com tipo e insistência
+
+**What**: `DefenseQuestionKind` (`TRACE`, `EDGE_CASE`, `DECISION`, `OTHER`) e `followUp` na saída de `POST /v1/defense/question`; `anchor`, `kind` e `followUp` opcionais em cada item do `history`; exemplos do contrato e modelos Pydantic atualizados, e o `kind` e o `followUp` que o modelo gera passados adiante, ainda sem regra.
+**Where**: `ai/contracts/ai.openapi.yaml` e `ai/app/defense_question.py` (modificar)
+**Depends on**: None
+**Reuses**: `Anchor`/`LineRange` de `ai/app/schemas.py`, teste de contrato da T44
+**Requirement**: DEF-15, DEF-16
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] O teste de contrato passa com os campos novos; a resposta do exemplo sai igual ao exemplo, com `kind` e `followUp`
+- [x] Pedido sem `anchor`, `kind` e `followUp` no `history` continua aceito (API antiga)
+- [x] Gate passa: `cd ai && uv run pytest` (182 testes antes, 187 depois; nenhum removido)
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(contracts): tipo e insistência na pergunta da defesa`
+
+---
+
+#### T97: Mínimo de cada tipo de pergunta
+
+**What**: O `ai` calcula os tipos obrigatórios que faltam no `history` e as perguntas que restam; o prompt lista os tipos e, quando as que restam não passam dos que faltam, exige um deles; o código recusa um `kind` fora da lista com `LLM_INVALID_OUTPUT`.
+**Where**: `ai/app/defense_question.py` (modificar)
+**Depends on**: T96
+**Reuses**: `_invalid` de `ai/app/review.py`
+**Requirement**: DEF-15
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Testes `test_def_15_*`: com 6 perguntas e nenhum tipo coberto, a 3ª pergunta é livre e a 4ª pergunta tem de ser de um dos que faltam (corrigido na execução: pela regra `total - index + 1`, na 4ª restam 3 perguntas para 3 tipos); com `total` 3 as três são obrigatórias; `kind` fora da lista vira saída inválida e 502; turno sem `kind` conta como `OTHER`; o prompt traz os tipos e os que faltam
+- [x] Gate passa: `cd ai && uv run pytest` (187 testes antes, 195 depois; nenhum removido)
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(ai): exigir o mínimo de cada tipo de pergunta na defesa`
+
+---
+
+#### T98: Insistir uma vez na resposta vaga
+
+**What**: O prompt manda insistir no mesmo trecho quando a última resposta não traz detalhe concreto, e o código recusa `followUp: true` sem turno anterior, com resposta anterior vazia, logo depois de outra insistência ou com âncora que não cruza as linhas da anterior.
+**Where**: `ai/app/defense_question.py` (modificar)
+**Depends on**: T97
+**Reuses**: `_build_response` da T46
+**Requirement**: DEF-16
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Testes `test_def_16_*`: insistência no mesmo trecho depois de resposta com conteúdo é aceita; insistência na 1ª pergunta, depois de resposta vazia, depois de outra insistência ou em outro trecho vira saída inválida; o prompt traz a regra; insistência respeita o tipo obrigatório do DEF-15
+- [x] Gate passa: `cd ai && uv run pytest` (195 testes antes, 209 depois; nenhum removido)
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(ai): insistir uma vez na resposta vaga da defesa`
+
+---
+
+#### T99: Contradição com o código na avaliação da defesa
+
+**What**: O schema interno da avaliação ganha `contradictions[{turnIndex, quote, explanation}]`; o prompt manda baixar `CODE_UNDERSTANDING` pelas contradições e citá-las; o código recusa citação que não está na resposta, contradição com `CODE_UNDERSTANDING` no peso máximo e contradição sem a resposta nos `quotes` do critério. O contrato HTTP não muda.
+**Where**: `ai/app/defense_evaluate.py` (modificar)
+**Depends on**: T96
+**Reuses**: conferência de `quotes` da T47
+**Requirement**: DEF-17
+**Owner**: Matheus (IA, conteúdo e templates)
+
+**Done when**:
+
+- [x] Testes `test_def_17_*`: contradição com nota abaixo do peso e a resposta citada é aceita; contradição com nota máxima, sem a resposta nos `quotes` ou com citação inventada vira saída inválida; o prompt traz a regra; a resposta HTTP não traz `contradictions`
+- [x] Gate passa: `cd ai && uv run pytest` (209 testes antes, 219 depois; nenhum removido)
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(ai): pesar a contradição com o código na avaliação da defesa`
+
+---
+
+#### T100: API grava e envia o tipo e a insistência
+
+**What**: O job `defense.question` grava `kind` e `followUp` no turno e envia `anchor`, `kind` e `followUp` de cada turno no `history`.
+**Where**: `backend/src/defense/defense.service.ts` (modificar), com o `StoredTurn` de `backend/src/defense/domain/defense.ts`
+**Depends on**: T98
+**Reuses**: `generateQuestion` da T52
+**Requirement**: DEF-15, DEF-16
+**Owner**: Caio (NestJS); Matheus faz com o aceite do Caio no PR
+
+**Done when**:
+
+- [x] e2e `DEF-15`: o pedido da 2ª pergunta leva `anchor`, `kind` e `followUp` da 1ª, e o turno gravado traz os campos da resposta do `ai`
+- [x] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (unit 331; e2e 536, com 2 novos; nenhum removido)
+
+**Tests**: e2e
+**Gate**: full
+
+**Commit**: `feat(api): gravar e enviar o tipo das perguntas da defesa`
+
+---
+
+### Phase 17: Adicionar ao LinkedIn - tarefas
+
+#### T101: Adicionar ao LinkedIn
+
+**What**: O botão "Adicionar ao LinkedIn" da tela do certificado passa a abrir em nova aba `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME` com `name`, `organizationName=Skillproof`, `issueYear`, `issueMonth`, `expirationYear`, `expirationMonth` (meses de 1 a 12, em UTC), `certUrl` e `certId`. Revogado e Expirado: botão desabilitado. Textos em pt e en.
+**Where**: `frontend/src/features/certificate/certificate-view.tsx` e `frontend/src/features/certificate/linkedin.ts` (novo), `frontend/messages/pt.json` e `frontend/messages/en.json` (modificar), teste em `frontend/src/app/certificate/page.test.tsx`
+**Depends on**: T83
+**Reuses**: `ACTION_BUTTON` da T83, `MyCertificate` do cliente gerado
+**Requirement**: SHARE-01, SHARE-03
+**Owner**: Vandilson (Next.js); Matheus faz com o aceite do Vandilson no PR
+
+**Done when**:
+
+- [x] Teste `SHARE-01`: clicar no botão abre a URL do LinkedIn em nova aba com cada parâmetro do certificado, com os meses em UTC
+- [x] Teste `SHARE-03`: com Revogado e com Expirado o botão fica desabilitado
+- [x] Gate passa: `pnpm --dir frontend exec vitest run` (os 19 da tela do certificado passam, 4 novos; os 2 do painel de copiar saíram com ele, por decisão do usuário; os 2 que falham são `AUTH-05` do login e `AUTH-01` do cadastro, instáveis já na `develop` sem esta mudança, com "Body is unusable: Body has already been read"; typecheck e lint verdes)
+
+**Tests**: unit
+**Gate**: quick-web
+
+**Commit**: `feat(web): adicionar o certificado ao linkedin`
+
+---
+
 ## Checks
 
 **C1** - WHEN um visitante envia nome, e-mail válido e senha com 8 ou mais caracteres THEN o sistema SHALL criar a conta sem abrir sessão, e o frontend SHALL levar o usuário ao login para entrar com a senha (AUTH-01, AC 1)
@@ -2537,6 +2825,41 @@ Proof: run web | ✓ CHAL-24
 **C115** - WHEN o prazo do desafio termina durante a execução de um pipeline THEN o sistema SHALL aceitar o resultado desse pipeline se o push foi recebido dentro do prazo (CHAL-25, edge case)
 Proof: run api-e2e | ✓ CHAL-25
 
+**C116** - WHEN o candidato dono de um certificado Válido pede o export THEN o sistema SHALL devolver uma credencial Open Badges 3.0 assinada em VC-JWT com EdDSA pela chave do certificado, com o achievement da trilha, `validFrom` igual à emissão e `validUntil` igual à validade (P3-02, AC 2)
+Proof: run api-unit | ✓ P3-02
+Proof: run api-e2e | ✓ P3-02
+Proof: run web | ✓ P3-02
+
+**C117** - The system SHALL publicar sem login o perfil do emissor que a credencial cita como `issuer` (P3-03, AC 3)
+Proof: run api-e2e | ✓ P3-03
+
+**C118** - The system SHALL publicar sem login um `Achievement` por trilha, com nome, descrição e critérios, que a credencial cita (P3-04, AC 4)
+Proof: run api-e2e | ✓ P3-04
+
+**C119** - IF o certificado está Revogado, Expirado ou com Assinatura inválida THEN o sistema SHALL recusar o export com `CERTIFICATE_NOT_EXPORTABLE` e não gerar credencial (P3-05, AC 5)
+Proof: run api-e2e | ✓ P3-05
+Proof: run web | ✓ P3-05
+
+**C120** - The credential SHALL identificar o candidato pelo hash SHA-256 do e-mail com salt, nunca pelo e-mail em texto, e SHALL apontar a evidência para `<WEB_URL>/verify/<código>` (P3-06, AC 6)
+Proof: run api-unit | ✓ P3-06
+Proof: run api-e2e | ✓ P3-06
+
+
+**C121** - The system SHALL incluir, entre as 6 perguntas da defesa, ao menos uma de rastrear a execução de um trecho para uma entrada dada, ao menos uma contrafactual ou de caso de borda e ao menos uma sobre uma decisão e a alternativa descartada (DEF-15, AC 15)
+Proof: run ai | test_def_15_kind_fora_dos_que_faltam_e_saida_invalida PASSED
+Proof: run api-e2e | ✓ DEF-15
+
+**C122** - WHEN uma resposta não traz detalhe técnico concreto sobre o trecho citado e o trecho ainda não foi retomado THEN o sistema SHALL fazer a pergunta seguinte sobre o mesmo trecho, pedindo uma linha, um valor ou um caso (DEF-16, AC 16)
+Proof: run ai | test_def_16_segunda_insistencia_seguida_e_saida_invalida PASSED
+
+**C123** - WHEN uma resposta contradiz o código do SHA final THEN o sistema SHALL reduzir a nota do critério compreensão do próprio código e citar essa resposta na justificativa do critério (DEF-17, AC 17)
+Proof: run ai | test_def_17_contradicao_com_nota_maxima_e_saida_invalida PASSED
+
+**C124** - WHEN o candidato usa "Adicionar ao LinkedIn" num certificado Válido THEN o sistema SHALL abrir em nova aba o formulário de adicionar certificação do LinkedIn levando na URL o nome da certificação, o emissor Skillproof, o mês e o ano de emissão e de validade, o ID e a URL de verificação (SHARE-01, AC 1)
+Proof: run web | ✓ SHARE-01
+
+**C125** - IF o certificado está Revogado ou Expirado THEN o sistema SHALL desabilitar o "Adicionar ao LinkedIn" (SHARE-03, AC 3)
+Proof: run web | ✓ SHARE-03
 ---
 
 ## Handoff
@@ -2549,4 +2872,5 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Dispatched:** 2026-12-10 lote F4 (T26-T31) em feat/api-base-tentativa-t26-t31 a partir de 75bf29f - returned (24e06da..fea3e6a); lote F5 (T32-T35) a partir de fea3e6a - interrompido, parcial (T32-T33 em 0de8b9c; T34 revertida, T35 não iniciada). Pilha de PRs #116-#119 (stack #120); pendências na issue #121 e subissues #122-#127.
 **Settled mid-build:** 2026-12-11: Vandilson assume T49-T56 (#126); T36-T43 ficam com o Caio; a T49 lê o código por uma porta `ChallengeCodeSource` simulada nos testes, que a T36 implementa sobre o Octokit; dois PRs (T49-T53 e T21+T54-T56). Precedência do status do certificado (T21): INVALID_SIGNATURE > REVOKED > EXPIRED > VALID. - user: "sim, pode seguir assim, precedência aprovada"
 **Dispatched:** 2026-12-11 lote F8 (T49-T56 + T21) em feat/api-analise-defesa-certificado-126 a partir de aa080ca - em andamento.
+**Settled mid-build:** 2026-12-13: SHARE-01 com a URL antiga do LinkedIn e os dados para copiar, porque a ajuda do LinkedIn diz que o formulário não é mais preenchido; botão só com certificado Válido (SHARE-03). - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)". Depois do teste manual que preencheu o formulário, os dados para copiar saíram da tela. - user: "Como é para o hackaton, tira da tela pra ficar mais clean"
 **Walked:** none

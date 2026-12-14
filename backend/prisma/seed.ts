@@ -3,8 +3,8 @@
 // então um e-mail que já é de um usuário comum pode ter sido criado por outra pessoa e o seed recusa em vez
 // de promovê-lo. A validação é a do cadastro, para o login funcionar.
 import { PrismaClient } from '@prisma/client';
-import { validateSignup } from '../src/auth/domain/signup-validation';
-import { HashingService } from '../src/auth/hashing.service';
+import { validateSignup } from '../src/features/auth/domain/signup-validation';
+import { HashingService } from '../src/features/auth/services/hashing.service';
 
 export async function seedAdmin(prisma: PrismaClient, env: NodeJS.ProcessEnv = process.env): Promise<'created' | 'exists'> {
   const checked = validateSignup({ name: env.ADMIN_NAME ?? 'Admin', email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD });

@@ -1,11 +1,352 @@
 {
   "Home": {
-    "title": "Um certificado que mostra o trabalho, não só a nota.",
-    "lead": "Teoria, um desafio de código no seu GitHub e uma defesa técnica com IA sobre o que você escreveu. Quem confere o certificado vê o commit, os testes e as respostas.",
+    "meta": {
+      "title": "SkillProof · Certificação técnica que você precisa defender",
+      "description": "Teoria, um desafio de código no seu GitHub e uma defesa técnica sobre o que você escreveu. Certificado assinado com Ed25519, verificável sem login."
+    },
+    "nav": {
+      "label": "Principal",
+      "how": "Como funciona",
+      "scoring": "Pontuação",
+      "companies": "Para empresas",
+      "tracks": "Trilhas",
+      "faq": "Perguntas frequentes"
+    },
     "actions": {
-      "signup": "Criar conta",
+      "start": "Começar certificação",
       "login": "Entrar",
       "verify": "Verificar um certificado"
+    },
+    "hero": {
+      "title": "Um certificado que você precisa <em>defender</em>.",
+      "lead": "Certificação técnica para Full Stack, AI e Data Engineers: teoria, um desafio de código no seu próprio GitHub e uma entrevista sobre as linhas que você escreveu. Quem passa recebe um certificado assinado que qualquer empresa confere sem login."
+    },
+    "heroFrame": {
+      "title": "Defesa técnica · AI Engineer",
+      "counter": "Pergunta {current} de {total}",
+      "question": "Em <code>retriever.py</code>, linhas 42 a 47, você filtra os trechos com um corte fixo de similaridade em 0,25. O que acontece com perguntas curtas, e como você ajustaria esse corte?",
+      "answer": "Perguntas curtas geram embeddings com score mais baixo, então o corte descarta contexto útil. Eu trocaria o valor fixo por um percentil por consulta…",
+      "codeComment": "corte fixo de similaridade",
+      "remaining": "{time} restantes",
+      "exampleLabel": "Exemplo de defesa.",
+      "explainer": "A IA lê o código que você entregou e pergunta sobre ele; você responde por escrito.",
+      "asker": "A IA pergunta",
+      "snippet": "Trecho do seu repositório, citado na pergunta",
+      "you": "Você responde"
+    },
+    "stats": {
+      "label": "A certificação em números",
+      "stages": {
+        "value": "3",
+        "label": "etapas em sequência: teoria, código e defesa"
+      },
+      "challenge": {
+        "value": "{duration}",
+        "label": "de code challenge, num repositório seu"
+      },
+      "challengeUnlimited": {
+        "value": "∞",
+        "label": "sem limite de tempo no code challenge, num repositório seu"
+      },
+      "questions": {
+        "value": "{count}",
+        "label": "perguntas sobre o seu próprio código"
+      },
+      "validity": {
+        "value": "2 anos",
+        "label": "de validade, com assinatura Ed25519"
+      }
+    },
+    "problem": {
+      "label": "O problema",
+      "statement": "Hoje a IA escreve código que funciona para qualquer pessoa.",
+      "statementMuted": "Um certificado só vale alguma coisa se mostrar que você entende, justifica e sabe evoluir o que entregou.",
+      "points": {
+        "ai": {
+          "title": "A IA não é proibida",
+          "body": "No code challenge, use as ferramentas que você usaria no trabalho, IA inclusive. A avaliação mede outra coisa."
+        },
+        "defense": {
+          "title": "A defesa decide",
+          "body": "As perguntas citam arquivo e linha do seu repositório. Quem não sabe explicar o próprio código não passa."
+        },
+        "score": {
+          "title": "A nota não vem de você",
+          "body": "O resultado dos testes é lido direto do GitHub. Nenhuma tela aceita nota enviada pelo candidato."
+        }
+      }
+    },
+    "how": {
+      "label": "Como funciona",
+      "title": "Três etapas, uma de cada vez. Cada uma com o seu relógio.",
+      "weight": "peso {percent}% na nota final",
+      "theory": {
+        "title": "Teoria",
+        "body": "{count} questões de cenário, tiradas de um banco com 40 ou mais. Uma por vez, com as alternativas embaralhadas.",
+        "bullets": {
+          "time": "{duration} por questão, sem voltar",
+          "key": "O gabarito nunca chega ao navegador",
+          "reload": "Recarregar a página não devolve tempo"
+        }
+      },
+      "challenge": {
+        "title": "Code challenge",
+        "body": "Um repositório público é criado na sua conta GitHub a partir de um template. Você resolve {steps} etapas em {duration}, com o editor e as ferramentas que preferir.",
+        "bullets": {
+          "grade": "Os testes rodam no GitHub Actions e a nota é lida pela API",
+          "files": "Cada etapa tem uma lista de arquivos que podem mudar",
+          "seed": "Os dados de teste vêm da semente da sua tentativa"
+        }
+      },
+      "defense": {
+        "title": "Defesa técnica",
+        "body": "Uma entrevista em texto sobre o código que você entregou. A IA revisa o commit final e pergunta sobre as suas decisões, citando arquivo e linhas.",
+        "bullets": {
+          "time": "{count} perguntas, {duration} por resposta",
+          "paste": "Colar fica desativado durante a defesa",
+          "content": "Avalia o conteúdo técnico, não a fluência"
+        }
+      }
+    },
+    "theoryFrame": {
+      "title": "Teoria · {count} questões",
+      "counter": "Questão {current} de {total} · cenário",
+      "question": "Seu chatbot com RAG responde com segurança, mas cita documentos errados em 1 de cada 5 respostas. Qual é o primeiro passo?",
+      "options": {
+        "a": "Aumentar o tamanho dos chunks até caber o documento inteiro",
+        "b": "Medir recall do retriever num conjunto rotulado antes de mexer no prompt",
+        "c": "Trocar o modelo por um maior e manter o pipeline"
+      }
+    },
+    "challengeFrame": {
+      "title": "Code challenge · {duration}",
+      "tag": "nota via API do GitHub",
+      "steps": {
+        "one": "Etapa 1 · busca nos documentos",
+        "two": "Etapa 2 · resposta com citações",
+        "three": "Etapa 3 · recusa e nova tentativa"
+      },
+      "running": "executando testes…",
+      "passed": "Etapa concluída",
+      "refused": "Envio recusado: <file>tests/test_eval.py</file> está fora da lista permitida da etapa."
+    },
+    "defenseFrame": {
+      "title": "Avaliação da defesa",
+      "tag": "rubrica de 5 critérios",
+      "criteria": {
+        "understanding": "Compreensão do próprio código",
+        "justification": "Justificativa das decisões",
+        "concepts": "Domínio dos conceitos",
+        "problems": "Identificar problemas",
+        "improvements": "Propor melhorias"
+      }
+    },
+    "scoring": {
+      "label": "Pontuação",
+      "title": "Regras claras, publicadas antes de você começar.",
+      "lead": "Para aprovar, a nota final precisa ser {finalMinimum} ou mais e nenhuma etapa pode ficar abaixo de {stageMinimum}.",
+      "parts": {
+        "theory": {
+          "name": "Teoria",
+          "detail": "{count} questões de cenário"
+        },
+        "challenge": {
+          "name": "Code challenge",
+          "detail": "60 pts dos testes no GitHub + 40 pts da revisão de código"
+        },
+        "defense": {
+          "name": "Defesa técnica",
+          "detail": "{count} respostas sobre o seu repositório"
+        }
+      },
+      "rules": {
+        "chances": {
+          "title": "{tries} chances por etapa",
+          "body": "Abaixo de {stageMinimum} numa etapa, você a refaz uma vez; a segunda reprovação encerra a tentativa. Nota final abaixo de {finalMinimum} também encerra."
+        },
+        "grace": {
+          "title": "{duration} de carência",
+          "body": "Depois de uma tentativa reprovada, vale para todas as roles.",
+          "titleNone": "Sem carência",
+          "bodyNone": "No modo demo, uma tentativa reprovada não impede começar outra."
+        },
+        "server": {
+          "title": "Prazos contados no servidor",
+          "body": "O tempo corre no servidor, então fechar a aba não para o relógio."
+        },
+        "failure": {
+          "title": "Falha técnica não tira nota",
+          "body": "Se a IA ou o GitHub caírem na análise ou na defesa, a tentativa pausa com os prazos congelados."
+        }
+      }
+    },
+    "integrity": {
+      "label": "Integridade",
+      "title": "Pensado para quem tenta burlar.",
+      "lead": "Cada atalho conhecido tem uma barreira. Sinais suspeitos vão para revisão humana e nunca alteram a nota.",
+      "columns": {
+        "attempt": "Tentativa",
+        "barrier": "O que impede"
+      },
+      "rows": {
+        "forge": {
+          "attempt": "Forjar o resultado dos testes",
+          "barrier": "A nota é lida do run do GitHub, ancorada no commit. O código e os testes rodam em containers separados."
+        },
+        "tamper": {
+          "attempt": "Alterar os testes ou o pipeline",
+          "barrier": "Cada etapa aceita só uma lista de arquivos. Um envio que mexe em outro arquivo é recusado."
+        },
+        "hardcode": {
+          "attempt": "Deixar a resposta fixa no código",
+          "barrier": "Os dados dos testes saem da semente da sua tentativa e mudam a cada execução."
+        },
+        "understand": {
+          "attempt": "Entregar código que não entende",
+          "barrier": "A defesa pergunta sobre o seu próprio código e avalia o conteúdo técnico da resposta."
+        },
+        "copy": {
+          "attempt": "Colar na teoria",
+          "barrier": "Tempo curto por questão, enunciado sem cópia nem seleção, e troca de aba registrada para revisão humana."
+        },
+        "certificate": {
+          "attempt": "Falsificar o certificado",
+          "barrier": "O conteúdo é assinado com Ed25519 e a chave pública fica num endereço fixo."
+        }
+      }
+    },
+    "companies": {
+      "label": "Para empresas",
+      "title": "Do QR code ao veredito em segundos.",
+      "lead": "Recrutadores não precisam acreditar na palavra de ninguém. A página pública mostra o que o certificado prova e como a nota foi construída.",
+      "points": {
+        "link": {
+          "title": "Link ou QR code",
+          "body": "Abre direto, sem conta e sem cadastro."
+        },
+        "signature": {
+          "title": "Assinatura conferida na hora",
+          "body": "O status aparece no topo: válido, expirado, revogado ou assinatura inválida."
+        },
+        "evidence": {
+          "title": "As evidências junto",
+          "body": "Notas por etapa, testes do GitHub, perguntas da defesa e a linha do tempo da tentativa, para certificados válidos ou expirados."
+        }
+      }
+    },
+    "verifyFrame": {
+      "title": "Verificação pública · sem login",
+      "valid": "Certificado válido",
+      "rows": {
+        "holder": "Profissional",
+        "role": "Role",
+        "final": "Nota final",
+        "stages": "Teoria · Desafio · Defesa",
+        "tests": "Testes do GitHub",
+        "validity": "Validade"
+      },
+      "values": {
+        "tests": "60 de 60 pontos (3 de 3 etapas)",
+        "validity": "até 12/12/2028"
+      },
+      "chips": {
+        "repo": "Ver repositório",
+        "questions": "Perguntas da defesa",
+        "timeline": "Linha do tempo"
+      }
+    },
+    "tracks": {
+      "label": "Trilhas",
+      "title": "Uma role por pessoa. Escolha a sua.",
+      "lead": "Quem já se certificou numa role não começa outra trilha. A ideia é provar profundidade, não colecionar selos.",
+      "role": "role",
+      "featured": "Trilha em destaque",
+      "cta": "Criar conta",
+      "topics": {
+        "ai": {
+          "rag": "RAG",
+          "evals": "Avaliação de modelos",
+          "prompting": "Prompting",
+          "embeddings": "Embeddings",
+          "python": "Python"
+        },
+        "fullStack": {
+          "typescript": "TypeScript",
+          "node": "Node.js",
+          "apis": "APIs REST",
+          "validation": "Validação",
+          "tests": "Testes"
+        },
+        "data": {
+          "sql": "SQL avançado",
+          "etl": "ETL / ELT",
+          "modeling": "Modelagem",
+          "reprocessing": "Reprocessamento idempotente",
+          "quality": "Qualidade"
+        }
+      }
+    },
+    "faq": {
+      "label": "Perguntas frequentes",
+      "title": "O que as pessoas perguntam antes de começar.",
+      "items": {
+        "github": {
+          "q": "Preciso de GitHub?",
+          "a": "Só no code challenge. A plataforma cria um repositório seu a partir de um modelo, e a nota vem dos testes que rodam nele. A teoria e a defesa não usam GitHub."
+        },
+        "ai": {
+          "q": "Posso usar IA no desafio?",
+          "a": "Pode, use as ferramentas que usaria no trabalho. O que a avaliação mede é se você entende o que entregou: a defesa faz perguntas sobre o seu próprio código."
+        },
+        "score": {
+          "q": "Como a nota é calculada?",
+          "a": "Teoria {theory}%, code challenge {challenge}% e defesa {defense}%. Para aprovar, a nota final precisa ser {finalMinimum} ou mais e nenhuma etapa pode ficar abaixo de {stageMinimum}."
+        },
+        "retry": {
+          "q": "E se eu reprovar numa etapa?",
+          "a": "Abaixo de {stageMinimum} numa etapa, você a refaz uma vez; a segunda reprovação encerra a tentativa."
+        },
+        "verify": {
+          "q": "Como uma empresa confere?",
+          "a": "Pelo código do certificado, na página pública de verificação. O certificado é assinado com Ed25519 e vale por 2 anos."
+        },
+        "oneRole": {
+          "q": "Posso fazer outra trilha?",
+          "a": "Não. É uma role por pessoa: a ideia é provar profundidade, não colecionar selos."
+        }
+      },
+      "list": "Perguntas frequentes sobre a certificação",
+      "previous": "Pergunta anterior",
+      "next": "Próxima pergunta",
+      "close": "Fechar"
+    },
+    "cta": {
+      "title": "Mostre o que você <em>construiu</em>.<br></br>E explique por quê.",
+      "lead": "Crie a conta, escolha a trilha e comece pela teoria. O GitHub só entra no code challenge."
+    },
+    "footer": {
+      "tagline": "Certificação técnica com evidências que qualquer pessoa pode conferir.",
+      "product": "Produto",
+      "account": "Conta",
+      "signup": "Criar conta",
+      "copyright": "© {year} SkillProof",
+      "motto": "Feito para quem sabe explicar o próprio código.",
+      "navLabel": "Rodapé",
+      "top": "Voltar ao topo"
+    },
+    "duration": {
+      "long": {
+        "days": "{count, plural, one {# dia} other {# dias}}",
+        "hours": "{count, plural, one {# hora} other {# horas}}",
+        "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+        "seconds": "{count, plural, one {# segundo} other {# segundos}}"
+      },
+      "short": {
+        "days": "{count} d",
+        "hours": "{count} h",
+        "minutes": "{count} min",
+        "seconds": "{count} s"
+      }
     }
   },
   "Demo": {
@@ -118,6 +459,9 @@
       "retry": "Tentar de novo"
     }
   },
+  "Theme": {
+    "toggle": "Modo escuro"
+  },
   "Shell": {
     "navLabel": "Navegação principal",
     "home": "Início",
@@ -228,7 +572,18 @@
     },
     "hint": "Cada etapa permite uma nova tentativa. Reprovar duas vezes na mesma etapa abre uma espera.",
     "start": "Começar pela teoria",
-    "startError": "Não foi possível iniciar a trilha. Tente novamente."
+    "startError": "Não foi possível iniciar a trilha. Tente novamente.",
+    "blocked": {
+      "ATTEMPT_ACTIVE": "Você já tem a certificação {track} em andamento. Uma nova escolha fica livre quando ela terminar.",
+      "COOLDOWN": "Você poderá começar uma nova tentativa em {date}.",
+      "CERTIFIED": "Você já tem o certificado {track}. Depois da emissão, a trilha fica definitiva.",
+      "generic": "Agora não é possível começar uma nova tentativa.",
+      "cta": "Ir para o início",
+      "tags": {
+        "active": "Em andamento",
+        "certified": "Certificado"
+      }
+    }
   },
   "Theory": {
     "eyebrow": "Avaliação teórica",
@@ -259,11 +614,6 @@
     "result": {
       "title": "Resultado da teoria",
       "scoreOf": "de 100",
-      "badge": {
-        "PASSED": "Teoria concluída",
-        "RETRY_AVAILABLE": "Abaixo do mínimo",
-        "FAILED": "Tentativa encerrada"
-      },
       "headline": {
         "PASSED": "{correct} de {total} questões corretas.",
         "below": "Você fez {score} na teoria. O mínimo é {min}."
@@ -283,10 +633,6 @@
         "tries": "Tentativas nesta etapa",
         "triesValue": "{tryNumber} de {maxTries}",
         "minimum": "Nota mínima"
-      },
-      "privacy": {
-        "title": "As questões e o gabarito não são mostrados.",
-        "body": "Assim o banco de questões continua valendo para a próxima tentativa. Na verificação pública, só a nota da teoria aparece."
       }
     }
   },
@@ -298,7 +644,8 @@
     "github": {
       "connected": "GitHub conectado.",
       "error": "Não foi possível conectar ao GitHub. Tente de novo na escolha da trilha.",
-      "errorInUse": "Esta conta do GitHub já está em uso."
+      "errorInUse": "Esta conta do GitHub já está em uso.",
+      "opensInNewTab": "Abre em uma nova aba."
     },
     "tracks": {
       "AI_ENGINEER": "AI Engineer",
@@ -310,6 +657,11 @@
       "CHALLENGE": "code challenge",
       "DEFENSE": "defesa técnica"
     },
+    "stageTitles": {
+      "THEORY": "Avaliação teórica",
+      "CHALLENGE": "Code challenge",
+      "DEFENSE": "Defesa técnica"
+    },
     "none": {
       "badge": "Sem tentativa",
       "title": "Olá, {name}. Escolha uma trilha para começar.",
@@ -319,9 +671,12 @@
     "active": {
       "badge": "Em andamento",
       "startedAt": "Iniciada em {date}",
-      "title": "Olá, {name}. Sua certificação {track} está na {stage}.",
-      "titleStep": "Olá, {name}. Sua certificação {track} está na etapa {current} de {total} do {stage}.",
+      "title": "Olá, {name}. Sua certificação <hl>{track}</hl> está na {stage}.",
+      "titleStep": "Olá, {name}. Sua certificação <hl>{track}</hl> está na etapa {current} de {total} do {stage}.",
       "timeLeft": "Tempo restante",
+      "stageStep": "{stage} · Etapa {current} de {total}",
+      "pushTests": "{passed} de {total} testes passando no último push",
+      "pushRunning": "Testes do último push em execução",
       "cta": "Continuar {stage}",
       "ctaRetry": "Refazer {stage}",
       "retryNotice": "Sua 1ª tentativa nesta etapa não atingiu o mínimo. Você tem mais uma.",
@@ -331,6 +686,7 @@
       "tries": "{current} de {max}",
       "triesHint": "Reprovar duas vezes na mesma etapa abre uma espera antes de uma nova tentativa.",
       "repoTitle": "Repositório",
+      "repoEmpty": "Criado no seu GitHub quando você começar o code challenge.",
       "openRepo": "Abrir no GitHub"
     },
     "cooldown": {
@@ -572,6 +928,8 @@
       "creating": "Criando o repositório na sua conta do GitHub…",
       "creatingHint": "O prazo de 1 hora só começa quando o repositório e o webhook estiverem prontos.",
       "failedBody": "O prazo não começou e esta tentativa não foi gasta. O GitHub respondeu:",
+      "revokedBody": "O GitHub não aceita mais a autorização da sua conta. Reconecte o GitHub para criar o repositório. O prazo não começou e esta tentativa não foi gasta.",
+      "reconnect": "Reconectar GitHub",
       "retry": "Tentar de novo",
       "actionError": "Não foi possível tentar de novo. Tente mais uma vez."
     },
@@ -604,6 +962,8 @@
     "steps": {
       "eyebrow": "Code challenge",
       "title": "Etapa {current} de {total}",
+      "projectLabel": "Sobre o desafio",
+      "objectiveLabel": "Objetivo da etapa",
       "timeLabel": "Tempo restante",
       "variant": "Variante {variant}",
       "openRepo": "Abrir no GitHub",
@@ -794,7 +1154,7 @@
       "copied": "Link copiado",
       "copyError": "Não foi possível copiar o link.",
       "openPublic": "Abrir página pública",
-      "linkedin": "LinkedIn · em breve",
+      "linkedin": "Adicionar ao LinkedIn",
       "status": "Status"
     },
     "status": {

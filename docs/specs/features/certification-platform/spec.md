@@ -1,6 +1,7 @@
 # Skillproof - Plataforma de Certificação com IA - Specification
 
 **Approved**: 2026-12-08 - user: "Aprovado, pode seguir para o Design com o ponto 4 pendente"
+**Approved**: 2026-12-13 (DEF-15, DEF-16, DEF-17) - user: "aprovado, pode seguir para o design e as tarefas"
 
 ## Problem Statement
 
@@ -25,7 +26,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 | Certificar mais de uma role por usuário | Regra de produto (R3-Q5, R4-Q4). |
 | Escolha de deploy e infraestrutura | Resolvida no Design: Azure Container Apps + Neon Free (`design.md`, AD-004). |
 | Defesa por voz | P3 / deferido. |
-| Open Badges 3.0 | P3 / deferido. |
+| Lista de revogação do Open Badges 3.0 (`credentialStatus`) | Fora do hackathon (AD-013): a revogação vale na verificação pública, e só um certificado Válido é exportado. |
 | Pagamento | Não pedido. |
 
 ---
@@ -157,7 +158,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 3. WHEN o repositório é criado THEN o sistema SHALL gravar no repositório a configuração derivada da seed da tentativa e o `STEPS.md` personalizado, e registrar o SHA base do template (CHAL-03)
 4. WHEN o repositório é criado THEN o sistema SHALL criar, via Octokit, um webhook de push apontando para a API (CHAL-04)
 5. WHEN o repositório e o webhook estão prontos THEN o sistema SHALL iniciar um prazo de 1 hora contado no servidor e mostrar o tempo restante (CHAL-05)
-6. IF a criação do repositório ou do webhook falha THEN o sistema SHALL não iniciar o prazo e mostrar o erro com a opção de tentar de novo (CHAL-06)
+6. IF a criação do repositório ou do webhook falha THEN o sistema SHALL não iniciar o prazo e mostrar o erro com a opção de tentar de novo; se o GitHub recusou o token do candidato, a opção é reconectar o GitHub, e a criação é refeita na volta (CHAL-06)
 7. The system SHALL dividir o desafio em 3 etapas sequenciais, cada uma com instruções, lista de arquivos permitidos e testes próprios (CHAL-07)
 8. WHEN o webhook recebe um push na branch padrão THEN o sistema SHALL registrar o SHA e o horário de recebimento no servidor (CHAL-08)
 9. WHEN o candidato usa "Enviar etapa N" THEN o sistema SHALL avaliar o último SHA registrado para essa tentativa (CHAL-09)
@@ -219,6 +220,9 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 12. WHEN o candidato refaz a defesa THEN o sistema SHALL gerar novas perguntas sobre o mesmo SHA final (DEF-12)
 13. WHEN o candidato recarrega a página durante a defesa THEN o sistema SHALL mostrar a conversa até ali e a pergunta atual com o tempo restante (DEF-13)
 14. WHEN o candidato ganha a 2ª tentativa da defesa THEN o sistema SHALL abrir uma nova janela de 24 horas para iniciá-la (DEF-14)
+15. The system SHALL incluir, entre as 6 perguntas da defesa, ao menos uma de rastrear a execução de um trecho para uma entrada dada, ao menos uma contrafactual ou de caso de borda e ao menos uma sobre uma decisão e a alternativa descartada (DEF-15)
+16. WHEN uma resposta não traz detalhe técnico concreto sobre o trecho citado e o trecho ainda não foi retomado THEN o sistema SHALL fazer a pergunta seguinte sobre o mesmo trecho, pedindo uma linha, um valor ou um caso (DEF-16)
+17. WHEN uma resposta contradiz o código do SHA final THEN o sistema SHALL reduzir a nota do critério compreensão do próprio código e citar essa resposta na justificativa do critério (DEF-17)
 
 **Independent Test**: Responder 6 perguntas que citam o próprio código e ver as notas por critério com justificativas.
 
@@ -328,8 +332,11 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Acceptance Criteria**:
 
-1. WHERE `DEMO_MODE=true` the system SHALL usar 20 segundos por questão, 5 minutos de desafio, 60 segundos por resposta da defesa, 3 perguntas na defesa e carência zero (DEMO-01)
+1. WHERE `DEMO_MODE=true` the system SHALL não limitar o tempo da teoria, do desafio e da defesa (na prática, 1 ano), usar 3 perguntas na defesa e carência zero (DEMO-01)
 2. WHERE `DEMO_MODE=true` the system SHALL mostrar um selo "Modo demo" em todas as telas (DEMO-02)
+3. WHERE `DEMO_MODE=true` the system SHALL sortear 5 questões na teoria, em vez de 15 (DEMO-03)
+4. WHERE `DEMO_MODE=true` the system SHALL usar, em qualquer trilha, o desafio fácil de `content/demo` no repositório criado de `skillproof-template-demo`, e esse repositório SHALL seguir o modelo do GitHub Skills (README que leva à issue, botão do Codespaces, textos das etapas em `.github/steps/` e um workflow de validação por etapa) e abrir uma issue com a etapa 1 e comentar nela o resultado dos testes e a próxima etapa, só como orientação, sem influir na nota (DEMO-04)
+5. WHERE `DEMO_MODE=true` the system SHALL manter a revisão do código e a defesa feitas pelo serviço de IA, como no modo normal (DEMO-05)
 
 **Independent Test**: Subir com `DEMO_MODE=true` e completar a jornada em menos de 15 minutos.
 
@@ -387,8 +394,13 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Acceptance Criteria**:
 
-1. WHEN o candidato aprovado usa "Adicionar ao LinkedIn" THEN o sistema SHALL abrir o fluxo de adicionar certificação do LinkedIn preenchido com nome, emissor, data e URL de verificação (SHARE-01)
+1. WHEN o candidato usa "Adicionar ao LinkedIn" num certificado Válido THEN o sistema SHALL abrir em nova aba o formulário de adicionar certificação do LinkedIn levando na URL o nome da certificação, o emissor Skillproof, o mês e o ano de emissão e de validade, o ID e a URL de verificação (SHARE-01)
 2. WHEN alguém abre a página "Como usamos IA" THEN o sistema SHALL mostrar as specs, o CLAUDE.md e as decisões registradas do projeto (SHARE-02)
+3. IF o certificado está Revogado ou Expirado THEN o sistema SHALL desabilitar o "Adicionar ao LinkedIn" (SHARE-03)
+
+**Approved**: 2026-12-13 (SHARE-01, SHARE-03) - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)"; sem os dados para copiar - user: "Como é para o hackaton, tira da tela pra ficar mais clean"
+
+**Nota (2026-12-13):** a ajuda oficial do LinkedIn (https://www.linkedin.com/help/linkedin/answer/a528030) diz que o "Add to Profile" passou a usar uma URL estática e não preenche mais os dados do certificado. Os parâmetros da URL (`startTask=CERTIFICATION_NAME`, `name`, `organizationName`, `issueYear`, `issueMonth`, `expirationYear`, `expirationMonth`, `certUrl`, `certId`) são os do formato antigo e não aparecem numa documentação atual. Teste manual em 2026-12-13, logado no LinkedIn: o formulário "Adicionar licença ou certificação" abriu com nome, organização emissora, mês e ano de emissão e de expiração, código e URL da credencial preenchidos. A ajuda segue dizendo o contrário; se o LinkedIn mudar, o candidato preenche à mão.
 
 ---
 
@@ -398,10 +410,16 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 
 **Why P3**: Caro e arriscado para uma semana.
 
+> Open Badges 3.0 entra no plano em 2026-12-13 (fase 15 do `tasks.md`, AD-013): VC-JWT, perfil do emissor, achievement por trilha e export em JSON, sem lista de revogação. A defesa por voz segue deferida. - user: "quero seguir sua recomendação pois não temos muito tempo, atualiza a spec, a AD e o tasks.md"
+
 **Acceptance Criteria**:
 
 1. WHERE a defesa por voz está habilitada the system SHALL transcrever a resposta falada e avaliá-la com a mesma rubrica de DEF-08 (P3-01)
-2. WHEN o candidato exporta o certificado THEN o sistema SHALL gerar uma credencial no formato Open Badges 3.0 (P3-02)
+2. WHEN o candidato dono de um certificado Válido pede o export THEN o sistema SHALL devolver uma credencial Open Badges 3.0 (`OpenBadgeCredential`) assinada em VC-JWT com EdDSA pela chave do certificado (CERT-03), com o achievement da trilha, `validFrom` igual à emissão e `validUntil` igual à validade do certificado (P3-02)
+3. The system SHALL publicar sem login o perfil do emissor (`Profile`) do Skillproof, que a credencial cita como `issuer` (P3-03)
+4. The system SHALL publicar sem login um `Achievement` por trilha, com nome, descrição e critérios de aprovação, que a credencial cita (P3-04)
+5. IF o certificado está Revogado, Expirado ou com Assinatura inválida THEN o sistema SHALL recusar o export com o código `CERTIFICATE_NOT_EXPORTABLE` e não gerar credencial (P3-05)
+6. The credential SHALL identificar o candidato pelo hash SHA-256 do e-mail com salt (`IdentityObject` com `hashed: true`), nunca pelo e-mail em texto, e SHALL apontar a evidência para `<WEB_URL>/verify/<código>` (P3-06)
 
 ---
 
@@ -414,7 +432,7 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | Landing | visitante; usuário logado (atalho para o dashboard) |
 | Cadastro / Login | erro de validação; e-mail duplicado; bloqueio por tentativas |
 | Dashboard | sem tentativa (escolha de role); tentativa em andamento (etapa atual + CTA); em carência (data de fim); certificado emitido; `PAUSED` |
-| Escolha de role | 3 roles com descrição; GitHub não conectado (aviso) |
+| Escolha de role | 3 roles com descrição; GitHub não conectado (aviso); sem poder começar (catálogo só leitura com o motivo e atalho ao dashboard) |
 | Teoria | questão com timer; carregando; questão expirada; resultado da etapa (aprovado / refazer / reprovado) |
 | Desafio | termo de publicidade; criando repositório; erro de criação; etapas 1-3 (bloqueada / em andamento / aguardando pipeline / recusada com arquivos proibidos / recusada com testes falhando / concluída); timer; encerrado |
 | Análise | analisando (aguarde); pausado |
@@ -519,6 +537,9 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | DEF-12 | P1: Defesa técnica | Design | Pending |
 | DEF-13 | P1: Defesa técnica | Design | Pending |
 | DEF-14 | P1: Defesa técnica | Design | Pending |
+| DEF-15 | P1: Defesa técnica | Design | Pending |
+| DEF-16 | P1: Defesa técnica | Design | Pending |
+| DEF-17 | P1: Defesa técnica | Design | Pending |
 | RES-01 | P1: Resultado | Design | Pending |
 | RES-02 | P1: Resultado | Design | Pending |
 | RES-03 | P1: Resultado | Design | Pending |
@@ -549,6 +570,9 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | INT-04 | P1: Integridade | Design | Pending |
 | DEMO-01 | P1: Modo demo | Design | Pending |
 | DEMO-02 | P1: Modo demo | Design | Pending |
+| DEMO-03 | P1: Modo demo | Design | Pending |
+| DEMO-04 | P1: Modo demo | Design | Pending |
+| DEMO-05 | P1: Modo demo | Design | Pending |
 | ADM-01 | P2: Admin | - | Pending |
 | ADM-02 | P2: Admin | - | Pending |
 | ADM-03 | P2: Admin | - | Pending |
@@ -558,10 +582,15 @@ Não há capture vinculante: o layout fica a cargo do design, que segue a direç
 | LIVE-02 | P2: Modificação ao vivo | - | Pending |
 | ACC-01 | P2: Conta | - | Pending |
 | ACC-02 | P2: Conta | - | Pending |
-| SHARE-01 | P2: LinkedIn / IA no dev | - | Pending |
+| SHARE-01 | P2: LinkedIn / IA no dev | T101 | Pending |
 | SHARE-02 | P2: LinkedIn / IA no dev | - | Pending |
+| SHARE-03 | P2: LinkedIn / IA no dev | T101 | Pending |
 | P3-01 | P3: Voz | - | Pending |
-| P3-02 | P3: Open Badges | - | Pending |
+| P3-02 | P3: Open Badges | Tasks | Pending |
+| P3-03 | P3: Open Badges | Tasks | Pending |
+| P3-04 | P3: Open Badges | Tasks | Pending |
+| P3-05 | P3: Open Badges | Tasks | Pending |
+| P3-06 | P3: Open Badges | Tasks | Pending |
 
 **Coverage:** 121 total (108 P1 incl. edge cases, 11 P2, 2 P3), 0 mapped to tasks (Tasks phase not started).
 

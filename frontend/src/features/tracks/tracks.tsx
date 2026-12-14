@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { GithubConnectLink } from '@/components/github-connect-link';
 import { useGithubReturn } from '@/hooks/use-github-return';
 import { useMe } from '@/hooks/use-me';
 import { browserApi } from '@/lib/api/browser';
@@ -11,6 +13,7 @@ import { type GithubReturn, githubConnectHref } from '@/lib/github';
 import { notifyError } from '@/lib/notify';
 
 type Track = Schemas['Track'];
+type Me = Schemas['Me'];
 
 const TRACKS: readonly Track[] = ['AI_ENGINEER', 'FULL_STACK', 'DATA_ENGINEER'];
 
@@ -20,7 +23,7 @@ const BLOCKED_CODES = new Set(['ATTEMPT_ALREADY_ACTIVE', 'COOLDOWN_ACTIVE', 'ALR
 /** Depois do OAuth o callback devolve a pessoa a esta tela (`returnTo`), onde o aviso do resultado aparece. */
 const GITHUB_CONNECT_HREF = githubConnectHref('/tracks');
 
-/** Quando a API recusa a criação, o dashboard já sabe mostrar cada caso. */
+/** Quando a API recusa a criação, o dashboard já sabe mostrar cada caso; o catálogo só leitura leva até ele. */
 const DASHBOARD_HREF = '/dashboard';
 
 /** A tentativa nasce na teoria (ATT-01). */
@@ -36,13 +39,6 @@ export function Tracks({ github }: { github?: GithubReturn }) {
   useGithubReturn(github);
   const [track, setTrack] = useState<Track>('AI_ENGINEER');
   const [pending, setPending] = useState(false);
-
-  const blocked = me !== null && !me.eligibility.canStart;
-  useEffect(() => {
-    if (blocked) {
-      router.replace(DASHBOARD_HREF);
-    }
-  }, [blocked, router]);
 
   async function start() {
     if (pending) {
@@ -81,12 +77,16 @@ export function Tracks({ github }: { github?: GithubReturn }) {
     );
   }
 
-  if (!me || blocked) {
+  if (!me) {
     return (
       <p role="status" className="text-small text-fg-muted">
         {t('loading')}
       </p>
     );
+  }
+
+  if (!me.eligibility.canStart) {
+    return <ReadOnlyCatalog me={me} />;
   }
 
   return (
@@ -133,36 +133,16 @@ export function Tracks({ github }: { github?: GithubReturn }) {
             {t('github.title')}
           </h2>
           <p className="mt-1 text-small text-fg-muted">{t('github.body')}</p>
-          <a
+          <GithubConnectLink
             href={GITHUB_CONNECT_HREF}
             className="mt-3 inline-flex h-10 items-center rounded-control border border-card-border bg-canvas px-4 text-small font-bold transition-colors hover:bg-option"
           >
             {t('github.connect')}
-          </a>
+          </GithubConnectLink>
         </section>
       )}
 
-      <section aria-labelledby="tracks-how-title" className="rounded-card border border-card-border bg-card p-6 md:p-[clamp(1rem,2.4vh,1.5rem)]">
-        <h2 id="tracks-how-title" className="font-title text-title-3 font-bold">
-          {t('how.title')}
-        </h2>
-        <ol className="mt-4 grid gap-6 md:grid-cols-4">
-          {STEPS.map((step, index) => (
-            <li key={step} className="flex gap-3">
-              <span
-                aria-hidden="true"
-                className="flex size-7 shrink-0 items-center justify-center rounded-control bg-purple-tag text-caption font-bold text-lilac-soft"
-              >
-                {index + 1}
-              </span>
-              <div>
-                <p className="text-small font-bold">{t(`how.${step}.title`)}</p>
-                <p className="mt-1 text-caption text-fg-muted">{t(`how.${step}.body`)}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <HowItWorks />
 
       {/* Em computador a barra da ação fica colada no fim da janela: se o conteúdo passar da altura, só ele rola e
           o botão continua à vista. */}
@@ -177,6 +157,117 @@ export function Tracks({ github }: { github?: GithubReturn }) {
           {t('start')}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Os quatro passos da certificação, iguais na escolha e no catálogo só leitura. */
+function HowItWorks() {
+  const t = useTranslations('Tracks');
+  return (
+    <section aria-labelledby="tracks-how-title" className="rounded-card border border-card-border bg-card p-6 md:p-[clamp(1rem,2.4vh,1.5rem)]">
+      <h2 id="tracks-how-title" className="font-title text-title-3 font-bold">
+        {t('how.title')}
+      </h2>
+      <ol className="mt-4 grid gap-6 md:grid-cols-4">
+        {STEPS.map((step, index) => (
+          <li key={step} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-7 shrink-0 items-center justify-center rounded-control bg-purple-tag text-caption font-bold text-lilac-soft"
+            >
+              {index + 1}
+            </span>
+            <div>
+              <p className="text-small font-bold">{t(`how.${step}.title`)}</p>
+              <p className="mt-1 text-caption text-fg-muted">{t(`how.${step}.body`)}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * Quem não pode começar agora (tentativa em andamento, carência ou certificado: ATT-02, ATT-03, ATT-05) vê as trilhas
+ * sem escolha, com o motivo e um atalho ao dashboard. O menu "Certificações" leva a esta tela em qualquer estado.
+ */
+function ReadOnlyCatalog({ me }: { me: Me }) {
+  const t = useTranslations('Tracks');
+  const locale = useLocale();
+  const { activeAttempt, certificate, eligibility } = me;
+  const cooldownUntil = eligibility.until ?? me.cooldownUntil;
+
+  // A marca segue o motivo do bloqueio: o `/v1/me` também devolve um certificado expirado ou revogado, que não
+  // prende a trilha.
+  let currentTrack: Track | null = null;
+  let tag: string | null = null;
+  let notice: string;
+  if (eligibility.blockedReason === 'ATTEMPT_ACTIVE' && activeAttempt) {
+    currentTrack = activeAttempt.track;
+    tag = t('blocked.tags.active');
+    notice = t('blocked.ATTEMPT_ACTIVE', { track: t(`options.${activeAttempt.track}.name`) });
+  } else if (eligibility.blockedReason === 'CERTIFIED' && certificate) {
+    currentTrack = certificate.track;
+    tag = t('blocked.tags.certified');
+    notice = t('blocked.CERTIFIED', { track: t(`options.${certificate.track}.name`) });
+  } else if (eligibility.blockedReason === 'COOLDOWN' && cooldownUntil) {
+    const date = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(cooldownUntil));
+    notice = t('blocked.COOLDOWN', { date });
+  } else {
+    notice = t('blocked.generic');
+  }
+
+  return (
+    <div className="flex flex-col gap-5 md:gap-[clamp(0.75rem,2vh,1.25rem)]">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-warn-border bg-warn-bg p-5">
+        <p role="status" className="max-w-3xl text-small text-fg">
+          {notice}
+        </p>
+        <Link
+          href={DASHBOARD_HREF}
+          className="inline-flex h-10 items-center rounded-control bg-purple px-4 text-small font-bold text-white transition-opacity hover:opacity-90"
+        >
+          {t('blocked.cta')}
+        </Link>
+      </section>
+
+      <ul className="grid gap-5 md:grid-cols-3 md:gap-[clamp(0.75rem,2vh,1.25rem)]">
+        {TRACKS.map((value) => {
+          const current = value === currentTrack;
+          return (
+            <li
+              key={value}
+              aria-labelledby={`track-${value}-name`}
+              className={`flex flex-col gap-3 rounded-card border p-6 md:p-[clamp(1rem,2.4vh,1.5rem)] ${
+                current ? 'border-purple bg-purple-soft' : 'border-card-border bg-card'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span id={`track-${value}-name`} className="font-title text-title-3 leading-tight font-bold">
+                  {t(`options.${value}.name`)}
+                </span>
+                {current && tag ? (
+                  <span className="shrink-0 text-caption font-semibold text-lilac-soft">{tag}</span>
+                ) : null}
+              </div>
+              <span className="w-fit rounded-control bg-purple-tag px-2.5 py-1 text-caption font-semibold text-lilac-soft">
+                {t(`options.${value}.stack`)}
+              </span>
+              <span className="text-small text-fg-muted">{t(`options.${value}.description`)}</span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <HowItWorks />
     </div>
   );
 }

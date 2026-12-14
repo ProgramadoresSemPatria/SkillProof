@@ -1,0 +1,39 @@
+# Workflow "Step 3" (arquivo protegido): depois de cada run do grade.yml, comenta na issue os testes da
+# etapa 3 e, quando todos passam, libera a próxima etapa (liga o workflow dela e desliga este).
+# Só orientação: a nota vem do run do grade.yml e do artefato, lidos pela plataforma.
+name: Step 3
+
+on:
+  workflow_run:
+    workflows: [grade]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+jobs:
+  step:
+    name: validar a etapa 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: skillproof-results
+          path: results
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            await require('./.github/scripts/guide.cjs').report({ github, context, n: 3, resultsPath: 'results/skillproof-results.json' })

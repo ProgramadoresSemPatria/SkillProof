@@ -1,0 +1,43 @@
+import { Controller, Get, Inject } from '@nestjs/common';
+import { ApiContract } from '../../common/openapi-contract';
+import { APPROVAL_MARK, MAX_STEPS, PASS_MARK } from '../../features/results/domain/scores';
+import type { AppConfig } from './config';
+import { APP_CONFIG } from './config.module';
+import { timing } from '../../common/domain/timing';
+
+const seconds = (ms: number) => Math.round(ms / 1000);
+
+/** DEMO-01/DEMO-02: tempos efetivos e regras de nota que o web mostra (e o selo "Modo demo"). */
+export function publicConfig(demoMode: boolean) {
+  const t = timing(demoMode);
+  return {
+    demoMode,
+    timing: {
+      theoryQuestionCount: t.theoryQuestions,
+      theoryQuestionSeconds: seconds(t.theoryQuestionMs),
+      challengeSteps: MAX_STEPS,
+      challengeSeconds: seconds(t.challengeMs),
+      defenseStartWindowSeconds: seconds(t.defenseStartMs), // DEF-01: 24 h; sem limite (1 ano) no demo
+      defenseQuestionCount: t.defenseQuestions,
+      defenseAnswerSeconds: seconds(t.defenseAnswerMs),
+      cooldownSeconds: seconds(t.graceMs),
+    },
+    scoring: {
+      weights: { theory: 0.2, challenge: 0.4, defense: 0.4 },
+      stageMinimum: PASS_MARK,
+      finalMinimum: APPROVAL_MARK,
+      maxTriesPerStage: 2,
+    },
+  };
+}
+
+@Controller('config')
+export class ConfigController {
+  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
+
+  @Get()
+  @ApiContract('/v1/config', 'get')
+  get() {
+    return publicConfig(this.config.demoMode);
+  }
+}

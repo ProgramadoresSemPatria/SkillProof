@@ -179,6 +179,7 @@ x-fixtures:
   challenge-step-1-done: &challenge-step-1-done
     number: 1
     title: Busca nos documentos
+    objective: Ao final desta etapa, o assistente indexa os documentos e, para cada pergunta, devolve os trechos mais parecidos, acima de um limiar de score.
     instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
     allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
     state: DONE
@@ -189,6 +190,7 @@ x-fixtures:
   challenge-step-3-locked: &challenge-step-3-locked
     number: 3
     title: Recusa e nova tentativa
+    objective: Ao final desta etapa, o assistente recusa sem chamar o modelo quando nenhum trecho passa do limiar e repete a chamada, até um limite, quando o modelo devolve um JSON inválido.
     instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
     allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
     state: LOCKED
@@ -340,6 +342,12 @@ paths:
                     details:
                       fields:
                         - { field: email, code: INVALID_EMAIL }
+        '429':
+          description: Muitos cadastros a partir do mesmo IP em pouco tempo (5 por minuto)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '409':
           description: E-mail já cadastrado (AUTH-02)
           content:
@@ -576,13 +584,13 @@ paths:
                   value:
                     demoMode: true
                     timing:
-                      theoryQuestionCount: 15
-                      theoryQuestionSeconds: 20
+                      theoryQuestionCount: 5
+                      theoryQuestionSeconds: 31536000
                       challengeSteps: 3
-                      challengeSeconds: 300
-                      defenseStartWindowSeconds: 86400
+                      challengeSeconds: 31536000
+                      defenseStartWindowSeconds: 31536000
                       defenseQuestionCount: 3
-                      defenseAnswerSeconds: 60
+                      defenseAnswerSeconds: 31536000
                       cooldownSeconds: 0
                     scoring:
                       weights: { theory: 0.2, challenge: 0.4, defense: 0.4 }
@@ -1010,6 +1018,7 @@ paths:
                     deadlineAt: null
                     provisionError: null
                     currentStep: null
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps: []
                     lastPush: null
                     closed: null
@@ -1027,6 +1036,7 @@ paths:
                     deadlineAt: null
                     provisionError: null
                     currentStep: null
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps: []
                     lastPush: null
                     closed: null
@@ -1045,6 +1055,27 @@ paths:
                     provisionError:
                       code: GITHUB_REPO_CREATE_FAILED
                       message: 'Repository creation failed: name already exists on this account'
+                    currentStep: null
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
+                    steps: []
+                    lastPush: null
+                    closed: null
+                    pausedFrom: null
+                    paused: null
+                    serverTime: '2026-12-12T14:35:55Z'
+                desafio-token-revogado:
+                  summary: O GitHub recusou o token salvo; o candidato reconecta o GitHub (CHAL-06)
+                  value:
+                    status: PROVISION_FAILED
+                    tryNumber: 1
+                    maxTries: 2
+                    githubLogin: anaribeiro
+                    repo: null
+                    variant: 7f3k
+                    deadlineAt: null
+                    provisionError:
+                      code: GITHUB_TOKEN_REVOKED
+                      message: 'Bad credentials - https://docs.github.com/rest'
                     currentStep: null
                     steps: []
                     lastPush: null
@@ -1069,10 +1100,12 @@ paths:
                     deadlineAt: '2026-12-12T15:36:00Z'
                     provisionError: null
                     currentStep: 2
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps:
                       - *challenge-step-1-done
                       - number: 2
                         title: Resposta com citações
+                        objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
                         instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
                         allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
                         state: IN_PROGRESS
@@ -1115,10 +1148,12 @@ paths:
                     deadlineAt: '2026-12-12T15:36:00Z'
                     provisionError: null
                     currentStep: 2
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps:
                       - *challenge-step-1-done
                       - number: 2
                         title: Resposta com citações
+                        objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
                         instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
                         allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
                         state: IN_PROGRESS
@@ -1159,10 +1194,12 @@ paths:
                     deadlineAt: '2026-12-12T15:36:00Z'
                     provisionError: null
                     currentStep: null
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps:
                       - *challenge-step-1-done
                       - number: 2
                         title: Resposta com citações
+                        objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
                         instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
                         allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
                         state: IN_PROGRESS
@@ -1202,9 +1239,11 @@ paths:
                     deadlineAt: '2026-12-12T15:36:00Z'
                     provisionError: null
                     currentStep: null
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps:
                       - number: 1
                         title: Busca nos documentos
+                        objective: Ao final desta etapa, o assistente indexa os documentos e, para cada pergunta, devolve os trechos mais parecidos, acima de um limiar de score.
                         instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
                         allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
                         state: DONE
@@ -1214,6 +1253,7 @@ paths:
                         lastSubmission: null
                       - number: 2
                         title: Resposta com citações
+                        objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
                         instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
                         allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
                         state: DONE
@@ -1223,6 +1263,7 @@ paths:
                         lastSubmission: null
                       - number: 3
                         title: Recusa e nova tentativa
+                        objective: Ao final desta etapa, o assistente recusa sem chamar o modelo quando nenhum trecho passa do limiar e repete a chamada, até um limite, quando o modelo devolve um JSON inválido.
                         instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
                         allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
                         state: IN_PROGRESS
@@ -1263,10 +1304,12 @@ paths:
                     deadlineAt: '2026-12-12T17:20:00Z'
                     provisionError: null
                     currentStep: null
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps:
                       - *challenge-step-1-done
                       - number: 2
                         title: Resposta com citações
+                        objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
                         instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
                         allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
                         state: IN_PROGRESS
@@ -1315,10 +1358,12 @@ paths:
                     deadlineAt: '2026-12-12T15:36:00Z'
                     provisionError: null
                     currentStep: 3
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps:
                       - *challenge-step-1-done
                       - number: 2
                         title: Resposta com citações
+                        objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
                         instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
                         allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
                         state: DONE
@@ -1328,6 +1373,7 @@ paths:
                         lastSubmission: null
                       - number: 3
                         title: Recusa e nova tentativa
+                        objective: Ao final desta etapa, o assistente recusa sem chamar o modelo quando nenhum trecho passa do limiar e repete a chamada, até um limite, quando o modelo devolve um JSON inválido.
                         instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
                         allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
                         state: DONE
@@ -1352,10 +1398,12 @@ paths:
                     deadlineAt: null
                     provisionError: null
                     currentStep: null
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps:
                       - *challenge-step-1-done
                       - number: 2
                         title: Resposta com citações
+                        objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
                         instructions: Gere a resposta a partir dos trechos recuperados, citando o id de cada trecho.
                         allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
                         state: IN_PROGRESS
@@ -1426,6 +1474,7 @@ paths:
                     deadlineAt: null
                     provisionError: null
                     currentStep: null
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps: []
                     lastPush: null
                     closed: null
@@ -1480,6 +1529,7 @@ paths:
                     deadlineAt: null
                     provisionError: null
                     currentStep: null
+                    statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
                     steps: []
                     lastPush: null
                     closed: null
@@ -3115,7 +3165,7 @@ components:
 
     ChallengeState:
       type: object
-      required: [status, tryNumber, maxTries, githubLogin, repo, variant, deadlineAt, provisionError, currentStep, steps, lastPush, closed, pausedFrom, paused, serverTime]
+      required: [status, tryNumber, maxTries, githubLogin, repo, variant, deadlineAt, provisionError, currentStep, statement, steps, lastPush, closed, pausedFrom, paused, serverTime]
       properties:
         status:
           type: string
@@ -3139,14 +3189,17 @@ components:
           format: date-time
           description: Só existe depois que repositório e webhook ficam prontos (CHAL-05); `null` com a tentativa em `PAUSED` (ATT-10)
         provisionError:
-          description: Erro do GitHub ao criar repositório ou webhook (CHAL-06)
+          description: |
+            Erro do GitHub ao criar repositório ou webhook (CHAL-06). `GITHUB_TOKEN_REVOKED`: o GitHub
+            recusou o token salvo (401, autorização revogada); tentar de novo com o mesmo token não
+            resolve, o candidato reconecta o GitHub (`/v1/github/connect`) e só então tenta de novo.
           oneOf:
             - type: object
               required: [code, message]
               properties:
                 code:
                   type: string
-                  enum: [GITHUB_REPO_CREATE_FAILED, GITHUB_CONFIG_COMMIT_FAILED, GITHUB_WEBHOOK_CREATE_FAILED, GITHUB_UNAVAILABLE]
+                  enum: [GITHUB_REPO_CREATE_FAILED, GITHUB_CONFIG_COMMIT_FAILED, GITHUB_WEBHOOK_CREATE_FAILED, GITHUB_TOKEN_REVOKED, GITHUB_UNAVAILABLE]
                 message:
                   type: string
                   description: Mensagem original do GitHub
@@ -3158,6 +3211,11 @@ components:
           description: |
             Etapa em andamento, só com `status = IN_PROGRESS` (senão `null`). Fica em `3` depois
             de a etapa 3 ser concluída: não existe etapa 4, e todas as etapas vêm `DONE`.
+        statement:
+          type: string
+          description: |
+            Markdown, no idioma do `Accept-Language`. O enunciado do projeto da trilha: o que o candidato
+            constrói e como as 3 etapas se encadeiam. Vem também antes do início do desafio.
         steps:
           type: array
           items:
@@ -3202,10 +3260,11 @@ components:
 
     ChallengeStep:
       type: object
-      required: [number, title, instructions, allowedFiles, state, acceptedSha, testsPassed, testsTotal, lastSubmission]
+      required: [number, title, objective, instructions, allowedFiles, state, acceptedSha, testsPassed, testsTotal, lastSubmission]
       properties:
         number: { type: integer, minimum: 1, maximum: 3 }
         title: { type: string }
+        objective: { type: string, description: 'Texto simples: o que a etapa entrega ao final, no idioma do `Accept-Language`' }
         instructions: { type: string, description: 'Markdown, no idioma do `Accept-Language`' }
         allowedFiles:
           type: array
@@ -4106,9 +4165,11 @@ components:
         deadlineAt: '2026-12-12T15:36:00Z'
         provisionError: null
         currentStep: 2
+        statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
         steps:
           - number: 1
             title: Busca nos documentos
+            objective: Ao final desta etapa, o assistente indexa os documentos e, para cada pergunta, devolve os trechos mais parecidos, acima de um limiar de score.
             instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
             allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
             state: DONE
@@ -4118,6 +4179,7 @@ components:
             lastSubmission: null
           - number: 2
             title: Resposta com citações
+            objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
             instructions: Gere a resposta a partir dos trechos recuperados. Cada afirmação precisa citar o id de um trecho, e a saída precisa validar contra o schema da sua variante.
             allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
             state: IN_PROGRESS
@@ -4127,6 +4189,7 @@ components:
             lastSubmission: null
           - number: 3
             title: Recusa e nova tentativa
+            objective: Ao final desta etapa, o assistente recusa sem chamar o modelo quando nenhum trecho passa do limiar e repete a chamada, até um limite, quando o modelo devolve um JSON inválido.
             instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
             allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
             state: LOCKED
@@ -4155,9 +4218,11 @@ components:
         deadlineAt: '2026-12-12T15:36:00Z'
         provisionError: null
         currentStep: 2
+        statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
         steps:
           - number: 1
             title: Busca nos documentos
+            objective: Ao final desta etapa, o assistente indexa os documentos e, para cada pergunta, devolve os trechos mais parecidos, acima de um limiar de score.
             instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
             allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
             state: DONE
@@ -4167,6 +4232,7 @@ components:
             lastSubmission: null
           - number: 2
             title: Resposta com citações
+            objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
             instructions: Gere a resposta a partir dos trechos recuperados. Cada afirmação precisa citar o id de um trecho, e a saída precisa validar contra o schema da sua variante.
             allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
             state: IN_PROGRESS
@@ -4187,6 +4253,7 @@ components:
               totalCount: null
           - number: 3
             title: Recusa e nova tentativa
+            objective: Ao final desta etapa, o assistente recusa sem chamar o modelo quando nenhum trecho passa do limiar e repete a chamada, até um limite, quando o modelo devolve um JSON inválido.
             instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
             allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
             state: LOCKED
@@ -4219,9 +4286,11 @@ components:
         deadlineAt: '2026-12-12T15:36:00Z'
         provisionError: null
         currentStep: 2
+        statement: Construa um assistente de perguntas sobre a política de reembolso, em 3 etapas.
         steps:
           - number: 1
             title: Busca nos documentos
+            objective: Ao final desta etapa, o assistente indexa os documentos e, para cada pergunta, devolve os trechos mais parecidos, acima de um limiar de score.
             instructions: Implemente `retrieve()` para devolver os trechos mais relevantes.
             allowedFiles: [src/retriever.py, src/index.py, tests/test_mine_*.py]
             state: DONE
@@ -4231,6 +4300,7 @@ components:
             lastSubmission: null
           - number: 2
             title: Resposta com citações
+            objective: Ao final desta etapa, o assistente gera a resposta com o modelo a partir dos trechos recuperados, cita o id de cada trecho usado e valida a saída contra um schema.
             instructions: Gere a resposta a partir dos trechos recuperados.
             allowedFiles: [src/answer.py, src/schema.py, tests/test_mine_*.py]
             state: IN_PROGRESS
@@ -4251,6 +4321,7 @@ components:
               totalCount: null
           - number: 3
             title: Recusa e nova tentativa
+            objective: Ao final desta etapa, o assistente recusa sem chamar o modelo quando nenhum trecho passa do limiar e repete a chamada, até um limite, quando o modelo devolve um JSON inválido.
             instructions: Recuse quando não houver trecho acima do limiar e repita a geração quando o JSON vier inválido.
             allowedFiles: [src/answer.py, src/guard.py, tests/test_mine_*.py]
             state: LOCKED

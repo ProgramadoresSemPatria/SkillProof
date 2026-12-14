@@ -30,6 +30,33 @@ const COM_GITHUB: Me = {
 };
 const SEM_GITHUB: Me = { ...COM_GITHUB, github: null };
 
+// Espelha o `AttemptSummary` e o `CertificateSummary` do contrato.
+const ATTEMPT: NonNullable<Me['activeAttempt']> = {
+  id: '7d1c2a4e-5b6f-4c3d-9e8a-1f2b3c4d5e6f',
+  track: 'AI_ENGINEER',
+  status: 'CHALLENGE',
+  pausedFrom: null,
+  paused: null,
+  startedAt: '2026-12-12T13:58:00Z',
+  currentStage: 'CHALLENGE',
+  nextDeadlineAt: '2026-12-12T15:36:00Z',
+  stages: {
+    theory: { state: 'PASSED', tryNumber: 1, maxTries: 2, score: 87, progress: null },
+    challenge: { state: 'IN_PROGRESS', tryNumber: 1, maxTries: 2, score: null, progress: { current: 2, total: 3 } },
+    defense: { state: 'LOCKED', tryNumber: 0, maxTries: 2, score: null, progress: null },
+  },
+  challenge: { currentStep: 2, totalSteps: 3, repoFullName: 'anaribeiro/skillproof-ai-engineer-7f3k', lastPush: null },
+};
+const CERTIFICATE: NonNullable<Me['certificate']> = {
+  code: 'SKP-7F3K-Q9DM',
+  track: 'AI_ENGINEER',
+  status: 'VALID',
+  issuedAt: '2026-12-12T16:00:00Z',
+  expiresAt: '2028-12-12T16:00:00Z',
+  finalScore: 83,
+  verifyUrl: 'https://skillproof.dev/verify/SKP-7F3K-Q9DM',
+};
+
 function problem(status: number, code: string) {
   return Response.json(
     { type: 'about:blank', title: code, status, code },
@@ -173,17 +200,93 @@ describe('escolha da trilha', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('quem não pode iniciar (carência, tentativa ativa ou certificado) vai ao dashboard', async () => {
-    fetchMock.mockResolvedValue(
-      Response.json({
-        ...COM_GITHUB,
-        eligibility: { canStart: false, blockedReason: 'COOLDOWN', until: '2026-12-15T15:44:00Z' },
-      }),
-    );
-    await renderTracks();
+  describe('quem não pode iniciar vê o catálogo só para leitura, sem sair da tela', () => {
+    /** Catálogo sem escolha: as três trilhas, nenhum radio, nenhum botão de começar e um atalho ao dashboard. */
+    async function expectReadOnlyCatalog() {
+      // O "Carregando…" também é um `status`: espera o catálogo antes de ler o aviso.
+      const home = await screen.findByRole('link', { name: 'Ir para o início' });
+      const notice = screen.getByRole('status');
+      expect(screen.getByText('AI Engineer')).toBeInTheDocument();
+      expect(screen.getByText('Full Stack Engineer')).toBeInTheDocument();
+      expect(screen.getByText('Data Engineer')).toBeInTheDocument();
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Começar pela teoria/ })).not.toBeInTheDocument();
+      expect(home).toHaveAttribute('href', '/dashboard');
+      expect(replace).not.toHaveBeenCalled();
+      expect(push).not.toHaveBeenCalled();
+      return notice;
+    }
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    it('ATT-02 com tentativa em andamento, avisa a trilha dela e a marca no catálogo', async () => {
+      fetchMock.mockResolvedValue(
+        Response.json({
+          ...COM_GITHUB,
+          activeAttempt: { ...ATTEMPT, track: 'DATA_ENGINEER' },
+          eligibility: { canStart: false, blockedReason: 'ATTEMPT_ACTIVE', until: null },
+        }),
+      );
+      await renderTracks();
+
+      const notice = await expectReadOnlyCatalog();
+      expect(notice).toHaveTextContent('Você já tem a certificação Data Engineer em andamento.');
+      const card = screen.getByRole('listitem', { name: 'Data Engineer' });
+      expect(card).toHaveTextContent('Em andamento');
+      expect(screen.getByRole('listitem', { name: 'AI Engineer' })).not.toHaveTextContent('Em andamento');
+    });
+
+    it('ATT-03 na carência, avisa a data em que poderá começar', async () => {
+      fetchMock.mockResolvedValue(
+        Response.json({
+          ...COM_GITHUB,
+          cooldownUntil: '2026-12-15T15:44:00Z',
+          eligibility: { canStart: false, blockedReason: 'COOLDOWN', until: '2026-12-15T15:44:00Z' },
+        }),
+      );
+      await renderTracks();
+
+      const notice = await expectReadOnlyCatalog();
+      expect(notice).toHaveTextContent(/Você poderá começar uma nova tentativa em 15 de dez\. de 2026/);
+    });
+
+    it('na carência com um certificado expirado, não marca a trilha dele como certificada', async () => {
+      fetchMock.mockResolvedValue(
+        Response.json({
+          ...COM_GITHUB,
+          certificate: { ...CERTIFICATE, status: 'EXPIRED' },
+          cooldownUntil: '2026-12-15T15:44:00Z',
+          eligibility: { canStart: false, blockedReason: 'COOLDOWN', until: '2026-12-15T15:44:00Z' },
+        }),
+      );
+      await renderTracks();
+
+      await expectReadOnlyCatalog();
+      expect(screen.getByRole('listitem', { name: 'AI Engineer' })).not.toHaveTextContent('Certificado');
+    });
+
+    it('ATT-05 com certificado, avisa a trilha definitiva e a marca no catálogo', async () => {
+      fetchMock.mockResolvedValue(
+        Response.json({
+          ...COM_GITHUB,
+          certificate: CERTIFICATE,
+          eligibility: { canStart: false, blockedReason: 'CERTIFIED', until: null },
+        }),
+      );
+      await renderTracks();
+
+      const notice = await expectReadOnlyCatalog();
+      expect(notice).toHaveTextContent('Você já tem o certificado AI Engineer. Depois da emissão, a trilha fica definitiva.');
+      expect(screen.getByRole('listitem', { name: 'AI Engineer' })).toHaveTextContent('Certificado');
+    });
+
+    it('sem motivo informado, mostra um aviso genérico', async () => {
+      fetchMock.mockResolvedValue(
+        Response.json({ ...COM_GITHUB, eligibility: { canStart: false, blockedReason: null, until: null } }),
+      );
+      await renderTracks();
+
+      const notice = await expectReadOnlyCatalog();
+      expect(notice).toHaveTextContent('Agora não é possível começar uma nova tentativa.');
+    });
   });
 
   it('se /v1/me falhar, mostra o erro e permite tentar de novo', async () => {

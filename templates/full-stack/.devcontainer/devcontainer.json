@@ -1,0 +1,15 @@
+{
+  "name": "SkillProof",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "forwardPorts": [
+    8000
+  ],
+  "customizations": {
+    "codespaces": {
+      "openFiles": [
+        "README.md",
+        ".github/steps/1-step.md"
+      ]
+    }
+  }
+}

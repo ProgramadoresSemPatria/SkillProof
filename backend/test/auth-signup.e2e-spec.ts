@@ -1,8 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import { getStorageToken } from '@nestjs/throttler';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { HashingService } from '../src/auth/hashing.service';
+import { HashingService } from '../src/features/auth/services/hashing.service';
 import { createApp } from '../src/create-app';
 
 describe('auth signup', () => {
@@ -27,6 +28,8 @@ describe('auth signup', () => {
   });
 
   function signup(body: Record<string, unknown>) {
+    // O limite de cadastro é por IP e o supertest é sempre o mesmo: zera o contador antes de cada chamada.
+    app.get(getStorageToken()).onApplicationShutdown();
     return request(app.getHttpServer()).post('/v1/auth/signup').send(body);
   }
 
