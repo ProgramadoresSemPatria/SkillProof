@@ -2203,9 +2203,9 @@ T98 → T100
 
 **Done when**:
 
-- [ ] As quatro operações e o código de erro estão no contrato, com exemplos
-- [ ] `redocly lint` passa e o cliente do web foi regerado, sem edição à mão
-- [ ] Gate passa: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
+- [x] As quatro operações e o código de erro estão no contrato, com exemplos
+- [x] `redocly lint` passa e o cliente do web foi regerado, sem edição à mão (`@redocly/cli` 2.91.0: válido, com os 2 avisos que já existiam; `/v1/openbadges/issuer` e a chave entram nas exceções de 4xx, como a `skillproof-signing-key`)
+- [ ] Gate passa: `pnpm build && pnpm typecheck && pnpm lint && pnpm test` (2026-12-13: typecheck, lint e testes do frontend (433) e typecheck, lint e unit do backend (332) verdes; o e2e roda na CI do PR, e o teste da T89 fica vermelho até a T94 implementar as rotas)
 
 **Tests**: none
 **Gate**: build
@@ -2875,4 +2875,5 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Settled mid-build:** 2026-12-13: SHARE-01 com a URL antiga do LinkedIn e os dados para copiar, porque a ajuda do LinkedIn diz que o formulário não é mais preenchido; botão só com certificado Válido (SHARE-03). - user: "URL antiga + copiar (Recomendado)", "Só com Válido (Recomendado)". Depois do teste manual que preencheu o formulário, os dados para copiar saíram da tela. - user: "Como é para o hackaton, tira da tela pra ficar mais clean"
 **Settled mid-build:** 2026-12-13: Matheus assume T90-T94 do Open Badges no lugar do Caio; a T90 antiga (Botões da página inicial) passa a ser T102, para o Open Badges ficar com T90-T95. - user: "que o Caio iria implementar mas agora eu que irei implementar", "E rererente a task T90 mais antiga, renumere ela"
 **Settled mid-build:** 2026-12-13: conferida a spec oficial da 1EdTech na T90, o VC-JWT usa RS256 com chave própria do Open Badges (rota de chave nova na T90 e na T93, P3-07) e o sujeito ganha `id` `urn:uuid:` para o claim `sub` (AD-016). - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
+**Settled mid-build:** 2026-12-13: T90-T94 num PR único, aberto quando a T94 fechar; até lá o teste da T89 fica vermelho nos commits do meio, sem mudar o teste. O e2e roda na CI do PR, porque a máquina do Matheus não tem Postgres. - user: "PR único T90–T94 (Recommended)", "Pela CI do PR (Recommended)"
 **Walked:** none

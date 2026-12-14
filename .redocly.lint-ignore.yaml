@@ -13,6 +13,8 @@ backend/contracts/api.openapi.yaml:
     - '#/paths/~1v1~1auth~1logout/post/responses'
     - '#/paths/~1v1~1config/get/responses'
     - '#/paths/~1.well-known~1skillproof-signing-key/get/responses'
+    - '#/paths/~1v1~1openbadges~1issuer/get/responses'
+    - '#/paths/~1.well-known~1skillproof-openbadges-key/get/responses'
   operation-2xx-response:
     - '#/paths/~1v1~1github~1connect/get/responses'
     - '#/paths/~1v1~1github~1callback/get/responses'
