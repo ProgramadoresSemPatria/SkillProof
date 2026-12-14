@@ -3,9 +3,9 @@
 Esta é a versão de demonstração do desafio: não há limite de tempo. Faça as 3
 etapas, na ordem. Cada etapa só aceita mudanças nos arquivos listados nela. Um
 envio que toque outro arquivo é recusado. Depois de cada push, use "Enviar etapa
-N" na plataforma. A issue **Desafio SkillProof**, deste repositório, mostra o
-resultado dos testes a cada push e libera o texto da próxima etapa, mas é só um
-guia: a nota vem da plataforma.
+N" na plataforma. A issue de cada etapa, deste repositório, mostra o
+resultado dos testes a cada push e, quando a etapa passa, a da próxima abre, mas
+elas são só um guia: a nota vem da plataforma.
 
 Os valores desta variante também estão em `skillproof.config.json`. Leia-os de
 lá (`src/config.py`), não os fixe no código: os testes geram dados novos a cada

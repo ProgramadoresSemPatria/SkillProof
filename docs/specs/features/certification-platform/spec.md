@@ -335,7 +335,7 @@ Empresas não confiam em certificados de tecnologia que podem ser obtidos decora
 1. WHERE `DEMO_MODE=true` the system SHALL não limitar o tempo da teoria, do desafio e da defesa (na prática, 1 ano), usar 3 perguntas na defesa e carência zero (DEMO-01)
 2. WHERE `DEMO_MODE=true` the system SHALL mostrar um selo "Modo demo" em todas as telas (DEMO-02)
 3. WHERE `DEMO_MODE=true` the system SHALL sortear 5 questões na teoria, em vez de 15 (DEMO-03)
-4. WHERE `DEMO_MODE=true` the system SHALL usar, em qualquer trilha, o desafio fácil de `content/demo` no repositório criado de `skillproof-template-demo`, e esse repositório SHALL seguir o modelo do GitHub Skills (README que leva à issue, botão do Codespaces, textos das etapas em `.github/steps/` e um workflow de validação por etapa) e abrir uma issue com a etapa 1 e comentar nela o resultado dos testes e a próxima etapa, só como orientação, sem influir na nota (DEMO-04)
+4. WHERE `DEMO_MODE=true` the system SHALL usar, em qualquer trilha, o desafio fácil de `content/demo` no repositório criado de `skillproof-template-demo`, e esse repositório SHALL seguir o modelo do GitHub Skills (README que leva à issue, botão do Codespaces, textos das etapas em `.github/steps/` e um workflow de validação por etapa) e abrir uma issue por etapa (a da etapa 1 no início, a da seguinte quando a anterior passa nos testes, com um botão para ela na issue anterior, que fecha) e comentar em cada uma o resultado dos testes, só como orientação, sem influir na nota (DEMO-04)
 5. WHERE `DEMO_MODE=true` the system SHALL manter a revisão do código e a defesa feitas pelo serviço de IA, como no modo normal (DEMO-05)
 
 **Independent Test**: Subir com `DEMO_MODE=true` e completar a jornada em menos de 15 minutos.
