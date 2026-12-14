@@ -1,4 +1,5 @@
 import type { KeyObject } from 'node:crypto';
+import { parseOpenBadgesPrivateKey } from '../../features/certificates/domain/openbadges-key';
 import { parsePrivateKey } from '../../features/certificates/domain/signing-key';
 import { assertProductionSafe } from './domain/production-safety';
 import { parseOrigin } from './domain/origin';
@@ -29,6 +30,8 @@ export interface AppConfig {
   };
   /** Chave Ed25519 que assina os certificados (CERT-02) e o id que a identifica no JWK público (CERT-03). */
   certSigning: { privateKey: KeyObject; keyId: string };
+  /** Chave RSA própria do Open Badges, que assina o VC-JWT em RS256 (P3-07, AD-016), e o id dela no JWK público. */
+  openBadgesSigning: { privateKey: KeyObject; keyId: string };
   /** Espera antes de cada retry dos jobs. Só os e2e mudam o padrão (`JOBS_RETRY_DELAYS_SECONDS`), para não esperar 42 s. */
   jobsRetryDelaysSeconds: number[];
 }
@@ -72,7 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const cookieSecure = cookieSecureRaw === 'true';
 
   const publicApiUrl = (env.PUBLIC_API_URL ?? `http://localhost:${port}`).replace(/\/+$/, '');
-  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret, env.CERT_SIGNING_KEY, publicApiUrl, env.GITHUB_TOKEN_KEY);
+  assertProductionSafe(env.NODE_ENV, cookieSecure, frontendOrigin, jwtSecret, env.CERT_SIGNING_KEY, publicApiUrl, env.GITHUB_TOKEN_KEY, env.OPENBADGES_SIGNING_KEY);
 
   const trustProxy = Number(env.TRUST_PROXY ?? '0');
   if (!Number.isInteger(trustProxy) || trustProxy < 0) {
@@ -91,6 +94,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
 
   const certSigning = { privateKey: parsePrivateKey(required(env, 'CERT_SIGNING_KEY')), keyId: required(env, 'CERT_SIGNING_KEY_ID') };
+  const openBadgesSigning = {
+    privateKey: parseOpenBadgesPrivateKey(required(env, 'OPENBADGES_SIGNING_KEY')),
+    keyId: required(env, 'OPENBADGES_SIGNING_KEY_ID'),
+  };
 
   const retryDelays = env.JOBS_RETRY_DELAYS_SECONDS?.split(',').map(Number) ?? DEFAULT_RETRY_DELAYS_SECONDS;
   if (!retryDelays.length || retryDelays.some((d) => !Number.isFinite(d) || d < 0)) {
@@ -118,6 +125,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       publicApiUrl,
     },
     certSigning,
+    openBadgesSigning,
     jobsRetryDelaysSeconds: retryDelays,
   };
 }

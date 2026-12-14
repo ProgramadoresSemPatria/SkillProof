@@ -57,6 +57,9 @@ const IMPLEMENTED_OPERATIONS: Array<{ method: 'get' | 'post'; path: string; stat
   { method: 'get', path: '/v1/attempts/current/result', status: '200' },
   { method: 'post', path: '/webhooks/github', status: '202' },
   { method: 'get', path: '/.well-known/skillproof-signing-key', status: '200' },
+  { method: 'get', path: '/v1/openbadges/issuer', status: '200' },
+  { method: 'get', path: '/v1/openbadges/achievements/{track}', status: '200' },
+  { method: 'get', path: '/.well-known/skillproof-openbadges-key', status: '200' },
   { method: 'get', path: '/v1/certificates/mine', status: '200' },
   { method: 'get', path: '/v1/certificates/{code}/pdf', status: '200' },
   { method: 'get', path: '/v1/verify/{code}', status: '200' },
@@ -167,6 +170,7 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
   { method: 'get', path: '/v1/certificates/{code}/pdf', status: '403' },
   { method: 'get', path: '/v1/certificates/{code}/pdf', status: '404' },
   { method: 'get', path: '/v1/verify/{code}', status: '404' },
+  { method: 'get', path: '/v1/openbadges/achievements/{track}', status: '404' },
   { method: 'get', path: '/v1/admin/attempts', status: '400' },
   { method: 'get', path: '/v1/admin/attempts', status: '401' },
   { method: 'get', path: '/v1/admin/attempts', status: '403' },
@@ -190,6 +194,7 @@ const ERROR_RESPONSES: Array<{ method: 'get' | 'post'; path: string; status: str
 // Rotas fora do /v1 e o método que o contrato documenta nelas; o Nest monta o fallback de 404 para os outros métodos.
 const ROOT_ROUTES = [
   { path: '/.well-known/skillproof-signing-key', method: 'get' },
+  { path: '/.well-known/skillproof-openbadges-key', method: 'get' },
   { path: '/webhooks/github', method: 'post' },
 ];
 

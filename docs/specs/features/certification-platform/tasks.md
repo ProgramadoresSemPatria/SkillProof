@@ -2267,8 +2267,8 @@ T98 → T100
 
 **Done when**:
 
-- [ ] e2e: um teste por requisito; trilha inexistente → 404
-- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e`
+- [x] e2e: um teste por requisito; trilha inexistente → 404 (`backend/test/openbadges.e2e-spec.ts`; mais unit da chave RSA e da recusa da chave de dev em produção)
+- [ ] Gate passa: `pnpm --dir backend exec vitest run --project unit && pnpm --dir backend exec vitest run --project e2e` (2026-12-13: unit do backend 356 de 356, typecheck e lint verdes; o e2e roda na CI do PR, sem Postgres nesta máquina; uma sonda descartável subiu o controller com o filtro e o prefixo do app e conferiu as três rotas e o 404)
 
 **Tests**: e2e
 **Gate**: full
@@ -2876,5 +2876,6 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Settled mid-build:** 2026-12-13: Matheus assume T90-T94 do Open Badges no lugar do Caio; a T90 antiga (Botões da página inicial) passa a ser T102, para o Open Badges ficar com T90-T95. - user: "que o Caio iria implementar mas agora eu que irei implementar", "E rererente a task T90 mais antiga, renumere ela"
 **Settled mid-build:** 2026-12-13: conferida a spec oficial da 1EdTech na T90, o VC-JWT usa RS256 com chave própria do Open Badges (rota de chave nova na T90 e na T93, P3-07) e o sujeito ganha `id` `urn:uuid:` para o claim `sub` (AD-016). - user: "RS256, chave própria (Recommended)", "URN pseudônima (Recommended)"
 **Settled mid-build:** 2026-12-13: T90-T94 num PR único, aberto quando a T94 fechar; até lá o teste da T89 fica vermelho nos commits do meio, sem mudar o teste. O e2e roda na CI do PR, porque a máquina do Matheus não tem Postgres. - user: "PR único T90–T94 (Recommended)", "Pela CI do PR (Recommended)"
+**Settled mid-build:** 2026-12-13: na T93, o teste de contrato (`backend/test/contract.e2e-spec.ts`) ganha as três rotas novas nas listas de cobertura, sem perder asserção, para os testes T11 seguirem verdes; o da T89 fica vermelho só pela rota do export, até a T94. - user: "Acrescentar as 3 rotas (Recommended)"
 **Settled mid-build:** 2026-12-13: o `identityHash` do Open Badges usa o e-mail em minúsculas (P3-06), para bater com o e-mail que a empresa digita. - user: "se for simples, pode fazer a conversão que mencionou."
 **Walked:** none
